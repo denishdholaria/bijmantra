@@ -39,6 +39,12 @@ global.ResizeObserver = class ResizeObserver {
   disconnect() {}
 }
 
+// jsdom does not implement scrollIntoView; Radix UI Select calls it when a
+// selected item is scrolled into view on open.
+if (typeof Element !== 'undefined' && !Element.prototype.scrollIntoView) {
+  Element.prototype.scrollIntoView = () => {}
+}
+
 // Mock window.addEventListener for online/offline events
 const originalAddEventListener = window.addEventListener
 const onlineListeners: EventListener[] = []

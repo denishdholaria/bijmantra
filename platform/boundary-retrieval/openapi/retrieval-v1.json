@@ -1,0 +1,395 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "BijMantra Retrieval Cell - Public API",
+    "version": "v1",
+    "description": "Frozen public contract of the retrieval cell (cell_type.retrieval). REEVU evidence answers over cell records: the cell reads other cells only through their declared REST contracts, forwarding the caller's verified identity, and every answer carries evidence links with source cell type, endpoint, schema, and a response digest. production_authority=false. Three deterministic question shapes: seedlot answers (reevu-answer-1, one lot-adjustment shape), composed trial/observation answers (reevu-answer-2, one trial-code shape over trial, phenotype, and ontology contracts), and selection-evidence answers (reevu-answer-3, one verdict-code shape over breeding, germplasm, trial, phenotype, and ontology contracts with honest three-state evidence); unparseable questions are denied, never guessed. Retrieval owns answers and evidence packs only, never the underlying operational records. Denials are stable codes; clients must not parse the message text. Every response carries an x-request-id header (echoed when the client sends a safe value, otherwise server-minted)."
+  },
+  "servers": [
+    { "url": "http://localhost:8081", "description": "local retrieval gateway" }
+  ],
+  "security": [
+    { "bearerAuth": [] }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Liveness probe for the retrieval boundary",
+        "responses": {
+          "200": {
+            "description": "Boundary is serving",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Health" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ready": {
+      "get": {
+        "summary": "Readiness probe",
+        "responses": {
+          "200": {
+            "description": "Safe to serve",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Ready" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/metrics": {
+      "get": {
+        "summary": "Bounded-label request and denial counters (Prometheus text format)",
+        "responses": {
+          "200": {
+            "description": "Counter exposition; labels are method/route/status/denial_code only",
+            "content": {
+              "text/plain": {
+                "schema": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/reevu/answers": {
+      "post": {
+        "summary": "Answer one question with evidence links to real cell records",
+        "parameters": [
+          { "$ref": "#/components/parameters/XRequestId" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateAnswer" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Deterministic evidence answer in any versioned shape; discriminate on meta.schemaVersion (reevu-answer-1 seedlot, reevu-answer-2 composed trial/observation, reevu-answer-3 selection evidence)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/Answer" },
+                    { "$ref": "#/components/schemas/CompositionAnswer" },
+                    { "$ref": "#/components/schemas/SelectionAnswer" }
+                  ]
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/Error" },
+          "422": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/v2/reevu/answers/{answerId}": {
+      "get": {
+        "summary": "One stored answer by id (tenant-scoped read)",
+        "parameters": [
+          {
+            "name": "answerId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          { "$ref": "#/components/parameters/XRequestId" }
+        ],
+        "responses": {
+          "200": {
+            "description": "The stored answer in any versioned shape; discriminate on meta.schemaVersion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/Answer" },
+                    { "$ref": "#/components/schemas/CompositionAnswer" },
+                    { "$ref": "#/components/schemas/SelectionAnswer" }
+                  ]
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Provider-neutral OIDC access token verified against the issuer JWKS. In development only, with BIJMANTRA_DEV_TRUST_HEADERS=1, x-tenant-id and x-actor-id are trusted instead."
+      }
+    },
+    "parameters": {
+      "XRequestId": {
+        "name": "x-request-id",
+        "in": "header",
+        "required": false,
+        "schema": { "type": "string", "maxLength": 128, "pattern": "^[A-Za-z0-9._-]+$" },
+        "description": "Client correlation id; unsafe values are replaced by a server-minted id. Echoed on every response."
+      }
+    },
+    "responses": {
+      "Error": {
+        "description": "Stable denial envelope; the stable code also travels in the x-denial-code response header",
+        "headers": {
+          "x-denial-code": {
+            "description": "The same stable code as the body, for middleware and operator joins",
+            "schema": { "$ref": "#/components/schemas/DenialCode" }
+          },
+          "x-request-id": {
+            "description": "Echoed or server-minted correlation id",
+            "schema": { "type": "string" }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorBody" }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Health": {
+        "type": "object",
+        "required": ["status", "cellType", "productionAuthority"],
+        "properties": {
+          "status": { "type": "string", "const": "ok" },
+          "cellType": { "type": "string", "const": "cell_type.retrieval" },
+          "productionAuthority": { "type": "boolean", "const": false }
+        }
+      },
+      "Ready": {
+        "type": "object",
+        "required": ["status", "cellType"],
+        "properties": {
+          "status": { "type": "string", "const": "ready" },
+          "cellType": { "type": "string", "const": "cell_type.retrieval" }
+        }
+      },
+      "CreateAnswer": {
+        "type": "object",
+        "required": ["question"],
+        "properties": {
+          "question": {
+            "type": "string",
+            "description": "Three deterministic shapes: \"How many adjustments were recorded for lot <lotId>?\" (reevu-answer-1), \"What observations were recorded for trial <trialCode>?\" (reevu-answer-2, composed over trial, phenotype, and ontology contracts with bounded fan-out 1+1+1+U+V), and \"What evidence bears on selection verdict <verdictCode>?\" (reevu-answer-3, verdict to subject to trial to observations to variables with bounded fan-out 6+U+V and honest three-state evidence). Anything else is denied with invalid_input, never guessed."
+          }
+        }
+      },
+      "CompositionEvidenceItem": {
+        "type": "object",
+        "required": ["evidenceId", "kind", "publicId", "code", "sourceCellType", "sourceEndpoint", "sourceSchema", "responseDigest"],
+        "properties": {
+          "evidenceId": { "type": "string", "format": "uuid" },
+          "kind": { "type": "string", "enum": ["trial", "study", "observation", "variable"], "description": "Which upstream record this item cites" },
+          "publicId": { "type": "string", "format": "uuid", "description": "The real upstream record this evidence comes from, verbatim and opaque" },
+          "code": { "type": "string", "description": "Upstream curator-assigned code, verbatim" },
+          "name": { "type": "string", "description": "Upstream name where the contract exposes one (trial, study, variable)" },
+          "sourceCellType": { "type": "string", "enum": ["cell_type.trial_study", "cell_type.phenotype_observation", "cell_type.ontology_vocabulary"] },
+          "sourceEndpoint": { "type": "string", "description": "Exact upstream path and query read (no host)" },
+          "sourceSchema": { "type": "string", "enum": ["trial-study-1", "phenotype-observation-1", "ontology-vocabulary-1"] },
+          "responseDigest": { "type": "string", "description": "SHA-256 of the exact upstream response body the item was derived from" },
+          "trialCode": { "type": "string", "description": "Owning trial code on study items (contract-established by the exact trialCode filter)" },
+          "unitCode": { "type": "string", "description": "Owning unit code on observation items" },
+          "value": { "type": "string", "description": "Recorded value, byte-identical and never parsed, on observation items" },
+          "observedAt": { "type": "string", "description": "Recorded timestamp, byte-identical, on observation items" },
+          "variableCode": { "type": "string", "description": "Variable code context on observation items" },
+          "variableName": { "type": "string", "description": "Variable name context on observation items (code/name/status only per contract)" },
+          "variableStatus": { "type": "string", "description": "Variable status on observation and variable items" }
+        }
+      },
+      "CompositionAnswerMeta": {
+        "type": "object",
+        "required": ["cellType", "schemaVersion", "queryDigest", "producedAtSecs", "producerInstance"],
+        "properties": {
+          "cellType": { "type": "string", "const": "cell_type.retrieval" },
+          "schemaVersion": { "type": "string", "const": "reevu-answer-2" },
+          "queryDigest": { "type": "string", "description": "SHA-256 binding question, identity, trial code, and evidence digests in read order" },
+          "producedAtSecs": { "type": "integer" },
+          "producerInstance": { "type": "string" }
+        }
+      },
+      "CompositionAnswer": {
+        "type": "object",
+        "required": ["answerId", "question", "answer", "trialCode", "evidence", "meta"],
+        "properties": {
+          "answerId": { "type": "string", "format": "uuid" },
+          "question": { "type": "string" },
+          "answer": { "type": "string", "description": "Deterministic composed text; truncation and evidence limits are stated, never hidden" },
+          "trialCode": { "type": "string", "description": "Trial code from the question, original bytes" },
+          "evidence": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/CompositionEvidenceItem" },
+            "description": "Ordered trial, study, observation, then variable items; empty only for the explicit unknown-trial zero-answer"
+          },
+          "meta": { "$ref": "#/components/schemas/CompositionAnswerMeta" }
+        }
+      },
+      "SelectionEvidenceItem": {
+        "type": "object",
+        "required": ["evidenceId", "kind", "publicId", "code", "sourceCellType", "sourceEndpoint", "sourceSchema", "responseDigest", "unresolved"],
+        "properties": {
+          "evidenceId": { "type": "string", "format": "uuid" },
+          "kind": { "type": "string", "enum": ["verdict", "cross", "accession", "trial", "study", "observation", "variable"], "description": "Which upstream record this item cites" },
+          "publicId": { "type": "string", "format": "uuid", "description": "The real upstream record this evidence comes from, verbatim and opaque; for unresolved items, the looked-up reference" },
+          "code": { "type": "string", "description": "Upstream curator-assigned code, verbatim" },
+          "name": { "type": "string", "description": "Upstream name where the contract exposes one (verdict, cross, accession, trial, study, variable)" },
+          "sourceCellType": { "type": "string", "enum": ["cell_type.breeding_record", "cell_type.germplasm_passport", "cell_type.trial_study", "cell_type.phenotype_observation", "cell_type.ontology_vocabulary"] },
+          "sourceEndpoint": { "type": "string", "description": "Exact upstream path and query read (no host)" },
+          "sourceSchema": { "type": "string", "enum": ["breeding-record-1", "germplasm-accession-1", "trial-study-1", "phenotype-observation-1", "ontology-vocabulary-1"] },
+          "responseDigest": { "type": "string", "description": "SHA-256 of the exact upstream response body the item was derived from" },
+          "unresolved": { "type": "boolean", "description": "True when the reference was looked up but did not resolve: opaque citation with a limitation statement, never an error" },
+          "decision": { "type": "string", "description": "Verdict decision on verdict items" },
+          "subjectRef": { "type": "string", "format": "uuid", "description": "Verdict subject ref on verdict items, verbatim even when unresolved" },
+          "trialRef": { "type": "string", "format": "uuid", "description": "Verdict trial ref on verdict items, verbatim when present" },
+          "notes": { "type": "string", "description": "Breeder notes, verbatim human rationale, on verdict items" },
+          "projectRef": { "type": "string", "format": "uuid", "description": "Owning project ref on cross items" },
+          "femaleParent": { "type": "string", "format": "uuid", "description": "Female parent ref on cross items, verbatim even when unresolvable" },
+          "maleParent": { "type": "string", "format": "uuid", "description": "Male parent ref on cross items, verbatim even when unresolvable" },
+          "genus": { "type": "string", "description": "Taxonomy on accession items" },
+          "species": { "type": "string", "description": "Taxonomy on accession items" },
+          "trialCode": { "type": "string", "description": "Owning trial code on study items (contract-established by the exact trialCode filter)" },
+          "unitCode": { "type": "string", "description": "Owning unit code on observation items" },
+          "value": { "type": "string", "description": "Recorded value, byte-identical and never parsed, on observation items" },
+          "observedAt": { "type": "string", "description": "Recorded timestamp, byte-identical, on observation items" },
+          "variableRef": { "type": "string", "format": "uuid", "description": "Variable ref on observation items, verbatim even when unresolvable" },
+          "variableCode": { "type": "string", "description": "Variable code context on observation items" },
+          "variableName": { "type": "string", "description": "Variable name context on observation items" },
+          "variableStatus": { "type": "string", "description": "Variable status on observation and variable items" }
+        }
+      },
+      "SelectionAnswerMeta": {
+        "type": "object",
+        "required": ["cellType", "schemaVersion", "queryDigest", "producedAtSecs", "producerInstance"],
+        "properties": {
+          "cellType": { "type": "string", "const": "cell_type.retrieval" },
+          "schemaVersion": { "type": "string", "const": "reevu-answer-3" },
+          "queryDigest": { "type": "string", "description": "SHA-256 binding question, identity, verdict code, and evidence digests in read order" },
+          "producedAtSecs": { "type": "integer" },
+          "producerInstance": { "type": "string" }
+        }
+      },
+      "SelectionAnswer": {
+        "type": "object",
+        "required": ["answerId", "question", "answer", "verdictCode", "evidence", "meta"],
+        "properties": {
+          "answerId": { "type": "string", "format": "uuid" },
+          "question": { "type": "string" },
+          "answer": { "type": "string", "description": "Deterministic composed text; limitation statements for unavailable evidence and omission notes for not-applicable categories are stated, never hidden" },
+          "verdictCode": { "type": "string", "description": "Verdict code from the question, original bytes" },
+          "evidence": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/SelectionEvidenceItem" },
+            "description": "Ordered verdict, subject (cross or accession), parent accessions, trial, studies, observations, then variables; empty only for the explicit unknown-verdict zero-answer"
+          },
+          "meta": { "$ref": "#/components/schemas/SelectionAnswerMeta" }
+        }
+      },
+      "EvidenceLink": {
+        "type": "object",
+        "required": ["evidenceId", "publicId", "sourceCellType", "sourceEndpoint", "sourceSchema", "sequence", "quantityScaled", "unit", "adjustmentType", "responseDigest"],
+        "properties": {
+          "evidenceId": { "type": "string", "format": "uuid" },
+          "publicId": { "type": "string", "format": "uuid", "description": "The real cell record this evidence comes from" },
+          "sourceCellType": { "type": "string", "const": "seedlot_transactional" },
+          "sourceEndpoint": { "type": "string" },
+          "sourceSchema": { "type": "string", "const": "seedlot-v1" },
+          "sequence": { "type": "integer" },
+          "quantityScaled": { "type": "integer" },
+          "unit": { "$ref": "#/components/schemas/SeedLotUnit" },
+          "adjustmentType": { "$ref": "#/components/schemas/SeedLotAdjustmentType" },
+          "responseDigest": { "type": "string", "description": "SHA-256 of the seedlot response body the link was derived from" }
+        }
+      },
+      "AnswerMeta": {
+        "type": "object",
+        "required": ["cellType", "schemaVersion", "queryDigest", "producedAtSecs", "producerInstance"],
+        "properties": {
+          "cellType": { "type": "string", "const": "cell_type.retrieval" },
+          "schemaVersion": { "type": "string", "const": "reevu-answer-1" },
+          "queryDigest": { "type": "string", "description": "SHA-256 binding question, identity, lot, and evidence digests" },
+          "producedAtSecs": { "type": "integer" },
+          "producerInstance": { "type": "string" }
+        }
+      },
+      "Answer": {
+        "type": "object",
+        "required": ["answerId", "question", "answer", "evidence", "meta"],
+        "properties": {
+          "answerId": { "type": "string", "format": "uuid" },
+          "question": { "type": "string" },
+          "answer": { "type": "string" },
+          "evidence": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/EvidenceLink" }
+          },
+          "meta": { "$ref": "#/components/schemas/AnswerMeta" }
+        }
+      },
+      "SeedLotAdjustmentType": {
+        "type": "string",
+        "enum": ["increase", "decrease", "correction", "reservation", "release"]
+      },
+      "SeedLotUnit": {
+        "type": "string",
+        "enum": ["g", "kg", "seed"]
+      },
+      "DenialCode": {
+        "type": "string",
+        "enum": [
+          "unauthorized",
+          "tenant_scope",
+          "not_writer",
+          "shard_mismatch",
+          "capability_not_owned_by_cell",
+          "idempotency_conflict",
+          "epoch_stale",
+          "ambiguous_authority",
+          "lease_expired",
+          "autonomy_window_expired",
+          "control_plane_unreachable",
+          "storage_unavailable",
+          "event_backlog_exceeded",
+          "invalid_input",
+          "not_found",
+          "rate_limited",
+          "not_ready"
+        ]
+      },
+      "ErrorBody": {
+        "type": "object",
+        "required": ["success", "error"],
+        "properties": {
+          "success": { "type": "boolean", "const": false },
+          "error": {
+            "type": "object",
+            "required": ["code", "message"],
+            "properties": {
+              "code": { "$ref": "#/components/schemas/DenialCode" },
+              "message": { "type": "string", "description": "Human-readable detail; not a contract" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

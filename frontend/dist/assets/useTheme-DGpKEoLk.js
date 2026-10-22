@@ -1,0 +1,1 @@
+import{t as e}from"./themeStore-_dOjPaRn.js";function t(){let{colorMode:t,resolvedMode:n,setColorMode:r,toggleMode:i}=e();return{isDark:n===`dark`,isLight:n===`light`,colorMode:t,resolvedMode:n,setColorMode:r,toggleMode:i}}export{t};

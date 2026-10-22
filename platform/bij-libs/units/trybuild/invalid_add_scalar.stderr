@@ -1,0 +1,27 @@
+error[E0433]: cannot find module or crate `uom` in this scope
+ --> trybuild/invalid_add_scalar.rs:3:5
+  |
+3 | use uom::si::f64::*;
+  |     ^^^ use of unresolved module or unlinked crate `uom`
+  |
+  = help: if you wanted to use a crate named `uom`, use `cargo add uom` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `uom` in this scope
+ --> trybuild/invalid_add_scalar.rs:4:5
+  |
+4 | use uom::si::length::meter;
+  |     ^^^ use of unresolved module or unlinked crate `uom`
+  |
+  = help: if you wanted to use a crate named `uom`, use `cargo add uom` to add it to your `Cargo.toml`
+
+error[E0432]: unresolved import `uom::si::length::meter`
+ --> trybuild/invalid_add_scalar.rs:4:5
+  |
+4 | use uom::si::length::meter;
+  |     ^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0433]: cannot find type `Length` in this scope
+ --> trybuild/invalid_add_scalar.rs:7:20
+  |
+7 |     let distance = Length::new::<meter>(10.0);
+  |                    ^^^^^^ use of undeclared type `Length`

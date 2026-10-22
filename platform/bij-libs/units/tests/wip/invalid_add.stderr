@@ -1,0 +1,8 @@
+error[E0308]: mismatched types
+  --> trybuild/invalid_add.rs:12:26
+   |
+12 |     let bad = distance + time;
+   |                          ^^^^ expected `Quantity<..., _, f64>`, found `Quantity<..., ..., f64>`
+   |
+   = note: expected struct `Quantity<dyn Dimension<I = Z0, J = Z0, Kind = (dyn Kind + 'static), L = PInt<UInt<UTerm, B1>>, M = Z0, N = Z0, T = Z0, Th = Z0>, _, f64>`
+              found struct `Quantity<dyn Dimension<I = Z0, J = Z0, Kind = (dyn Kind + 'static), L = Z0, M = Z0, N = Z0, T = PInt<UInt<UTerm, B1>>, Th = Z0>, dyn uom::si::Units<f64, amount_of_substance = uom::si::amount_of_substance::mole, electric_current = uom::si::electric_current::ampere, length = uom::si::length::meter, luminous_intensity = uom::si::luminous_intensity::candela, mass = uom::si::mass::kilogram, thermodynamic_temperature = uom::si::thermodynamic_temperature::kelvin, time = uom::si::time::second>, f64>`

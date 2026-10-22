@@ -1,7 +1,7 @@
 import { RouteObject } from 'react-router-dom';
-import { FieldDashboard } from '@/pages/field/FieldDashboard';
-import { FieldScan } from '@/pages/field/FieldScan';
-import { FieldSync } from '@/pages/field/FieldSync';
+import { FieldDashboard } from '@/capabilities/field-research/field/ui/pages/FieldDashboard';
+import { FieldScan } from '@/capabilities/field-research/field/ui/pages/FieldScan';
+import { FieldSync } from '@/capabilities/field-research/field/ui/pages/FieldSync';
 
 export const fieldRoutes: RouteObject[] = [
   {

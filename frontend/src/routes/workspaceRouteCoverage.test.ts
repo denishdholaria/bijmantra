@@ -1,42 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import type { RouteObject } from 'react-router-dom'
 
-import {
-  adminRoutes,
-  aiRoutes,
-  agronomyRoutes,
-  breedingRoutes,
-  commercialRoutes,
-  coreRoutes,
-  cropSystemsRoutes,
-  fieldRoutes,
-  futureRoutes,
-  genomicsRoutes,
-  seedOpsRoutes,
-  weatherRoutes,
-} from '@/routes'
-import { flattenRoutePaths } from '@/framework/routing/routeTree'
-import { workspaceModules } from '@/framework/registry/workspaces'
+import { createAppRoutes } from '@/app/routing'
+import { flattenRoutePaths } from '@/app/routing/routeTree'
+import { workspaceModules } from '@/platform/workspace/workspaces'
 
 function isStaticWorkspaceRoute(route: string): boolean {
   return !route.includes(':')
 }
 
 describe('Workspace route coverage', () => {
-  const appRouteSet = flattenRoutePaths([
-    ...coreRoutes,
-    ...breedingRoutes,
-    ...seedOpsRoutes,
-    ...genomicsRoutes,
-    ...commercialRoutes,
-    ...cropSystemsRoutes,
-    ...futureRoutes,
-    ...adminRoutes,
-    ...aiRoutes,
-    ...fieldRoutes,
-    ...agronomyRoutes,
-    ...weatherRoutes,
-  ])
+  const appRouteSet = flattenRoutePaths(createAppRoutes())
 
   it('covers all static workspace module page routes', () => {
     const workspaceRoutes = new Set<string>()

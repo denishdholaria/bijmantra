@@ -233,7 +233,6 @@ export const ROUTES = {
     dataQuality: '/dataquality',
     apiExplorer: '/api-explorer',
     serverInfo: '/serverinfo',
-    devProgress: '/dev-progress',
   },
   
   // Integrations
@@ -308,8 +307,6 @@ export const ROUTES = {
   misc: {
     about: '/about',
     inspiration: '/inspiration',
-    whatsNew: '/whats-new',
-    changelog: '/changelog',
     feedback: '/feedback',
     tips: '/tips',
     contact: '/contact',

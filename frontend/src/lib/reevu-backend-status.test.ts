@@ -89,6 +89,9 @@ describe('resolveReevuBackendStatus', () => {
       deterministicToolsAvailable: false,
       deterministicToolCount: undefined,
       authRequired: false,
+      providers: {
+        template: { id: 'template', available: true, configured: false, model: undefined, sourceLabel: undefined },
+      },
     })
   })
 
@@ -110,6 +113,9 @@ describe('resolveReevuBackendStatus', () => {
       deterministicToolsAvailable: false,
       deterministicToolCount: undefined,
       authRequired: false,
+      providers: {
+        google: { id: 'google', available: false, configured: true, model: undefined, sourceLabel: undefined },
+      },
     })
   })
 
@@ -134,6 +140,10 @@ describe('resolveReevuBackendStatus', () => {
       deterministicToolsAvailable: true,
       deterministicToolCount: 27,
       authRequired: false,
+      providers: {
+        ollama: { id: 'ollama', available: false, configured: true, model: undefined, sourceLabel: undefined },
+        template: { id: 'template', available: true, configured: false, model: undefined, sourceLabel: undefined },
+      },
     })
   })
 
@@ -157,6 +167,9 @@ describe('resolveReevuBackendStatus', () => {
       deterministicToolsAvailable: false,
       deterministicToolCount: undefined,
       authRequired: false,
+      providers: {
+        google: { id: 'google', available: true, configured: false, model: undefined, sourceLabel: undefined },
+      },
     })
   })
 
@@ -180,6 +193,9 @@ describe('resolveReevuBackendStatus', () => {
       deterministicToolsAvailable: false,
       deterministicToolCount: undefined,
       authRequired: false,
+      providers: {
+        ollama: { id: 'ollama', available: true, configured: false, model: undefined, sourceLabel: undefined },
+      },
     })
   })
 })

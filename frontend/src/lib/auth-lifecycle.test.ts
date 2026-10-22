@@ -3,8 +3,8 @@ import {
   clearTenantClientState,
   TENANT_PERSISTENCE_KEYS,
 } from './auth-lifecycle'
-import { queryClient } from './query-client'
-import { backgroundSyncService } from '@/services/BackgroundSyncService'
+import { queryClient } from '@/shared/lib/query-client'
+import { backgroundSyncService } from '@/platform/sync/BackgroundSyncService'
 
 vi.mock('@/lib/offline-sync', () => ({
   offlineSync: {
@@ -12,11 +12,11 @@ vi.mock('@/lib/offline-sync', () => ({
   },
 }))
 
-vi.mock('@/framework/sync/db', () => ({
+vi.mock('@/platform/sync/db', () => ({
   clearAllData: vi.fn().mockResolvedValue(undefined),
 }))
 
-vi.mock('@/services/BackgroundSyncService', () => ({
+vi.mock('@/platform/sync/BackgroundSyncService', () => ({
   backgroundSyncService: {
     clearLocalData: vi.fn().mockResolvedValue(undefined),
   },

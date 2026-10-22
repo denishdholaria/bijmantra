@@ -40,10 +40,18 @@ export interface ClaimTrace {
     calculation_ids?: string[];
 }
 
+export interface NumberedSource {
+    number: number;
+    entity_id: string;
+    source_type: string;
+    title?: string | null;
+}
+
 export interface EvidenceEnvelope {
     claims: string[];
     claim_traces?: ClaimTrace[];
     evidence_refs: EvidenceRef[];
+    numbered_sources?: NumberedSource[];
     calculation_steps: CalculationStep[];
     uncertainty: UncertaintyInfo;
     missing_evidence_signals?: string[];
@@ -184,9 +192,11 @@ function groupClaimTraces(claimTraces: ClaimTrace[] | undefined): Record<ClaimTr
 }
 
 function claimSupportTitle(supportType: ClaimTrace['support_type']): string {
-    if (supportType === 'retrieval_backed') return 'Retrieval-Backed Claims';
-    if (supportType === 'calculation_backed') return 'Calculation-Backed Claims';
-    return 'Model Synthesis Text';
+    // Provenance tiers (PRAXIST artifact semantics): measured records outrank
+    // derived calculations, and synthesis text is explicitly not evidence.
+    if (supportType === 'retrieval_backed') return 'Tier 1 · Measured Records';
+    if (supportType === 'calculation_backed') return 'Tier 2 · Derived Calculations';
+    return 'Tier 3 · Model Synthesis (not evidence)';
 }
 
 function claimSupportBadge(supportType: ClaimTrace['support_type']): string {
@@ -276,6 +286,10 @@ const EvidenceTraceCard: React.FC<Props> = ({ envelope }) => {
                     {hasClaimTraces ? (
                         <section style={sectionStyle}>
                             <h4 style={sectionTitleStyle}>Claim Support</h4>
+                            <p style={{ ...detailDescriptionStyle, margin: '0 0 8px' }}>
+                                Ordered by provenance weight: measured records first, derived
+                                calculations next, unattested synthesis last.
+                            </p>
                             {(['retrieval_backed', 'calculation_backed', 'model_synthesis'] as const).map(supportType => {
                                 const traces = claimTraceGroups[supportType];
                                 if (traces.length === 0) {
@@ -322,15 +336,33 @@ const EvidenceTraceCard: React.FC<Props> = ({ envelope }) => {
                         </section>
                     )}
 
-                    {/* Evidence Refs */}
+                    {/* Stable numbered sources — match the [n] citations in the answer. */}
+                    {(envelope.numbered_sources ?? []).length > 0 && (
+                        <section style={sectionStyle}>
+                            <h4 style={sectionTitleStyle}>Sources (match the [n] citations above)</h4>
+                            <ol style={{ ...listStyle, listStyle: 'none', padding: 0 }}>
+                                {(envelope.numbered_sources ?? []).map(source => (
+                                    <li key={source.number} style={listItemStyle}>
+                                        <span style={{ ...codeStyle, marginRight: 6 }}>[{source.number}]</span>
+                                        <code style={codeStyle}>{source.source_type}</code> {source.entity_id}
+                                        {source.title && (
+                                            <span style={{ marginLeft: 6, opacity: 0.75 }}>— {source.title}</span>
+                                        )}
+                                    </li>
+                                ))}
+                            </ol>
+                        </section>
+                    )}
+
+                    {/* Evidence Refs — Q12: label chips in cards; prose uses [n] numbers. */}
                     {envelope.evidence_refs.length > 0 && (
                         <section style={sectionStyle}>
-                            <h4 style={sectionTitleStyle}>Evidence ({envelope.evidence_refs.length})</h4>
+                            <h4 style={sectionTitleStyle}>Evidence ({envelope.evidence_refs.length}) · label chips</h4>
                             <ul style={listStyle}>
                                 {envelope.evidence_refs.map((r, i) => (
                                     <li key={i} style={listItemStyle}>
                                         <div>
-                                            <code style={codeStyle}>{formatSourceType(r.source_type)}</code> {r.entity_id}
+                                            <span data-variant="label" title="Label chip — card references use labels, prose uses [n] footnotes" style={{ ...codeStyle, borderRadius: 999, padding: '1px 8px' }}>{formatSourceType(r.source_type)}</span>{' '}{r.entity_id}
                                             {r.freshness_seconds != null && (
                                                 <span style={{ marginLeft: 6, opacity: 0.7, fontSize: 10 }}>
                                                     ({Math.round(r.freshness_seconds / 60)}m ago)

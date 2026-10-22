@@ -1,0 +1,18 @@
+[toolchain]
+# Pinned so local runs, CI, and the clippy ratchet baseline all agree.
+#
+# `platform/ci/baselines/clippy.txt` is generated on this exact version and
+# states: "lint names move with the toolchain." An unpinned toolchain makes the
+# recorded baseline unreproducible, because a contributor on a different
+# compiler sees a different lint set and cannot explain a CI difference.
+#
+# `.github/workflows/platform.yml` reads this file rather than carrying its own
+# `RUST_VERSION` env var, so there is one source of truth.
+#
+# Changing the version here is a reviewed change: regenerate the clippy
+# baseline with
+#     uv run python platform/ci/check_clippy_ratchet.py --update
+# and review the diff, which is the evidence that a lint appeared or left
+# because of the toolchain move rather than because of a code change.
+channel = "1.98.1"
+components = ["rustfmt", "clippy"]

@@ -143,6 +143,33 @@ describe('APIClient', () => {
   })
 
   describe('auth error handling', () => {
+    it('should validate an external token without calling the legacy auth endpoint', async () => {
+      const fetchMock = vi.fn()
+      globalThis.fetch = fetchMock as typeof fetch
+
+      vi.resetModules()
+      const { apiClient } = await import('./api-client')
+      const validateExternalSession = vi.fn().mockResolvedValue(true)
+      apiClient.setToken('keycloak-token')
+      apiClient.setExternalSessionValidator(validateExternalSession)
+
+      await expect(apiClient.validateToken()).resolves.toBe(true)
+
+      expect(validateExternalSession).toHaveBeenCalledOnce()
+      expect(fetchMock).not.toHaveBeenCalled()
+      expect(localStorage.getItem('auth_token')).toBeNull()
+    })
+
+    it('should keep external bearer tokens out of localStorage', async () => {
+      vi.resetModules()
+      const { apiClient } = await import('./api-client')
+      apiClient.setExternalSessionValidator(vi.fn().mockResolvedValue(true))
+      apiClient.setToken('keycloak-token')
+
+      expect(apiClient.getToken()).toBe('keycloak-token')
+      expect(localStorage.getItem('auth_token')).toBeNull()
+    })
+
     it('should clear token and dispatch unauthorized event on 401', async () => {
       const response = new Response(JSON.stringify({ message: 'Unauthorized' }), {
         status: 401,
@@ -194,6 +221,167 @@ describe('APIClient', () => {
       })
 
       expect(localStorage.getItem('auth_token')).toBe('test-token')
+      expect(dispatchEventSpy).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'auth:unauthorized' }))
+    })
+
+    it('should preserve the session when an endpoint returns 401 but the token is still valid', async () => {
+      const endpointResponse = new Response(JSON.stringify({ message: 'Unauthorized' }), {
+        status: 401,
+        headers: { 'Content-Type': 'application/json' },
+      })
+      const sessionResponse = new Response(JSON.stringify({ id: 1 }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+      const fetchMock = vi.fn()
+        .mockResolvedValueOnce(endpointResponse)
+        .mockResolvedValueOnce(sessionResponse)
+      globalThis.fetch = fetchMock as typeof fetch
+
+      vi.resetModules()
+      const dispatchEventSpy = vi.spyOn(window, 'dispatchEvent')
+      const { apiClient } = await import('./api-client')
+      apiClient.setToken('test-token')
+
+      await expect(apiClient.get('/api/module/data')).rejects.toMatchObject({ statusCode: 401 })
+
+      expect(fetchMock).toHaveBeenCalledTimes(2)
+      expect(String(fetchMock.mock.calls[1]?.[0])).toContain('/api/auth/me')
+      expect(localStorage.getItem('auth_token')).toBe('test-token')
+      expect(dispatchEventSpy).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'auth:unauthorized' }))
+    })
+
+    it('should validate an external session without calling the legacy auth endpoint', async () => {
+      const endpointResponse = new Response(JSON.stringify({ message: 'Unauthorized' }), {
+        status: 401,
+        headers: { 'Content-Type': 'application/json' },
+      })
+      const fetchMock = vi.fn().mockResolvedValue(endpointResponse)
+      globalThis.fetch = fetchMock as typeof fetch
+
+      vi.resetModules()
+      const dispatchEventSpy = vi.spyOn(window, 'dispatchEvent')
+      const { apiClient } = await import('./api-client')
+      const validateExternalSession = vi.fn().mockResolvedValue(true)
+      apiClient.setToken('keycloak-token')
+      apiClient.setExternalSessionValidator(validateExternalSession)
+
+      await expect(apiClient.get('/api/module/data')).rejects.toMatchObject({ statusCode: 401 })
+
+      expect(validateExternalSession).toHaveBeenCalledOnce()
+      expect(fetchMock).toHaveBeenCalledOnce()
+      expect(apiClient.getToken()).toBe('keycloak-token')
+      expect(localStorage.getItem('auth_token')).toBeNull()
+      expect(dispatchEventSpy).not.toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'auth:unauthorized' }),
+      )
+    })
+
+    it('should retry once when external validation refreshes the bearer token', async () => {
+      const unauthorized = new Response(JSON.stringify({ message: 'Unauthorized' }), {
+        status: 401,
+        headers: { 'Content-Type': 'application/json' },
+      })
+      const success = new Response(JSON.stringify({ data: 'ready' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+      const fetchMock = vi.fn()
+        .mockResolvedValueOnce(unauthorized)
+        .mockResolvedValueOnce(success)
+      globalThis.fetch = fetchMock as typeof fetch
+
+      vi.resetModules()
+      const { apiClient } = await import('./api-client')
+      apiClient.setToken('expired-keycloak-token')
+      apiClient.setExternalSessionValidator(async () => {
+        apiClient.setToken('refreshed-keycloak-token')
+        return true
+      })
+
+      await expect(apiClient.get('/api/module/data')).resolves.toEqual({ data: 'ready' })
+
+      expect(fetchMock).toHaveBeenCalledTimes(2)
+      expect(new Headers(fetchMock.mock.calls[1]?.[1]?.headers).get('Authorization'))
+        .toBe('Bearer refreshed-keycloak-token')
+      expect(localStorage.getItem('auth_token')).toBeNull()
+    })
+
+    it('should clear an invalid external session without calling local refresh endpoints', async () => {
+      const endpointResponse = new Response(JSON.stringify({ message: 'Unauthorized' }), {
+        status: 401,
+        headers: { 'Content-Type': 'application/json' },
+      })
+      const fetchMock = vi.fn().mockResolvedValue(endpointResponse)
+      globalThis.fetch = fetchMock as typeof fetch
+
+      vi.resetModules()
+      const dispatchEventSpy = vi.spyOn(window, 'dispatchEvent')
+      const { apiClient } = await import('./api-client')
+      apiClient.setToken('expired-keycloak-token')
+      apiClient.setExternalSessionValidator(vi.fn().mockResolvedValue(false))
+
+      await expect(apiClient.get('/api/module/data')).rejects.toMatchObject({ statusCode: 401 })
+
+      expect(fetchMock).toHaveBeenCalledOnce()
+      expect(localStorage.getItem('auth_token')).toBeNull()
+      expect(dispatchEventSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'auth:unauthorized' }),
+      )
+    })
+
+    it('should retain an external session when its validity cannot be determined', async () => {
+      const endpointResponse = new Response(JSON.stringify({ message: 'Unauthorized' }), {
+        status: 401,
+        headers: { 'Content-Type': 'application/json' },
+      })
+      const fetchMock = vi.fn().mockResolvedValue(endpointResponse)
+      globalThis.fetch = fetchMock as typeof fetch
+
+      vi.resetModules()
+      const dispatchEventSpy = vi.spyOn(window, 'dispatchEvent')
+      const { apiClient } = await import('./api-client')
+      apiClient.setToken('keycloak-token')
+      apiClient.setExternalSessionValidator(vi.fn().mockResolvedValue(null))
+
+      await expect(apiClient.get('/api/module/data')).rejects.toMatchObject({ statusCode: 401 })
+
+      expect(fetchMock).toHaveBeenCalledOnce()
+      expect(apiClient.getToken()).toBe('keycloak-token')
+      expect(localStorage.getItem('auth_token')).toBeNull()
+      expect(dispatchEventSpy).not.toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'auth:unauthorized' }),
+      )
+    })
+
+    it('should refresh an expired session and retry the module request once', async () => {
+      const endpointUnauthorized = new Response(JSON.stringify({ detail: 'Unauthorized' }), { status: 401 })
+      const sessionExpired = new Response(JSON.stringify({ detail: 'Unauthorized' }), { status: 401 })
+      const refreshed = new Response(JSON.stringify({ access_token: 'refreshed-token' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+      const endpointSuccess = new Response(JSON.stringify({ data: 'ready' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+      const fetchMock = vi.fn()
+        .mockResolvedValueOnce(endpointUnauthorized)
+        .mockResolvedValueOnce(sessionExpired)
+        .mockResolvedValueOnce(refreshed)
+        .mockResolvedValueOnce(endpointSuccess)
+      globalThis.fetch = fetchMock as typeof fetch
+
+      vi.resetModules()
+      const dispatchEventSpy = vi.spyOn(window, 'dispatchEvent')
+      const { apiClient } = await import('./api-client')
+      apiClient.setToken('expired-token')
+
+      await expect(apiClient.get('/api/module/data')).resolves.toEqual({ data: 'ready' })
+
+      expect(fetchMock).toHaveBeenCalledTimes(4)
+      expect(String(fetchMock.mock.calls[2]?.[0])).toContain('/api/auth/refresh')
+      expect(localStorage.getItem('auth_token')).toBe('refreshed-token')
       expect(dispatchEventSpy).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'auth:unauthorized' }))
     })
   })

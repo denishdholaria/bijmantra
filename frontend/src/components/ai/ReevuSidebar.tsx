@@ -9,16 +9,22 @@ import { useRef, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { Trash2, Maximize2, X, KeyRound, FlaskConical, Dna, BarChart3, Info } from 'lucide-react'
-import { cn } from '@/lib/utils'
-import { useReevuChat, ReevuMessage } from '@/hooks/useReevuChat'
+import remarkMath from 'remark-math'
+import rehypeKatex from 'rehype-katex'
+import 'katex/dist/katex.min.css'
+import { Trash2, Maximize2, X, KeyRound, FlaskConical, Dna, BarChart3, Info, Download } from 'lucide-react'
+import { cn } from '@/shared/lib/utils'
+import { useReevuChat, ReevuMessage } from '@/platform/ai-runtime/useReevuChat'
+import { downloadReevuExport } from '@/platform/ai-runtime/reevu-export'
+import { useAuthStore } from '@/platform/auth/auth'
 import { ReevuLogo } from './ReevuTrigger'
-import { useReevuSidebarStore } from '@/store/reevuSidebarStore'
+import { useReevuSidebarStore } from '@/platform/ai-runtime/reevuSidebarStore'
 import EvidenceTraceCard from './EvidenceTraceCard'
 import ReevuExecutionTraceCard from './ReevuExecutionTraceCard'
 import ReevuSafeFailureCard from './ReevuSafeFailureCard'
 import { ReevuComposer } from './ReevuComposer'
 import { ReevuMessageContextPills } from './ReevuMessageContextPills'
+import { CopyButton } from '@/components/ui/copy-button'
 
 interface ReevuSidebarProps {
 	className?: string
@@ -27,6 +33,8 @@ interface ReevuSidebarProps {
 export function ReevuSidebar({ className }: ReevuSidebarProps) {
 	const navigate = useNavigate()
 	const inputRef = useRef<HTMLTextAreaElement>(null)
+	// /ai-settings is superuser-gated; the banner must not dead-end regular users.
+	const isSuperuser = useAuthStore((state) => state.user?.is_superuser ?? false)
 
 	const { isOpen, close, toggle } = useReevuSidebarStore()
 
@@ -118,6 +126,9 @@ export function ReevuSidebar({ className }: ReevuSidebarProps) {
 						<button onClick={clearHistory} className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors" title="Clear history">
 							<Trash2 className="h-3.5 w-3.5" />
 						</button>
+						<button onClick={() => downloadReevuExport(messages)} disabled={messages.length === 0} className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors disabled:opacity-40" title="Export chat as Markdown">
+							<Download className="h-3.5 w-3.5" />
+						</button>
 						<button onClick={() => { navigate('/reevu'); close() }} className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors" title="Open full page">
 							<Maximize2 className="h-3.5 w-3.5" />
 						</button>
@@ -127,16 +138,23 @@ export function ReevuSidebar({ className }: ReevuSidebarProps) {
 					</div>
 				</div>
 
-				{!effectiveBackend.ready && (
-					<button
-						onClick={() => { navigate('/ai-settings'); close() }}
-						className="flex items-center gap-2 px-4 py-2.5 bg-prakruti-sona-pale border-b border-prakruti-sona/20 text-left group transition-colors hover:bg-prakruti-sona-pale/80"
-					>
-						<KeyRound className="h-3.5 w-3.5 text-prakruti-sona flex-shrink-0" />
-						<span className="text-xs text-prakruti-sona-dark">Add your AI provider API key to get started</span>
-						<span className="text-xs text-prakruti-sona group-hover:text-prakruti-sona-dark ml-auto flex-shrink-0">→</span>
-					</button>
-				)}
+			{!effectiveBackend.ready && isSuperuser && (
+				<button
+					onClick={() => { navigate('/ai-settings'); close() }}
+					className="flex items-center gap-2 px-4 py-2.5 bg-prakruti-sona-pale border-b border-prakruti-sona/20 text-left group transition-colors hover:bg-prakruti-sona-pale/80"
+				>
+					<KeyRound className="h-3.5 w-3.5 text-prakruti-sona flex-shrink-0" />
+					<span className="text-xs text-prakruti-sona-dark">Configure a managed provider in AI Settings to enable REEVU</span>
+					<span className="text-xs text-prakruti-sona group-hover:text-prakruti-sona-dark ml-auto flex-shrink-0">→</span>
+				</button>
+			)}
+
+			{!effectiveBackend.ready && !isSuperuser && (
+				<div className="flex items-center gap-2 px-4 py-2.5 bg-prakruti-sona-pale border-b border-prakruti-sona/20">
+					<KeyRound className="h-3.5 w-3.5 text-prakruti-sona flex-shrink-0" />
+					<span className="text-xs text-prakruti-sona-dark">No AI model is available yet — an admin needs to configure a provider first</span>
+				</div>
+			)}
 
 				<div className="flex-1 overflow-y-auto overscroll-contain">
 					{messages.length === 0 ? (
@@ -233,7 +251,8 @@ function MessageBubble({ message }: { message: ReevuMessage }) {
 			<div className="min-w-0 flex-1">
 				<div className="reevu-markdown text-[13px] leading-relaxed text-foreground">
 					<ReactMarkdown
-						remarkPlugins={[remarkGfm]}
+						remarkPlugins={[remarkGfm, remarkMath]}
+						rehypePlugins={[rehypeKatex]}
 						components={{
 							h1: ({ children }) => <h1 className="text-sm font-bold mt-3 mb-1">{children}</h1>,
 							h2: ({ children }) => <h2 className="text-[13px] font-bold mt-2.5 mb-1">{children}</h2>,
@@ -309,8 +328,9 @@ function MessageBubble({ message }: { message: ReevuMessage }) {
 					<ReevuSafeFailureCard safeFailure={message.metadata.safe_failure} />
 				)}
 
-				<span className="text-[9px] text-muted-foreground block mt-1">
+				<span className="mt-1 flex items-center gap-1 text-[9px] text-muted-foreground">
 					{message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+					<CopyButton value={message.content} label="message" className="h-5 w-5" />
 				</span>
 			</div>
 		</div>

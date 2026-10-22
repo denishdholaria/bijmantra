@@ -30,7 +30,6 @@
   "/calculator",
   "/calls",
   "/callsets",
-  "/changelog",
   "/chrome-ai",
   "/collaboration",
   "/collections",
@@ -67,7 +66,6 @@
   "/data-validation",
   "/dataquality",
   "/design-preview",
-  "/dev-progress",
   "/devguru",
   "/disease-atlas",
   "/disease-resistance",
@@ -309,7 +307,6 @@
   "/water-irrigation/schedules",
   "/weather",
   "/weather-forecast",
-  "/whats-new",
   "/workflows",
   "/yield-predictor",
   "/yieldmap"

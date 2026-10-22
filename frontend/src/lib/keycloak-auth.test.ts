@@ -81,4 +81,20 @@ describe("keycloak-auth", () => {
       redirectUri: "http://localhost:3000/login",
     });
   });
+
+  it("validates an active session through the provider token refresh", async () => {
+    const { initializeKeycloakAuth, validateKeycloakSession } = await import("./keycloak-auth");
+    await initializeKeycloakAuth();
+
+    await expect(validateKeycloakSession()).resolves.toBe(true);
+    expect(mocks.instances[0].updateToken).toHaveBeenLastCalledWith(30);
+  });
+
+  it("returns unknown when provider session validation cannot refresh", async () => {
+    const { initializeKeycloakAuth, validateKeycloakSession } = await import("./keycloak-auth");
+    await initializeKeycloakAuth();
+    mocks.instances[0].updateToken.mockRejectedValueOnce(new Error("provider unavailable"));
+
+    await expect(validateKeycloakSession()).resolves.toBeNull();
+  });
 });

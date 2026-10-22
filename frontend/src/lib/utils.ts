@@ -1,6 +1,4 @@
-import { clsx, type ClassValue } from "clsx"
-import { twMerge } from "tailwind-merge"
-
-export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs))
-}
+/**
+ * Shim — moved to @/shared/lib/utils per CAPABILITY_HIERARCHY.md:1
+ */
+export * from '@/shared/lib/utils';

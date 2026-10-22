@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <meta charset="UTF-8" />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="32x32"
+      href="/icons/favicon-32x32.png"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="16x16"
+      href="/icons/favicon-16x16.png"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Bijmantra - A pre-production agricultural platform prototype exploring plant-science workflows and Rust-based Cell Architecture."
+    />
+    <meta name="theme-color" content="#10b981" />
+    <link rel="apple-touch-icon" href="/icons/icon-192x192.png" />
+    <link rel="manifest" href="/manifest.json" />
+    <title>Bijmantra - One Seed. Infinite Worlds.</title>
+    <!-- 
+      Theme Initialization Script (Industry Standard)
+      Runs BEFORE any CSS/JS loads to prevent flash of wrong theme.
+      Must stay in sync with: frontend/src/store/themeStore.ts
+    -->
+    <script>
+      (function () {
+        var STORAGE_KEY = "bijmantra-theme";
+        var colorMode = "system";
+
+        try {
+          // Read from new theme store
+          var stored = localStorage.getItem(STORAGE_KEY);
+          if (stored) {
+            var parsed = JSON.parse(stored);
+            var mode = parsed.state && parsed.state.colorMode;
+            if (mode === "light" || mode === "dark" || mode === "system") {
+              colorMode = mode;
+            }
+          }
+
+          // Handle 'system' preference
+          if (colorMode === "system") {
+            colorMode = window.matchMedia("(prefers-color-scheme: dark)")
+              .matches
+              ? "dark"
+              : "light";
+          }
+
+          // Apply dark class if needed
+          if (colorMode === "dark") {
+            document.documentElement.classList.add("dark");
+          }
+        } catch (e) {
+          // Fallback: check system preference
+          if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
+            document.documentElement.classList.add("dark");
+          }
+        }
+      })();
+    </script>
+    <script type="module" crossorigin src="/assets/index-CyIsrmcf.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/rolldown-runtime-B0Z9INg1.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-form-CaFlRgSt.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-motion-CyeQFGme.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-query-BzyeYzgB.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-react-CbCxMVm0.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-sonner-CIy6te8C.js">
+    <link rel="modulepreload" crossorigin href="/assets/db-BSfHLu4X.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-router-DrRgZ3Jm.js">
+    <link rel="modulepreload" crossorigin href="/assets/config-B_61Maxp.js">
+    <link rel="modulepreload" crossorigin href="/assets/logger-DPs6FQOK.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-zod-l7FDeEBL.js">
+    <link rel="modulepreload" crossorigin href="/assets/legacyReevu-DaikDEKc.js">
+    <link rel="modulepreload" crossorigin href="/assets/api-client-DkxIPvvw.js">
+    <link rel="modulepreload" crossorigin href="/assets/vanilla-DZJGj1NY.js">
+    <link rel="modulepreload" crossorigin href="/assets/react-D9_uUnzT.js">
+    <link rel="modulepreload" crossorigin href="/assets/middleware-BRlIkLFI.js">
+    <link rel="modulepreload" crossorigin href="/assets/keycloak-auth-hQ-Yhu4f.js">
+    <link rel="modulepreload" crossorigin href="/assets/auth-DZvEgmi3.js">
+    <link rel="modulepreload" crossorigin href="/assets/divisions-7u00Bw5J.js">
+    <link rel="modulepreload" crossorigin href="/assets/createLucideIcon-BuyfkBvT.js">
+    <link rel="modulepreload" crossorigin href="/assets/bell-CHBRv6XY.js">
+    <link rel="modulepreload" crossorigin href="/assets/camera-BBI_n7Cq.js">
+    <link rel="modulepreload" crossorigin href="/assets/circle-check-DSGmpxL1.js">
+    <link rel="modulepreload" crossorigin href="/assets/circle-x-CnVHVV2i.js">
+    <link rel="modulepreload" crossorigin href="/assets/qr-code-DpUe_HMh.js">
+    <link rel="modulepreload" crossorigin href="/assets/rotate-ccw-PE4XBYr8.js">
+    <link rel="modulepreload" crossorigin href="/assets/search-D-knf_r7.js">
+    <link rel="modulepreload" crossorigin href="/assets/volume-2-C8auTVho.js">
+    <link rel="modulepreload" crossorigin href="/assets/volume-x-EXYN0UuY.js">
+    <link rel="modulepreload" crossorigin href="/assets/utils-B6KiDbIe.js">
+    <link rel="modulepreload" crossorigin href="/assets/card-C3W8XLBs.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-radix-BeiwvY47.js">
+    <link rel="modulepreload" crossorigin href="/assets/dist-C1RJhgYD.js">
+    <link rel="modulepreload" crossorigin href="/assets/button-BkrTI3Nm.js">
+    <link rel="modulepreload" crossorigin href="/assets/html5-qrcode-BMu3tmje.js">
+    <link rel="modulepreload" crossorigin href="/assets/input-C-HuHjjn.js">
+    <link rel="modulepreload" crossorigin href="/assets/badge-B90QQp1m.js">
+    <link rel="modulepreload" crossorigin href="/assets/use-toast-BDH6aLTr.js">
+    <link rel="modulepreload" crossorigin href="/assets/BarcodeScanner-5lWlSTmO.js">
+    <link rel="modulepreload" crossorigin href="/assets/check-BirFcszJ.js">
+    <link rel="modulepreload" crossorigin href="/assets/chevron-right-D1CN6Zml.js">
+    <link rel="modulepreload" crossorigin href="/assets/circle-question-mark-ByGVW6rR.js">
+    <link rel="modulepreload" crossorigin href="/assets/info-CWWT29cc.js">
+    <link rel="modulepreload" crossorigin href="/assets/NotificationSystem-DsZ8R8fM.js">
+    <link rel="modulepreload" crossorigin href="/assets/moon-DRf1oDOX.js">
+    <link rel="modulepreload" crossorigin href="/assets/settings-BtJUTFoe.js">
+    <link rel="modulepreload" crossorigin href="/assets/sun-D1v6TbTO.js">
+    <link rel="modulepreload" crossorigin href="/assets/skeleton-Dr4XiVp_.js">
+    <link rel="modulepreload" crossorigin href="/assets/crop-intelligence-CjNR9oc9.js">
+    <link rel="modulepreload" crossorigin href="/assets/crop-protection-0hBMCoVc.js">
+    <link rel="modulepreload" crossorigin href="/assets/soil-nutrients-CYD_3Ldv.js">
+    <link rel="modulepreload" crossorigin href="/assets/water-irrigation-Cp8JKfbp.js">
+    <link rel="modulepreload" crossorigin href="/assets/keyboard-Baubo2Cc.js">
+    <link rel="modulepreload" crossorigin href="/assets/user-B4JPP1F2.js">
+    <link rel="modulepreload" crossorigin href="/assets/circle-mCDQkbZ_.js">
+    <link rel="modulepreload" crossorigin href="/assets/dropdown-menu-CGEAAT3k.js">
+    <link rel="modulepreload" crossorigin href="/assets/avatar-DcqRxXJU.js">
+    <link rel="modulepreload" crossorigin href="/assets/themeStore-_dOjPaRn.js">
+    <link rel="modulepreload" crossorigin href="/assets/UserMenu-DIFb77kv.js">
+    <link rel="modulepreload" crossorigin href="/assets/BackgroundSyncService-BaG6KwvN.js">
+    <link rel="stylesheet" crossorigin href="/assets/index-DhJH0hWe.css">
+  <link rel="manifest" href="/manifest.webmanifest"></head>
+  <body>
+    <div id="root"></div>
+    <!-- Early error catcher for debugging white screen issues -->
+    <script>
+      window.__BIJMANTRA_ERRORS = [];
+      window.onerror = function (msg, url, line, col, error) {
+        window.__BIJMANTRA_ERRORS.push({
+          msg,
+          url,
+          line,
+          col,
+          stack: error?.stack,
+        });
+        var root = document.getElementById("root");
+        if (root && !root.innerHTML.trim()) {
+          root.innerHTML =
+            '<div style="padding:20px;font-family:system-ui;background:#fee;border:2px solid red;margin:20px;border-radius:8px;">' +
+            '<h2 style="color:red;margin:0 0 10px">⚠️ JavaScript Error</h2>' +
+            "<p><b>Message:</b> " +
+            msg +
+            "</p>" +
+            "<p><b>Location:</b> " +
+            url +
+            ":" +
+            line +
+            ":" +
+            col +
+            "</p>" +
+            '<pre style="background:#fff;padding:10px;overflow:auto;font-size:12px;max-height:300px">' +
+            (error?.stack || "No stack") +
+            "</pre>" +
+            '<button onclick="location.reload()" style="margin-top:10px;padding:8px 16px;cursor:pointer">Reload</button>' +
+            "</div>";
+        }
+        return false;
+      };
+    </script>
+  </body>
+</html>

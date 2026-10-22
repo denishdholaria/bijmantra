@@ -72,6 +72,7 @@ export function ReevuExecutionTraceCard({
   planExecutionSummary,
 }: ReevuExecutionTraceCardProps) {
   const [expanded, setExpanded] = useState(false)
+  const [showAllSteps, setShowAllSteps] = useState(false)
   const effectivePlanExecutionSummary = planExecutionSummary ?? retrievalAudit?.plan
   const hasRetrievalAudit = Boolean(retrievalAudit)
   const hasPlan = Boolean(effectivePlanExecutionSummary)
@@ -80,6 +81,11 @@ export function ReevuExecutionTraceCard({
     () => Object.entries(retrievalAudit?.entities ?? {}).filter(([, value]) => value !== undefined),
     [retrievalAudit],
   )
+  // M16: plan widget — 4 visible + progress (openswarm plan pattern).
+  const planSteps = effectivePlanExecutionSummary?.steps ?? []
+  const completedSteps = planSteps.filter(step => step.completed || (step.status ?? '').trim().toLowerCase() === 'completed').length
+  const planProgress = planSteps.length > 0 ? Math.round((completedSteps / planSteps.length) * 100) : 0
+  const visibleSteps = showAllSteps ? planSteps : planSteps.slice(0, 4)
   const planMetadataEntries = useMemo(
     () => getRecordEntries(effectivePlanExecutionSummary?.metadata),
     [effectivePlanExecutionSummary],
@@ -232,7 +238,18 @@ export function ReevuExecutionTraceCard({
               )}
 
               <ol className="space-y-2">
-                {effectivePlanExecutionSummary.steps.map(step => {
+                {planSteps.length > 0 && (
+                  <div className="rounded-lg bg-slate-50 px-3 py-2 dark:bg-slate-900/70">
+                    <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                      <span>Plan progress · {completedSteps}/{planSteps.length}</span>
+                      <span>{planProgress}%</span>
+                    </div>
+                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800" aria-hidden="true">
+                      <div className="h-full rounded-full bg-emerald-500/80" style={{ width: `${planProgress}%` }} />
+                    </div>
+                  </div>
+                )}
+                {visibleSteps.map(step => {
                   const outputCountEntries = getCountEntries(step.output_counts)
                   const outputEntityEntries = getRecordEntries(step.output_entity_ids)
                   const outputMetadataEntries = getRecordEntries(step.output_metadata)
@@ -412,6 +429,24 @@ export function ReevuExecutionTraceCard({
                   </li>
                   )
                 })}
+                {planSteps.length > visibleSteps.length && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllSteps(true)}
+                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-600 dark:border-slate-700 dark:text-slate-300"
+                  >
+                    Show {planSteps.length - visibleSteps.length} more steps
+                  </button>
+                )}
+                {showAllSteps && planSteps.length > 4 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllSteps(false)}
+                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-600 dark:border-slate-700 dark:text-slate-300"
+                  >
+                    Collapse to 4 steps
+                  </button>
+                )}
               </ol>
             </section>
           )}

@@ -1,0 +1,38 @@
+# Local dependencies for the Rust platform development stack.
+# Managed by the repository-root ./dev.sh launcher; volumes survive `stop`.
+services:
+  postgres:
+    image: docker.io/library/postgres:19beta4-alpine
+    container_name: bijmantra-dev-v2-postgres
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: bijmantra_dev
+      POSTGRES_PASSWORD: bijmantra_dev
+    ports:
+      - "127.0.0.1:${BIJMANTRA_DEV_POSTGRES_PORT:-55433}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bijmantra_dev -d postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  nats:
+    image: docker.io/library/nats:2.11-alpine
+    container_name: bijmantra-dev-v2-nats
+    command: ["-js", "-m", "8222", "--store_dir", "/data"]
+    ports:
+      - "127.0.0.1:${BIJMANTRA_DEV_NATS_PORT:-4223}:4222"
+      - "127.0.0.1:${BIJMANTRA_DEV_NATS_MONITOR_PORT:-8223}:8222"
+    volumes:
+      - nats_data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8222/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+volumes:
+  postgres_data:
+  nats_data:

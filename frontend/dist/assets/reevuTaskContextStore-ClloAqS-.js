@@ -1,0 +1,1 @@
+import{t as e}from"./react-D9_uUnzT.js";var t=e()(e=>({routeContexts:{},setRouteContext:(t,n)=>{e(e=>({routeContexts:{...e.routeContexts,[t]:n}}))},clearRouteContext:t=>{e(e=>{let n={...e.routeContexts};return delete n[t],{routeContexts:n}})}}));export{t};

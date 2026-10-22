@@ -1,0 +1,42 @@
+[package]
+name = "bij-gateway"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "L6 REST boundary for published cell contracts. Enforces tenant context here."
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "bij-gateway"
+path = "src/main.rs"
+
+[dependencies]
+async-nats = "0.50"
+axum.workspace = true
+bij-cell-seedlot.workspace = true
+bij-control.workspace = true
+bij-kernel.workspace = true
+jsonwebtoken = { version = "11.0.0", features = ["aws_lc_rs", "use_pem"] }
+bij-egress.workspace = true
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
+sha2 = "0.11"
+sqlx = { workspace = true, default-features = false, features = ["postgres"] }
+tokio.workspace = true
+tokio-util = "0.7"
+tower-http = { version = "0.6", features = ["trace"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+url.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+async-nats = "0.50"
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+http-body-util = "0.1"
+tower = { version = "0.5", features = ["util"] }

@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import type { ComponentProps } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { ReevuComposer } from './ReevuComposer'
-import type { ReevuAttachment } from '@/hooks/useReevuChat'
+import type { ReevuAttachment } from '@/platform/ai-runtime/useReevuChat'
 
 const baseVoice = {
 	isListening: false,

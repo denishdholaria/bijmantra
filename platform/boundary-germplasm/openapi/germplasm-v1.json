@@ -1,0 +1,401 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "BijMantra Germplasm Passport Cell - Public API",
+    "version": "v1",
+    "description": "Frozen public contract of the germplasm passport cell (cell_type.germplasm_passport). Accession identity plus the MCPD-aligned passport core: curator-assigned accession number (unique per tenant), taxonomy, institute, origin, acquisition, biological status, storage, and opaque pedigree refs. Shapes are cell-owned, not BrAPI-shaped; BrAPI remains an adapter over cell contracts. Denials are stable codes; clients must not parse the message text. Every response carries an x-request-id header (echoed when the client sends a safe value, otherwise server-minted)."
+  },
+  "servers": [
+    { "url": "http://localhost:8082", "description": "local germplasm gateway" }
+  ],
+  "security": [
+    { "bearerAuth": [] }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Liveness probe for the germplasm boundary",
+        "responses": {
+          "200": {
+            "description": "Boundary is serving",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Health" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ready": {
+      "get": {
+        "summary": "Readiness probe: store reachable",
+        "responses": {
+          "200": {
+            "description": "Safe to serve",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Ready" }
+              }
+            }
+          },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/metrics": {
+      "get": {
+        "summary": "Bounded-label request and denial counters (Prometheus text format)",
+        "responses": {
+          "200": {
+            "description": "Counter exposition; labels are method/route/status/denial_code only",
+            "content": {
+              "text/plain": {
+                "schema": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/germplasm/accessions": {
+      "get": {
+        "summary": "Tenant-scoped, paginated accession registry ordered by accession number",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "Case-insensitive literal substring match on accession number or accession name."
+          },
+          {
+            "name": "genus",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "Exact genus match."
+          },
+          {
+            "name": "species",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "Exact species match."
+          },
+          {
+            "name": "originCountry",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "Exact MCPD ORIGCTY (ISO alpha-3) match."
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 200, "default": 50 },
+            "description": "Larger requests are clamped to 200."
+          },
+          { "$ref": "#/components/parameters/XRequestId" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Byte-ordered page under the given filter",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AccessionList" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      },
+      "post": {
+        "summary": "Register one accession idempotently",
+        "parameters": [
+          { "$ref": "#/components/parameters/XRequestId" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateAccession" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Accession registered (replayed=false) or an identical earlier registration replayed (replayed=true)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Accession" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/Error" },
+          "422": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/v2/germplasm/accessions/filters": {
+      "get": {
+        "summary": "Tenant-scoped distinct value lists for discovery filter controls",
+        "parameters": [
+          { "$ref": "#/components/parameters/XRequestId" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sorted deduplicated value lists",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/FilterValues" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/v2/germplasm/accessions/by-number/{number}": {
+      "get": {
+        "summary": "One accession by curator-assigned number within the tenant's scope",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          },
+          { "$ref": "#/components/parameters/XRequestId" }
+        ],
+        "responses": {
+          "200": {
+            "description": "The matching accession",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Accession" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "422": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/v2/germplasm/accessions/{publicId}": {
+      "get": {
+        "summary": "One accession by public id within the tenant's scope",
+        "parameters": [
+          {
+            "name": "publicId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          { "$ref": "#/components/parameters/XRequestId" }
+        ],
+        "responses": {
+          "200": {
+            "description": "The matching accession",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Accession" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "422": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Provider-neutral OIDC access token verified against the issuer JWKS. In development only, with BIJMANTRA_DEV_TRUST_HEADERS=1, x-tenant-id and x-actor-id are trusted instead."
+      }
+    },
+    "parameters": {
+      "XRequestId": {
+        "name": "x-request-id",
+        "in": "header",
+        "required": false,
+        "schema": { "type": "string", "maxLength": 128, "pattern": "^[A-Za-z0-9._-]+$" },
+        "description": "Client correlation id; unsafe values are replaced by a server-minted id. Echoed on every response."
+      }
+    },
+    "responses": {
+      "Error": {
+        "description": "Stable denial envelope; the stable code also travels in the x-denial-code response header",
+        "headers": {
+          "x-denial-code": {
+            "description": "The same stable code as the body, for middleware and operator joins",
+            "schema": { "$ref": "#/components/schemas/DenialCode" }
+          },
+          "x-request-id": {
+            "description": "Echoed or server-minted correlation id",
+            "schema": { "type": "string" }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorBody" }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Health": {
+        "type": "object",
+        "required": ["status", "cellType", "productionAuthority"],
+        "properties": {
+          "status": { "type": "string", "const": "ok" },
+          "cellType": { "type": "string", "const": "cell_type.germplasm_passport" },
+          "productionAuthority": { "type": "boolean", "const": false }
+        }
+      },
+      "Ready": {
+        "type": "object",
+        "required": ["status", "cellType"],
+        "properties": {
+          "status": { "type": "string", "const": "ready" },
+          "cellType": { "type": "string", "const": "cell_type.germplasm_passport" }
+        }
+      },
+      "CreateAccession": {
+        "type": "object",
+        "required": ["accessionNumber", "genus", "species", "idempotencyKey"],
+        "properties": {
+          "accessionNumber": { "type": "string", "description": "Curator-assigned identity (MCPD ACCENUMB), unique per tenant; [A-Za-z0-9._:-]{1,128}" },
+          "accessionName": { "type": "string", "description": "MCPD ACCENAME" },
+          "genus": { "type": "string", "description": "MCPD GENUS" },
+          "species": { "type": "string", "description": "MCPD SPECIES" },
+          "subtaxa": { "type": "string", "description": "MCPD SUBTAXA" },
+          "instituteCode": { "type": "string", "description": "MCPD INSTCODE" },
+          "originCountry": { "type": "string", "description": "MCPD ORIGCTY, ISO-3 uppercase" },
+          "acquisitionDate": { "type": "string", "description": "MCPD ACQDATE, YYYYMMDD" },
+          "biologicalStatus": { "type": "string", "description": "MCPD SAMPSTAT code" },
+          "storageType": { "type": "string", "description": "MCPD STORAGE code" },
+          "pedigreeRefs": {
+            "type": "array",
+            "maxItems": 16,
+            "items": { "type": "string" },
+            "description": "Opaque parent refs; stored, never resolved"
+          },
+          "idempotencyKey": { "type": "string", "description": "Reused with an identical passport it replays the original registration; with a different passport it fails with idempotency_conflict. A fresh key against an existing accession number fails with invalid_input." },
+          "publicId": { "type": "string", "format": "uuid", "description": "Optional client-chosen id; the server mints a UUIDv7 when absent" }
+        }
+      },
+      "Accession": {
+        "type": "object",
+        "required": ["publicId", "accessionNumber", "genus", "species", "pedigreeRefs", "replayed"],
+        "properties": {
+          "publicId": { "type": "string", "format": "uuid" },
+          "accessionNumber": { "type": "string" },
+          "accessionName": { "type": "string" },
+          "genus": { "type": "string" },
+          "species": { "type": "string" },
+          "subtaxa": { "type": "string" },
+          "instituteCode": { "type": "string" },
+          "originCountry": { "type": "string" },
+          "acquisitionDate": { "type": "string" },
+          "biologicalStatus": { "type": "string" },
+          "storageType": { "type": "string" },
+          "pedigreeRefs": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "replayed": { "type": "boolean" }
+        }
+      },
+      "AccessionList": {
+        "type": "object",
+        "required": ["data", "pagination"],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Accession" }
+          },
+          "pagination": {
+            "type": "object",
+            "required": ["page", "pageSize", "total"],
+            "properties": {
+              "page": { "type": "integer", "minimum": 1 },
+              "pageSize": { "type": "integer", "minimum": 1, "maximum": 200 },
+              "total": { "type": "integer", "minimum": 0 }
+            }
+          }
+        }
+      },
+      "FilterValues": {
+        "type": "object",
+        "required": ["genus", "species", "origins", "institutes"],
+        "properties": {
+          "genus": { "type": "array", "items": { "type": "string" } },
+          "species": { "type": "array", "items": { "type": "string" } },
+          "origins": { "type": "array", "items": { "type": "string" } },
+          "institutes": { "type": "array", "items": { "type": "string" } }
+        }
+      },
+      "DenialCode": {        "type": "string",
+        "enum": [
+          "unauthorized",
+          "tenant_scope",
+          "not_writer",
+          "shard_mismatch",
+          "capability_not_owned_by_cell",
+          "idempotency_conflict",
+          "epoch_stale",
+          "ambiguous_authority",
+          "lease_expired",
+          "autonomy_window_expired",
+          "control_plane_unreachable",
+          "storage_unavailable",
+          "event_backlog_exceeded",
+          "invalid_input",
+          "not_found",
+          "rate_limited",
+          "not_ready"
+        ]
+      },
+      "ErrorBody": {
+        "type": "object",
+        "required": ["success", "error"],
+        "properties": {
+          "success": { "type": "boolean", "const": false },
+          "error": {
+            "type": "object",
+            "required": ["code", "message"],
+            "properties": {
+              "code": { "$ref": "#/components/schemas/DenialCode" },
+              "message": { "type": "string", "description": "Human-readable detail; not a contract" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

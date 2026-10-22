@@ -1,0 +1,130 @@
+# BijMantra identity cell (development): self-hosted Zitadel.
+#
+# Zitadel itself is an EXTERNAL dependency (pinned images below). Nothing
+# here builds or vendors Zitadel source; `reevu-labs/zitadel` stays outside
+# this repo as reference only.
+#
+# Layout: no Traefik (Podman provides no docker.sock), API direct on 18080,
+# Login UI direct on 18081. Isolated network/volumes; never shares the
+# platform postgres/nats on 55433/4223 or gateways on 8080-8089.
+#
+# Secrets (masterkey, cookie secret, db password) come from `.env`, which is
+# NOT committed. Copy `.env.example` to `.env` first.
+#
+# Host notes: needs a healthy rootless podman user session
+# (`systemctl --user is-system-running` == running). Static IPs below work
+# around boxes without aardvark-dns (container-name resolution dead); if DNS
+# works, the `ipv4_address` lines can be dropped.
+name: bijmantra-identity
+
+services:
+  postgres:
+    image: docker.io/library/postgres:17.10-alpine@sha256:742f40ea20b9ff2ff31db5458d127452988a2164df9e17441e191f3b72252193
+    restart: "no"
+    environment:
+      POSTGRES_PASSWORD: ${ZITADEL_DB_PASSWORD:?set in .env}
+      POSTGRES_USER: postgres
+      POSTGRES_DB: zitadel
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -d zitadel -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    volumes:
+      - identity-pg:/var/lib/postgresql/data:rw
+    networks:
+      bijmantra-identity:
+        ipv4_address: 10.89.0.50
+
+  zitadel-api:
+    image: ghcr.io/zitadel/zitadel:v4.16.0@sha256:15543f7a80c3e37905fe8c7db56af7ed2a9ece256704322c1449d7e8453afdab
+    restart: "no"
+    user: "0"
+    command: start-from-init --masterkey "${ZITADEL_MASTERKEY:?set in .env}"
+    ports:
+      - "127.0.0.1:18080:8080"
+      # Dual-stack: on hosts where `localhost` resolves to ::1 only, the
+      # gateway's JWKS fetch needs the v6 loopback published too.
+      - "[::1]:18080:8080"
+    networks:
+      bijmantra-identity:
+        ipv4_address: 10.89.0.52
+    environment:
+      ZITADEL_PORT: 8080
+      ZITADEL_EXTERNALDOMAIN: localhost
+      ZITADEL_EXTERNALPORT: 18080
+      ZITADEL_EXTERNALSECURE: false
+      ZITADEL_TLS_ENABLED: false
+      ZITADEL_DATABASE_POSTGRES_DSN: postgresql://postgres:${ZITADEL_DB_PASSWORD:?set in .env}@10.89.0.50:5432/zitadel?sslmode=disable
+      ZITADEL_FIRSTINSTANCE_ORG_HUMAN_PASSWORDCHANGEREQUIRED: false
+      ZITADEL_FIRSTINSTANCE_LOGINCLIENTPATPATH: /zitadel/bootstrap/login-client.pat
+      ZITADEL_FIRSTINSTANCE_ORG_LOGINCLIENT_MACHINE_USERNAME: login-client
+      ZITADEL_FIRSTINSTANCE_ORG_LOGINCLIENT_MACHINE_NAME: Automatically Initialized IAM_LOGIN_CLIENT
+      ZITADEL_FIRSTINSTANCE_ORG_LOGINCLIENT_PAT_EXPIRATIONDATE: "2099-01-01T00:00:00Z"
+      ZITADEL_DEFAULTINSTANCE_FEATURES_LOGINV2_REQUIRED: true
+      ZITADEL_DEFAULTINSTANCE_FEATURES_LOGINV2_BASEURI: http://localhost:18081/ui/v2/login/
+      ZITADEL_OIDC_DEFAULTLOGINURLV2: http://localhost:18081/ui/v2/login/login?authRequest=
+      ZITADEL_OIDC_DEFAULTLOGOUTURLV2: http://localhost:18081/ui/v2/login/logout?post_logout_redirect=
+      ZITADEL_SAML_DEFAULTLOGINURLV2: http://localhost:18081/ui/v2/login/login?samlRequest=
+      ZITADEL_LOGSTORE_ACCESS_STDOUT_ENABLED: true
+
+      # Token lifetimes. Upstream defaults are 12h, which sets the revocation
+      # SLA: a suspended user keeps a valid access token until it expires.
+      # Short access + rotating refresh keeps that window bounded (RFC 9700).
+      # Measured 2026-10-16: upstream 12h -> 43200s; these -> 600s.
+      ZITADEL_DEFAULTINSTANCE_OIDCSETTINGS_ACCESSTOKENLIFETIME: 10m
+      ZITADEL_DEFAULTINSTANCE_OIDCSETTINGS_IDTOKENLIFETIME: 10m
+    healthcheck:
+      test: ["CMD", "/app/zitadel", "ready"]
+      interval: 10s
+      timeout: 30s
+      retries: 12
+      start_period: 20s
+    volumes:
+      - identity-bootstrap:/zitadel/bootstrap:rw
+    networks:
+      bijmantra-identity:
+        ipv4_address: 10.89.0.52
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  zitadel-login:
+    image: ghcr.io/zitadel/zitadel-login:v4.16.0@sha256:adeba50a8090d1484a312ac81e67cae5f839ba376e3325c00ec75fc79939a842
+    restart: "no"
+    user: "0"
+    ports:
+      - "127.0.0.1:18081:3000"
+      - "[::1]:18081:3000"
+    networks:
+      bijmantra-identity:
+        ipv4_address: 10.89.0.53
+    environment:
+      ZITADEL_API_URL: http://10.89.0.52:8080
+      NEXT_PUBLIC_BASE_PATH: /ui/v2/login
+      ZITADEL_SERVICE_USER_TOKEN_FILE: /zitadel/bootstrap/login-client.pat
+      ZITADEL_SESSION_COOKIE_SECRET: ${ZITADEL_SESSION_COOKIE_SECRET:?set in .env}
+      CUSTOM_REQUEST_HEADERS: Host:localhost,X-Forwarded-Proto:http
+    healthcheck:
+      test: ["CMD", "/bin/sh", "-c", "node /app/healthcheck.mjs http://localhost:3000/ui/v2/login/healthy"]
+      interval: 10s
+      timeout: 30s
+      retries: 12
+      start_period: 20s
+    volumes:
+      - identity-bootstrap:/zitadel/bootstrap:ro
+    networks:
+      bijmantra-identity:
+        ipv4_address: 10.89.0.53
+    depends_on:
+      zitadel-api:
+        condition: service_healthy
+
+networks:
+  bijmantra-identity:
+    name: bijmantra-identity
+
+volumes:
+  identity-pg:
+  identity-bootstrap:

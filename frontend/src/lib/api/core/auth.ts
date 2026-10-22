@@ -18,6 +18,7 @@ export class AuthService {
 
       const response = await fetch(`${this.client["baseURL"]}/api/auth/login`, {
         method: "POST",
+        credentials: "include",
         headers: {
           "Content-Type": "application/x-www-form-urlencoded",
         },
@@ -66,6 +67,14 @@ export class AuthService {
 
       throw new Error("Login failed. Please try again.");
     }
+  }
+
+  async logout(token: string | null): Promise<void> {
+    await fetch(`${this.client.getBaseURL()}/api/auth/logout`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
   }
 
   async register(

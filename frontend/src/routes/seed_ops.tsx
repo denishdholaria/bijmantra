@@ -2,55 +2,28 @@ import { lazy, Suspense } from 'react';
 import { RouteObject } from 'react-router-dom';
 import { CapabilityProtectedRoute } from '@/components/CapabilityProtectedRoute';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
+import { seedOperationsRoutes } from '@/capabilities/seed-operations/routes';
 // Lazy Layout import to prevent circular dependency
 const Layout = lazy(() => import('@/components/Layout').then(m => ({ default: m.Layout })));
 
 // Seed Commerce division pages
-const SeedOpsDashboard = lazy(() => import('@/divisions/seed-operations/pages/Dashboard'));
-const SeedOpsLabSamples = lazy(() => import('@/divisions/seed-operations/pages/LabSamples'));
-const SeedOpsLabTesting = lazy(() => import('@/divisions/seed-operations/pages/LabTesting'));
-const SeedOpsCertificates = lazy(() => import('@/divisions/seed-operations/pages/Certificates'));
-const SeedOpsQualityGate = lazy(() => import('@/divisions/seed-operations/pages/QualityGate'));
-const SeedOpsBatches = lazy(() => import('@/divisions/seed-operations/pages/ProcessingBatches'));
-const SeedOpsStages = lazy(() => import('@/divisions/seed-operations/pages/ProcessingStages'));
-const SeedOpsLots = lazy(() => import('@/divisions/seed-operations/pages/SeedLots'));
-const SeedOpsWarehouse = lazy(() => import('@/divisions/seed-operations/pages/Warehouse'));
-const SeedOpsAlerts = lazy(() => import('@/divisions/seed-operations/pages/StockAlerts'));
-const SeedOpsDispatch = lazy(() => import('@/divisions/seed-operations/pages/CreateDispatch'));
-const SeedOpsDispatchHistory = lazy(() => import('@/divisions/seed-operations/pages/DispatchHistory'));
-const SeedOpsFirms = lazy(() => import('@/divisions/seed-operations/pages/Firms'));
-const SeedOpsTrack = lazy(() => import('@/divisions/seed-operations/pages/TrackLot'));
-const SeedOpsLineage = lazy(() => import('@/divisions/seed-operations/pages/Lineage'));
-const SeedOpsVarieties = lazy(() => import('@/divisions/seed-operations/pages/Varieties'));
-const SeedOpsAgreements = lazy(() => import('@/divisions/seed-operations/pages/Agreements'));
-
-// Core Seed Lot pages
-const SeedLots = lazy(() => import('@/pages/SeedLots').then(m => ({ default: m.SeedLots })));
-const SeedLotDetail = lazy(() => import('@/pages/SeedLotDetail').then(m => ({ default: m.SeedLotDetail })));
-const SeedLotForm = lazy(() => import('@/pages/SeedLotForm').then(m => ({ default: m.SeedLotForm })));
-const SeedInventory = lazy(() => import('@/pages/SeedInventory').then(m => ({ default: m.SeedInventory })));
-const SeedRequest = lazy(() => import('@/pages/SeedRequest').then(m => ({ default: m.SeedRequest })));
 
 // Seed Bank Division
-const SeedBankDashboard = lazy(() => import('@/divisions/seed-bank/pages/Dashboard'));
-const SeedBankVault = lazy(() => import('@/divisions/seed-bank/pages/VaultManagement'));
-const SeedBankAccessions = lazy(() => import('@/pages/SeedBankAccessionSearch').then(m => ({ default: m.SeedBankAccessionSearch })));
-const SeedBankAccessionNew = lazy(() => import('@/divisions/seed-bank/pages/AccessionNew'));
-const SeedBankAccessionDetail = lazy(() => import('@/divisions/seed-bank/pages/AccessionDetail'));
-const SeedBankConservation = lazy(() => import('@/divisions/seed-bank/pages/Conservation'));
-const SeedBankExchange = lazy(() => import('@/divisions/seed-bank/pages/GermplasmExchange'));
-const SeedBankViability = lazy(() => import('@/divisions/seed-bank/pages/ViabilityTesting'));
-const SeedBankRegeneration = lazy(() => import('@/divisions/seed-bank/pages/RegenerationPlanning'));
-const SeedBankMCPD = lazy(() => import('@/divisions/seed-bank/pages/MCPDExchange'));
-const SeedBankGRINSearch = lazy(() => import('@/divisions/seed-bank/pages/GRINSearch'));
-const SeedBankTaxonomy = lazy(() => import('@/divisions/seed-bank/pages/TaxonomyValidator'));
-const SeedBankMTA = lazy(() => import('@/divisions/seed-bank/pages/MTAManagement'));
-const SeedBankVaultMonitoring = lazy(() => import('@/divisions/seed-bank/pages/VaultMonitoring'));
-const SeedBankOfflineEntry = lazy(() => import('@/divisions/seed-bank/pages/OfflineDataEntry'));
-const GeneBank = lazy(() => import('@/pages/GeneBank').then(m => ({ default: m.GeneBank })));
-const GermplasmCollection = lazy(() => import('@/pages/GermplasmCollection').then(m => ({ default: m.GermplasmCollection })));
+const SeedBankDashboard = lazy(() => import('@/capabilities/seed-bank/ui/pages/Dashboard'));
+const SeedBankVault = lazy(() => import('@/capabilities/seed-bank/ui/pages/VaultManagement'));
+const SeedBankAccessions = lazy(() => import('@/capabilities/seed-bank/ui/pages/SeedBankAccessionSearch').then(m => ({ default: m.SeedBankAccessionSearch })));
+const SeedBankAccessionNew = lazy(() => import('@/capabilities/seed-bank/ui/pages/AccessionNew'));
+const SeedBankAccessionDetail = lazy(() => import('@/capabilities/seed-bank/ui/pages/AccessionDetail'));
+const SeedBankConservation = lazy(() => import('@/capabilities/seed-bank/ui/pages/Conservation'));
+const SeedBankExchange = lazy(() => import('@/capabilities/seed-bank/ui/pages/GermplasmExchange'));
+const SeedBankViability = lazy(() => import('@/capabilities/seed-bank/ui/pages/ViabilityTesting'));
+const SeedBankRegeneration = lazy(() => import('@/capabilities/seed-bank/ui/pages/RegenerationPlanning'));
+const SeedBankTaxonomy = lazy(() => import('@/capabilities/seed-bank/ui/pages/TaxonomyValidator'));
+const SeedBankMTA = lazy(() => import('@/capabilities/seed-bank/ui/pages/MTAManagement'));
+const SeedBankVaultMonitoring = lazy(() => import('@/capabilities/seed-bank/ui/pages/VaultMonitoring'));
+const SeedBankOfflineEntry = lazy(() => import('@/capabilities/seed-bank/ui/pages/OfflineDataEntry'));
 
-const TraceabilityTimeline = lazy(() => import('@/components/ledger/TraceabilityTimeline'));
+const TraceabilityTimeline = lazy(() => import('@/components/ledger/TraceabilityTimeline').then((m) => ({ default: m.TraceabilityTimeline })));
 
 // Helper
 const wrap = (Component: React.LazyExoticComponent<any> | React.ComponentType) => (
@@ -96,44 +69,18 @@ const accessionPassportRouteAccess = {
   requiredDataScopes: ['organization', 'accession'],
 };
 
-const canonicalSeedOperationsRoutes: RouteObject[] = [
-  { path: '/seed-operations', element: wrap(SeedOpsDashboard) },
-  { path: '/seed-operations/dashboard', element: wrap(SeedOpsDashboard) },
-  { path: '/seed-operations/samples', element: wrap(SeedOpsLabSamples) },
-  { path: '/seed-operations/testing', element: wrap(SeedOpsLabTesting) },
-  { path: '/seed-operations/certificates', element: wrap(SeedOpsCertificates) },
-  { path: '/seed-operations/quality-gate', element: wrap(SeedOpsQualityGate) },
-  { path: '/seed-operations/batches', element: wrap(SeedOpsBatches) },
-  { path: '/seed-operations/stages', element: wrap(SeedOpsStages) },
-  { path: '/seed-operations/lots', element: wrap(SeedOpsLots) },
-  { path: '/seed-operations/warehouse', element: wrap(SeedOpsWarehouse) },
-  { path: '/seed-operations/alerts', element: wrap(SeedOpsAlerts) },
-  { path: '/seed-operations/dispatch', element: wrap(SeedOpsDispatch) },
-  { path: '/seed-operations/dispatch-history', element: wrap(SeedOpsDispatchHistory) },
-  { path: '/seed-operations/firms', element: wrap(SeedOpsFirms) },
-  { path: '/seed-operations/track', element: wrap(SeedOpsTrack) },
-  { path: '/seed-operations/lineage', element: wrap(SeedOpsLineage) },
-  { path: '/seed-operations/varieties', element: wrap(SeedOpsVarieties) },
-  { path: '/seed-operations/agreements', element: wrap(SeedOpsAgreements) },
-];
-
-const legacySeedOpsAliasRoutes: RouteObject[] = canonicalSeedOperationsRoutes.map(route => ({
-  ...route,
-  path: route.path?.replace('/seed-operations', '/seed-ops'),
-}));
+const legacySeedOpsAliasRoutes: RouteObject[] = seedOperationsRoutes
+  .filter((route) => route.path?.startsWith('/seed-operations'))
+  .map((route) => ({
+    ...route,
+    path: route.path?.replace('/seed-operations', '/seed-ops'),
+  }));
 
 export const seedOpsRoutes: RouteObject[] = [
-  // Seed Commerce canonical routes plus legacy seed-ops aliases
-  ...canonicalSeedOperationsRoutes,
+  // Legacy seed-ops aliases (canonical /seed-operations/* now owned by
+  // capabilities/seed-operations/routes; aliases preserved for compatibility)
   ...legacySeedOpsAliasRoutes,
 
-  // Core Seed Lots
-  { path: '/seedlots', element: wrap(SeedLots) },
-  { path: '/seedlots/new', element: wrap(SeedLotForm) },
-  { path: '/seedlots/:id', element: wrap(SeedLotDetail) },
-  { path: '/seedlots/:id/edit', element: wrap(SeedLotForm) },
-  { path: '/inventory', element: wrap(SeedInventory) },
-  { path: '/seedrequest', element: wrap(SeedRequest) },
   { path: '/traceability', element: wrap(TraceabilityTimeline) },
 
   // Seed Bank
@@ -147,15 +94,8 @@ export const seedOpsRoutes: RouteObject[] = [
   { path: '/seed-bank/exchange', element: wrap(SeedBankExchange) },
   { path: '/seed-bank/viability', element: wrap(SeedBankViability) },
   { path: '/seed-bank/regeneration', element: wrap(SeedBankRegeneration) },
-  {
-    path: '/seed-bank/mcpd',
-    element: wrapCapability(SeedBankMCPD, accessionPassportRouteAccess),
-  },
-  { path: '/seed-bank/grin-search', element: wrap(SeedBankGRINSearch) },
   { path: '/seed-bank/taxonomy', element: wrap(SeedBankTaxonomy) },
   { path: '/seed-bank/mta', element: wrap(SeedBankMTA) },
   { path: '/seed-bank/monitoring', element: wrap(SeedBankVaultMonitoring) },
   { path: '/seed-bank/offline', element: wrap(SeedBankOfflineEntry) },
-  { path: '/genebank', element: wrap(GeneBank) },
-  { path: '/collections', element: wrap(GermplasmCollection) },
 ];

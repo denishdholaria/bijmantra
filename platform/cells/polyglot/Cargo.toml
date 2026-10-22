@@ -1,0 +1,45 @@
+[package]
+name = "bij-cell-polyglot"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Polyglot worker cell: Rust-owned delegation to isolated Python workers with recompute-before-commit."
+
+# The polyglot cell does not inherit the workspace lint floor.
+#
+# It carries three recorded `std::time::SystemTime::now` sites in
+# cells/polyglot/src/types.rs and cells/polyglot/src/cell.rs, counted by the
+# `wall-clock-in-platform` rule in
+# platform/ci/check_architecture_ratchets.py at
+# platform/ci/baselines/architecture.json. Two of the three are `cfg(test)`
+# fixtures; the third is a production elapsed-duration measurement.
+#
+# The 2026-09-26 phase-e re-baseline recorded this explicitly: "None were
+# touched because polyglot is out of scope for Phase E; the production
+# now_millis() case is recorded as remaining clock debt."
+#
+# The floor is therefore not applied here rather than being waived with a
+# blanket `allow` for the whole crate. The ratchet still fails if any of these
+# files gains an occurrence, so the debt cannot grow. Clearing it is a separate
+# slice that owns the production measurement question, and this cell inherits
+# the floor when that slice closes.
+[lints.clippy]
+disallowed_methods = "allow"
+[dependencies]
+bij-db.workspace = true
+bij-kernel.workspace = true
+bij-sandbox.workspace = true
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
+sha2 = "0.11"
+sqlx.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+bij-kernel = { workspace = true, features = ["test-support"] }
+bij-db = { workspace = true, features = ["test-support"] }
+tokio.workspace = true

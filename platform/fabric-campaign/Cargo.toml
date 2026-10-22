@@ -1,0 +1,21 @@
+[package]
+name = "bij-fabric-campaign"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "End B scenario harness: deterministic multi-instance invariants the shell campaign cannot prove (open circuits, poison quarantine, replay, cross-tenant denial, one-writer transfer)."
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "bij-fabric-campaign"
+path = "src/main.rs"
+
+[dependencies]
+bij-kernel.workspace = true
+bij-control.workspace = true
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true

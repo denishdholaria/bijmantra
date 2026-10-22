@@ -2,6 +2,19 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import path from 'path'
+import rustApiProxy from './src/shared/lib/api-proxy.json'
+import {
+  isUnmappedApiPath,
+  unmappedApiLogLine,
+  unmappedApiResponse,
+} from './src/shared/lib/api-proxy-legacy-fallback'
+
+/**
+ * The legacy Python prototype. Not a promotion source and not a fallback
+ * obligation: it exists only so retained prototype flows still resolve in
+ * development, and nothing here may treat it as cell authority.
+ */
+const LEGACY_API_TARGET = 'http://localhost:8000'
 
 // https://vitejs.dev/config/
 export default defineConfig({
@@ -19,7 +32,6 @@ export default defineConfig({
         'logo.png',
         'icons/icon-192x192.png',
         'icons/icon-512x512.png',
-        'wasm/*',
       ],
       manifest: {
         name: 'Bijmantra - One Seed. Infinite Worlds.',
@@ -162,13 +174,32 @@ export default defineConfig({
     port: parseInt(process.env.FRONTEND_PORT || '5656'),
     allowedHosts: ['0.bijmantra.org', 'app.bijmantra.org', 'localhost', '.app.github.dev', '.github.dev'],
     proxy: {
+      ...Object.fromEntries(
+        rustApiProxy.map(({ context, target }) => [
+          context,
+          {
+            target,
+            changeOrigin: true,
+          },
+        ]),
+      ),
       '/brapi': {
-        target: 'http://localhost:8000',
+        target: LEGACY_API_TARGET,
         changeOrigin: true,
       },
       '/api': {
-        target: 'http://localhost:8000',
+        target: LEGACY_API_TARGET,
         changeOrigin: true,
+        // Frontend routes like /api-explorer must NOT be proxied — only real
+        // API calls (which carry an Accept: application/json or /api/v2 prefix
+        // in practice). Bypass on exact SPA-route collisions so the router
+        // serves the page instead of forwarding to the backend.
+        bypass(req) {
+          if (req.url && /^\/api-explorer(?:$|\?|#)/.test(req.url)) {
+            return req.url
+          }
+          return undefined
+        },
         // Configure for SSE streaming endpoints
         configure: (proxy) => {
           proxy.on('proxyReq', (proxyReq, req) => {
@@ -176,6 +207,25 @@ export default defineConfig({
             if (req.url?.includes('/chat/stream')) {
               proxyReq.setHeader('X-Accel-Buffering', 'no');
             }
+          });
+          // An unproxied /api/v2 path reaching here has no owning Rust cell:
+          // the table above deliberately claims only implemented resources, and
+          // everything else falls back to the legacy prototype. When that
+          // prototype is not running, say so by name. A bare 502 hides a
+          // capability gap behind an unreachable retired backend, which reads
+          // like a server fault instead of the ownership decision it is.
+          proxy.on('error', (err, req, res) => {
+            if (res.headersSent || !isUnmappedApiPath(req.url)) return;
+            const ownedPaths = rustApiProxy.map(({ prefix }) => prefix);
+            // http-proxy surfaces connection failures with an empty message on
+            // some versions, so fall back to the error code before logging it.
+            const reason = err.message || err.code || 'unknown error';
+            console.error(
+              unmappedApiLogLine(req.method ?? 'GET', req.url!, LEGACY_API_TARGET, reason, ownedPaths),
+            );
+            const { status, body } = unmappedApiResponse(req.url!, LEGACY_API_TARGET, ownedPaths);
+            res.writeHead(status, { 'content-type': 'application/json' });
+            res.end(body);
           });
         },
       },

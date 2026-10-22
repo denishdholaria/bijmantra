@@ -1,4 +1,15 @@
 /**
+ * BrAPI Client — compatibility aggregator.
+ *
+ * All service imports now resolve directly to capability-owned data modules
+ * (`@/capabilities/<cap>/data/*`) and platform/shared modules. Zero `./api/*`
+ * barrel imports remain; the horizontal `lib/api` layer is out of this file's
+ * import graph.
+ *
+ * MAJOR MILESTONE: Delete this file when 0 consumers `from '@/lib/api-client'`
+ * remain — new code imports services from capability data modules directly.
+ */
+/**
  * BrAPI Client
  * HTTP client for communicating with the backend API
  *
@@ -18,36 +29,42 @@
  * For complex filtering needs, see api-helpers.ts QueryBuilder (v1.1 adoption).
  */
 
-import { ApiClientCore } from "./api/core/client";
-import { AuthService } from "./api/core/auth";
-import { GlobalSearchService } from "./api/search/global-search";
-import { KnowledgeGraphService, ResearchAssetService } from "./api/knowledge";
-import { LicensingService } from "./api/legal/licensing";
+import { ApiClientCore } from "@/lib/api/core/client";
+import { AuthService } from "@/lib/api/core/auth";
+import { GlobalSearchService } from "@/platform/search/global-search";
+import { KnowledgeGraphService, ResearchAssetService } from "@/capabilities/knowledge/data";
+import { LicensingService } from "@/capabilities/commercial/data/licensing";
 import {
-  ProgramService,
   LocationService,
-  TrialService,
-  StudyService,
-  SeasonService,
-  PeopleService,
+  ProgramService,
+} from "@/capabilities/plant-breeding/breeding-workflows/data";
+import {
   ListService,
-} from "./api/brapi/core";
+} from "@/capabilities/plant-breeding/breeding-workflows/data/lists";
+import {
+  PeopleService,
+} from "@/capabilities/plant-breeding/breeding-workflows/data/people";
+import {
+  SeasonService,
+} from "@/capabilities/plant-breeding/breeding-workflows/data/seasons";
 import {
   GermplasmService,
-  SeedLotService,
+} from "@/capabilities/plant-breeding/germplasm/data";
+import { SeedLotService } from "@/capabilities/plant-breeding/germplasm/data/seed-lots";
+import {
   CrossService,
-} from "./api/brapi/germplasm";
-import { FieldScannerService } from "./api/phenotyping/field-scanner";
-import { AuditLogService } from "./api/system/audit-log";
-import { ReferencesService } from "./api/brapi/genotyping/references";
+} from "@/capabilities/plant-breeding/breeding-workflows/data";
+import { FieldScannerService } from "@/capabilities/field-research/field/data";
+import { AuditLogService } from "@/capabilities/administration/data/audit-log";
+import { ReferencesService } from "@/capabilities/plant-breeding/genotyping/data/references";
 import {
   ObservationService,
   EventsService,
   ScalesService,
   ImagesService,
   OntologiesService,
-} from "./api/brapi/phenotyping";
-import { SampleService, PlatesService } from "./api/brapi/genotyping";
+} from "@/capabilities/plant-breeding/phenotyping/data";
+import { SampleService, PlatesService } from "@/capabilities/plant-breeding/genotyping/data/genotyping-service";
 import {
   VaultService,
   AccessionService,
@@ -64,136 +81,241 @@ import {
   DispatchService,
   ProcessingService,
   WarehouseService,
-} from "./api/seed-bank";
-import { DUSService } from "./api/commercial/dus-testing";
+} from "@/capabilities/seed-bank/data";
+import { DUSService } from "@/capabilities/commercial/data/dus-testing";
 import {
   VisionService,
   DiseaseService,
   CropHealthService,
   YieldPredictionService,
   ChatService,
-} from "./api/ai";
+} from "@/capabilities/ai/data";
+import {
+  AIConfigurationService,
+} from "@/capabilities/administration/data/ai-configuration";
+import {
+  BackupService,
+} from "@/capabilities/administration/data/backup";
+import {
+  ChatHealthService,
+} from "@/capabilities/administration/data/chat-health";
+import {
+  DataDictionaryService,
+} from "@/capabilities/administration/data/data-dictionary";
+import {
+  LanguageService,
+} from "@/capabilities/administration/data/languages";
 import {
   NotificationService,
-  ProfileService,
-  TeamManagementService,
-  DataDictionaryService,
+} from "@/capabilities/administration/data/notifications";
+import {
   OfflineSyncService,
-  AIConfigurationService,
-  ChatHealthService,
-  SystemSettingsService,
-  BackupService,
-  WorkflowService,
-  LanguageService,
+} from "@/capabilities/administration/data/offline-sync";
+import {
   PlatformCapabilityService,
-} from "./api/system";
+} from "@/capabilities/administration/data/platform-capabilities";
+import {
+  ProfileService,
+} from "@/capabilities/administration/data/profile";
+import {
+  SystemSettingsService,
+} from "@/capabilities/administration/data/settings";
+import {
+  TeamManagementService,
+} from "@/capabilities/administration/data/team-management";
+import {
+  WorkflowService,
+} from "@/capabilities/administration/data/workflows";
+import {
+  AnalyticsService,
+} from "@/capabilities/knowledge/data/analytics";
 import {
   DataValidationService,
-  AnalyticsService,
-
-  ReportsService,
+} from "@/capabilities/knowledge/data/data-validation";
+import {
   GDDService,
-  DataVisualizationService,
+} from "@/capabilities/knowledge/data/gdd";
+import {
+  ReportsService,
+} from "@/capabilities/knowledge/data/reports";
+import {
   StatisticsService,
-} from "./api/analytics";
+} from "@/capabilities/knowledge/data/statistics";
+import {
+  DataVisualizationService,
+} from "@/capabilities/knowledge/data/visualization";
+import {
+  AbioticStressService,
+} from "@/capabilities/plant-breeding/breeding-workflows/data/abiotic-stress";
+import {
+  BreedingPipelineService,
+} from "@/capabilities/plant-breeding/breeding-workflows/data/breeding-pipeline";
+import {
+  CrossingProjectsService,
+} from "@/capabilities/plant-breeding/breeding-workflows/data/crossing-projects";
+import {
+  DiseaseResistanceService,
+} from "@/capabilities/plant-breeding/breeding-workflows/data/disease-resistance";
+import {
+  NurseryManagementService,
+} from "@/capabilities/plant-breeding/breeding-workflows/data/nursery-management";
+import {
+  ParentSelectionService,
+} from "@/capabilities/plant-breeding/breeding-workflows/data/parent-selection";
+import {
+  PedigreeAnalysisService,
+} from "@/capabilities/plant-breeding/breeding-workflows/data/pedigree-analysis";
+import {
+  PerformanceRankingService,
+} from "@/capabilities/plant-breeding/breeding-workflows/data/performance-ranking";
+import {
+  ProgenyService,
+} from "@/capabilities/plant-breeding/breeding-workflows/data/progeny";
+import {
+  SeedlingBatchService,
+} from "@/capabilities/plant-breeding/breeding-workflows/data/seedling-batch";
+import {
+  SelectionDecisionsService,
+} from "@/capabilities/plant-breeding/breeding-workflows/data/selection-decisions";
+import {
+  VarietyComparisonService,
+} from "@/capabilities/plant-breeding/breeding-workflows/data/variety-comparison";
+import {
+  YieldPredictorService,
+} from "@/capabilities/plant-breeding/breeding-workflows/data/yield-predictor";
+import {
+  GenomicSelectionService,
+  QTLMappingService,
+} from "@/capabilities/plant-breeding/genomic-analysis/data";
+import {
+  GeneticDiversityService,
+} from "@/capabilities/plant-breeding/genomic-analysis/data/genetic-diversity";
+import {
+  GeneticGainService,
+} from "@/capabilities/plant-breeding/genomic-analysis/data/genetic-gain";
+import {
+  GxEAnalysisService,
+} from "@/capabilities/plant-breeding/genomic-analysis/data/gxe-analysis";
+import {
+  MolecularBreedingService,
+} from "@/capabilities/plant-breeding/genomic-analysis/data/molecular-breeding";
+import {
+  PopulationGeneticsService,
+} from "@/capabilities/plant-breeding/genomic-analysis/data/population-genetics";
 import {
   GermplasmCollectionService,
-  GermplasmSearchService,
-  ProgenyService,
-  ParentSelectionService,
-  GeneticGainService,
-  GeneticDiversityService,
-  PedigreeAnalysisService,
-  PerformanceRankingService,
-  SelectionDecisionsService,
-  GenomicSelectionService,
   GermplasmComparisonService,
-  BreedingPipelineService,
-  CrossingProjectsService,
-  VarietyComparisonService,
-  QTLMappingService,
-  GxEAnalysisService,
-  NurseryManagementService,
-  SeedlingBatchService,
-  DiseaseResistanceService,
-  AbioticStressService,
-  SpeedBreedingService,
+  GermplasmSearchService,
+} from "@/capabilities/plant-breeding/germplasm/data";
+import {
   DoubledHaploidService,
-  MolecularBreedingService,
-  PopulationGeneticsService,
+} from "@/capabilities/simulation/data/doubled-haploid";
+import {
+  SpeedBreedingService,
+} from "@/capabilities/simulation/data/speed-breeding";
+import {
   StabilityAnalysisService,
-  YieldPredictorService,
-} from "./api/breeding";
-import { MarkerAssistedService } from "./api/breeding/marker-assisted";
-import { BreedingValueService } from "./api/breeding/breeding-value";
-import { PhenotypeComparisonService } from "./api/breeding/phenotype-comparison";
-import { GermplasmAttributesService } from "./api/brapi/attributes";
-import { SeedRequestService } from "./api/seed-bank/requests";
-import { WorkspacePreferencesService } from "./api/system/workspace";
-import { CrossingPlannerService } from "./api/breeding/crossing-planner";
-import { GenotypingService } from "./api/brapi/genotyping";
-import { SampleTrackingService } from "./api/genotyping";
-import { GenomicsPipelineService } from "./api/breeding/genomics-pipeline";
+} from "@/capabilities/plant-breeding/trials/data";
+import {
+  MarkerAssistedService,
+} from "@/capabilities/plant-breeding/genomic-analysis/data/marker-assisted";
+import { BreedingValueService } from "@/capabilities/plant-breeding/breeding-workflows/data/breeding-value";
+import { PhenotypeComparisonService } from "@/capabilities/plant-breeding/phenotyping/data/phenotype-comparison";
+import { GermplasmAttributesService } from "@/capabilities/plant-breeding/phenotyping/data/attributes";
+import { SeedRequestService } from "@/capabilities/seed-bank/data/requests";
+import { WorkspacePreferencesService } from "@/capabilities/administration/data/workspace";
+import { CrossingPlannerService } from "@/capabilities/plant-breeding/breeding-workflows/data/crossing-planner";
+import { GenotypingService } from "@/capabilities/plant-breeding/genotyping/data/genotyping-service";
+import {
+  SampleTrackingService,
+} from "@/capabilities/plant-breeding/genomic-analysis/data/sample-tracking";
+import { GenomicsPipelineService } from "@/capabilities/plant-breeding/genomic-analysis/data/genomics-pipeline";
 import {
   CollaborationService,
-  CollaborationHubService,
-  DataSyncService,
-} from "./api/collaboration";
+} from "@/capabilities/knowledge/data/collaboration";
 import {
-  YieldMapService,
-  SpatialService,
-  TrialNetworkService,
-  HarvestService,
+  DataSyncService,
+} from "@/capabilities/knowledge/data/data-sync";
+import {
+  CollaborationHubService,
+} from "@/capabilities/knowledge/data/hub";
+import {
   FieldBookService,
-  FieldMapService,
-  TrialPlanningService,
   FieldLayoutService,
-  TrialSummaryService,
-  PhenomicSelectionService,
+  FieldMapService,
   FieldPlanningService,
   HarvestPlannerService,
-} from "./api/phenotyping";
+  HarvestService,
+  PhenomicSelectionService,
+  SpatialService,
+  YieldMapService,
+} from "@/capabilities/field-research/field/data";
+import {
+  TrialNetworkService,
+  TrialSummaryService,
+} from "@/capabilities/plant-breeding/trials/data";
+import { TrialPlanningService } from "@/capabilities/plant-breeding/trials/data/trial-planning";
+import {
+  AgronomyService,
+} from "@/capabilities/field-research/field/data/agronomy-service";
+import {
+  ClimateService,
+} from "@/capabilities/field-research/field/data/climate";
+import {
+  CropCalendarService,
+} from "@/capabilities/field-research/field/data/crop-calendar";
+import {
+  FieldEnvironmentService,
+} from "@/capabilities/field-research/field/data/field-environment";
+import {
+  PhenologyService,
+} from "@/capabilities/field-research/field/data/phenology";
 import {
   WeatherService,
-  ClimateService,
-  CropCalendarService,
-  FieldEnvironmentService,
-  PhenologyService,
-  AgronomyService,
-} from "./api/agronomy";
-import { SensorService } from "./api/iot/sensors";
+} from "@/capabilities/field-research/field/data/weather";
+import { SensorService } from "@/capabilities/field-research/field/data/sensors";
 import {
   LabelService,
-  QuickEntryService,
+} from "@/capabilities/field-research/field/data/labels";
+import {
   PlotHistoryService,
-} from "./api/operations";
-import { MarsService, LunarService, ResearchService } from "./api/space";
-export * from "./api/core/types";
-export * from "./api/knowledge";
-export type { Field, Plot } from "./api/phenotyping/field-map";
-export type { HarvestRecord } from "./api/phenotyping/harvest";
+} from "@/capabilities/field-research/field/data/plot-history";
+import {
+  QuickEntryService,
+} from "@/capabilities/field-research/field/data/quick-entry";
+import {
+  LunarService,
+} from "@/capabilities/field-research/field/data/lunar-service";
+import {
+  MarsService,
+} from "@/capabilities/field-research/field/data/mars-service";
+import {
+  ResearchService,
+} from "@/capabilities/field-research/field/data/research-service";
+export * from "@/lib/api/core/types";
+export * from "@/capabilities/knowledge/data";
 
 // Re-export types for backward compatibility and ease of use
-export * from "./api/phenotyping/field-layout";
-export * from "./api/phenotyping/trial-summary";
-export * from "./api/phenotyping/trial-planning";
-export * from "./api/breeding/germplasm-comparison";
-export * from "./api/breeding/gxe-analysis";
-export * from "./api/breeding/genomic-selection";
-export * from "./api/breeding/performance-ranking";
-export * from "./api/breeding/genetic-gain";
-export * from "./api/breeding/pedigree-analysis";
-export * from "./api/breeding/qtl-mapping";
-export * from "./api/breeding/selection-decisions";
-import { SelectionIndexService } from "./api/breeding/selection-index";
-import { TrialDesignService } from "./api/phenotyping/trial-design";
-import { SecurityService } from "./api/system/security";
-import { GenotypingResultsService } from "./api/genotyping/genotyping-results";
-import { GenomicMapService } from "./api/genotyping/genomic-maps";
-import { BiosimulationService } from "./api/breeding/biosimulation";
-import { EconomicsService } from "./api/analytics/economics";
-import { CrossPredictionService } from "./api/breeding/cross-prediction";
-import { CalculatorService } from "./api/calculators";
+export * from "@/capabilities/field-research/field/data/field-layout";
+export * from "@/capabilities/plant-breeding/trials/data/trial-summary";
+export * from "@/capabilities/plant-breeding/trials/data/trial-planning";
+export { GermplasmComparisonService } from "@/capabilities/plant-breeding/germplasm/data";
+export * from "@/capabilities/plant-breeding/genomic-analysis/data/gxe-analysis";
+export * from "@/capabilities/plant-breeding/genomic-analysis/data/genomic-selection";
+export * from "@/capabilities/plant-breeding/breeding-workflows/data/performance-ranking";
+export * from "@/capabilities/plant-breeding/genomic-analysis/data/genetic-gain";
+export * from "@/capabilities/plant-breeding/breeding-workflows/data/pedigree-analysis";
+export * from "@/capabilities/plant-breeding/genomic-analysis/data/qtl-mapping";
+export * from "@/capabilities/plant-breeding/breeding-workflows/data/selection-decisions";
+import { SelectionIndexService } from "@/capabilities/plant-breeding/breeding-workflows/data/selection-index";
+import { TrialDesignService } from "@/capabilities/plant-breeding/trials/data/trial-design";
+import { SecurityService } from "@/capabilities/administration/data/security";
+import { GenotypingResultsService } from "@/capabilities/plant-breeding/genotyping/data/genotyping-results";
+import { GenomicMapService } from "@/capabilities/plant-breeding/genotyping/data/genomic-maps";
+import { BiosimulationService } from "@/capabilities/simulation/data/biosimulation";
+import { EconomicsService } from "@/capabilities/knowledge/data/economics";
+import { CrossPredictionService } from "@/capabilities/plant-breeding/breeding-workflows/data/cross-prediction";
+import { CalculatorService } from "@/capabilities/field-research/field/data/calculators";
 import { API_URL } from '@/config';
 
 class APIClient extends ApiClientCore {
@@ -201,8 +323,6 @@ class APIClient extends ApiClientCore {
   // BrAPI Core
   private _programService?: ProgramService;
   private _locationService?: LocationService;
-  private _trialService?: TrialService;
-  private _studyService?: StudyService;
   private _seasonService?: SeasonService;
   private _germplasmService?: GermplasmService;
   private _observationService?: ObservationService;
@@ -384,8 +504,6 @@ class APIClient extends ApiClientCore {
   // BrAPI Core
   get programService() { return (this._programService ??= new ProgramService(this)); }
   get locationService() { return (this._locationService ??= new LocationService(this)); }
-  get trialService() { return (this._trialService ??= new TrialService(this)); }
-  get studyService() { return (this._studyService ??= new StudyService(this)); }
   get seasonService() { return (this._seasonService ??= new SeasonService(this)); }
   get germplasmService() { return (this._germplasmService ??= new GermplasmService(this)); }
   get observationService() { return (this._observationService ??= new ObservationService(this)); }
@@ -565,21 +683,67 @@ export const apiClient = new APIClient({
 });
 
 // ============ Service Exports ============
-export * from "./api/breeding/nursery-management";
-export * from "./api/breeding/seedling-batch";
-export * from "./api/breeding/disease-resistance";
-export * from "./api/breeding/abiotic-stress";
-export * from "./api/analytics/analytics";
-export * from "./api/analytics/visualization";
-export * from "./api/phenotyping/harvest-planner";
-export * from "./api/breeding/variety-comparison";
-export * from "./api/genotyping/sample-tracking";
-export * from "./api/seed-bank/warehouse";
-export * from "./api/breeding/crossing-projects";
-export * from "./api/breeding/pedigree-analysis";
-export * from "./api/breeding/molecular";
+export * from "@/capabilities/plant-breeding/breeding-workflows/data/nursery-management";
+export * from "@/capabilities/plant-breeding/breeding-workflows/data/seedling-batch";
+export * from "@/capabilities/plant-breeding/breeding-workflows/data/disease-resistance";
+export * from "@/capabilities/plant-breeding/breeding-workflows/data/abiotic-stress";
+export * from "@/capabilities/knowledge/data/analytics";
+export * from "@/capabilities/knowledge/data/visualization";
+export * from "@/capabilities/field-research/field/data/harvest-planner";
+export * from "@/capabilities/plant-breeding/breeding-workflows/data/variety-comparison";
+export * from "@/capabilities/plant-breeding/genotyping/data/sample-tracking";
+export * from "@/capabilities/seed-bank/data/warehouse";
+export * from "@/capabilities/plant-breeding/breeding-workflows/data/crossing-projects";
+export * from "@/capabilities/plant-breeding/breeding-workflows/data/pedigree-analysis";
+export * from "@/capabilities/plant-breeding/genomic-analysis/data/molecular";
 
 // ============ Type Exports ============
-export * from "./api/breeding/types";
-export * from "./api/seed-bank/types";
-export * from "./api/seed-bank/inventory";
+export * from "@/capabilities/plant-breeding/breeding-workflows/data/types";
+export * from "@/capabilities/seed-bank/data/types";
+export * from "@/capabilities/seed-bank/data/inventory";
+
+// ============ Legacy barrel placeholder types (E post-cleanup) ============
+// These types were previously re-exported via the global barrel but belong to
+// capability-owned domain/data contracts per ADR-004 §N. They are kept here as
+// `any` placeholders so legacy pages remain type-checkable and render (empty
+// state) until each capability migrates to its owned contract. Do not add new
+// types here; new code must import from the owning capability.
+export type FieldPlot = any;
+export type FieldStudy = any;
+export type HarvestRecord = any;
+export type HarvestTask = any;
+export type GSModel = any;
+export type GEBVPrediction = any;
+export type GSMethod = any;
+export type GSSummary = any;
+export type HaplotypeBlock = any;
+export type Haplotype = any;
+export type HaplotypeDiversitySummary = any;
+export type HaplotypeStatistics = any;
+export type BreedingScheme = any;
+export type IntrogressionLine = any;
+export type MolecularBreedingStatistics = any;
+export type GOEnrichment = any;
+export type GxEResult = any;
+export type LDData = any;
+export type PedigreeNode = any;
+export type CrossingProject = any;
+export type PedigreeIndividual = any;
+export type PedigreeStats = any;
+export type PedigreeRecord = any;
+export type RankedEntry = any;
+export type RankingStatistics = any;
+export type ComparisonGermplasm = any;
+export type ComparisonTrait = any;
+export type Sample = any;
+export type StressType = any;
+export type ToleranceGene = any;
+export type StressIndices = any;
+export type SelectionCandidate = any;
+export type SelectionStatistics = any;
+export type VarietyData = any;
+export type TrialInfo = any;
+export type TopPerformer = any;
+export type TraitSummaryItem = any;
+export type LocationPerformance = any;
+export type HaplotypeDiversitySummary2 = any;

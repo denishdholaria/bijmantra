@@ -136,6 +136,26 @@ export default defineConfig({
         storageState: undefined,
       },
     },
+
+    // Zitadel browser login regression - no legacy storage state or setup dependency
+    {
+      name: 'zitadel-auth',
+      testMatch: /auth\/zitadel-login\.spec\.ts/,
+      use: {
+        ...devices['Desktop Chrome'],
+        storageState: undefined,
+      },
+    },
+
+    // Multi-organization login: discovery token then organization-scoped token.
+    {
+      name: 'zitadel-multi-org',
+      testMatch: /auth\/zitadel-multi-org\.spec\.ts/,
+      use: {
+        ...devices['Desktop Chrome'],
+        storageState: undefined,
+      },
+    },
     
     // Desktop Chrome - Primary browser
     {

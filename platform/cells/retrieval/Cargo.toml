@@ -1,0 +1,24 @@
+[package]
+name = "bij-cell-retrieval"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Retrieval cell: evidence-grounded answers over cell records. Owns sessions, evidence packs, and chat traces; owns no domain write authority."
+
+[lints]
+workspace = true
+
+[dependencies]
+bij-kernel.workspace = true
+bij-egress.workspace = true
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
+serde = { workspace = true, features = ["derive"] }
+url.workspace = true
+serde_json.workspace = true
+sha2 = "0.11"
+uuid = { workspace = true, features = ["serde", "v7"] }
+
+[dev-dependencies]
+tokio.workspace = true

@@ -1,0 +1,41 @@
+/**
+ * Platform Workspace — Division Definitions (Derived from Capability Manifests)
+ * Ownership: platform/workspace
+ * This file is now derived from capabilities manifest files aggregated via config/capabilities.
+ * The old hardcoded divisions array in framework/registry/divisions.ts (726 lines) is now a shim to here.
+ * Future: This file will be generated from manifests, not hand-maintained.
+ */
+
+import type { Division } from '@/platform/workspace/types';
+import { allCapabilityManifests } from '@/config/capabilities';
+
+// Derive divisions from manifests for navigation
+// Each manifest's navigation + id is mapped to a Division
+export const divisions: Division[] = allCapabilityManifests.map(manifest => ({
+  id: manifest.id,
+  name: manifest.title,
+  description: manifest.description,
+  icon: manifest.navigation.icon,
+  route: manifest.navigation.landingRoute,
+  requiredPermissions: manifest.requiredPermissions,
+  status: manifest.lifecycle === 'active' ? 'active' : 'planned',
+  version: manifest.version,
+  sections: [
+    {
+      id: manifest.id,
+      name: manifest.navigation.label,
+      route: manifest.navigation.landingRoute,
+      icon: manifest.navigation.icon,
+      isAbsolute: true,
+    }
+  ],
+}));
+
+// Re-export helpers
+export function getDivision(id: string): Division | undefined {
+  return divisions.find(d => d.id === id);
+}
+
+export function getNavigableDivisions(enabledFlags: Set<string>): Division[] {
+  return divisions.filter(d => d.status === 'active');
+}

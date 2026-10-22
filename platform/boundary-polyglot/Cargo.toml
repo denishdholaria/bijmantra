@@ -1,0 +1,35 @@
+[package]
+name = "bij-gateway-polyglot"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "L6 REST boundary for the polyglot worker cell. Enforces tenant context here."
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "bij-gateway-polyglot"
+path = "src/main.rs"
+
+[dependencies]
+axum.workspace = true
+bij-cell-polyglot.workspace = true
+bij-gateway.workspace = true
+bij-kernel.workspace = true
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
+sha2 = "0.11"
+sqlx = { workspace = true, default-features = false, features = ["postgres"] }
+tokio.workspace = true
+tower-http = { version = "0.6", features = ["trace"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[dev-dependencies]
+async-nats = "0.50"
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+http-body-util = "0.1"
+tower = { version = "0.5", features = ["util"] }

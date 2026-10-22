@@ -72,8 +72,8 @@ test.describe('LD Analysis Workflow', () => {
       
       await expect(page.locator('h1')).toContainText(/linkage disequilibrium/i, { timeout: 10000 })
       
-      // Ensure we're in server mode (production default)
-      // In production builds, server mode is the only option
+      // Ensure we're in server mode (non-preview default).
+      // Non-preview builds expose only server mode.
       
       // Clear variant set ID if present
       const variantSetInput = page.locator('input#ld-variant-set-id')
@@ -281,7 +281,7 @@ test.describe('LD Analysis Workflow', () => {
         // Summary cards should be updated
         await expect(page.getByText(/high ld pairs/i).first()).toBeVisible()
       } else {
-        // Production mode: would need real variant set data
+        // Server mode requires a stored variant set.
         // Just verify the UI is ready for input
         const variantSetInput = page.locator('input#ld-variant-set-id')
         await expect(variantSetInput).toBeVisible()

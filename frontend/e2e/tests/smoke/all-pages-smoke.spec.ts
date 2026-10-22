@@ -174,13 +174,19 @@ async function testPage(page: Page, route: string): Promise<PageResult> {
     // Detect white screen
     const detection = await detectWhiteScreen(page)
     
-    // Check for uncaught errors in console
+    // Check for uncaught errors in console.
+    // Resource-loading failures (backend down / offline) are NOT page crashes —
+    // the page rendering its own error/empty state is the correct behaviour.
+    const isResourceNoise = (e: string) =>
+      /Failed to load resource|ERR_CONNECTION_REFUSED|ERR_NETWORK|ERR_EMPTY_RESPONSE|ECONNREFUSED|Bad Gateway|502|504|Failed to fetch|NetworkError|Network error|Load failed|getaddrinfo/.test(e)
     const hasCriticalError = consoleErrors.some(e => 
-      e.includes('Uncaught') || 
-      e.includes('Error:') || 
-      e.includes('Cannot read properties') ||
-      e.includes('is not defined') ||
-      e.includes('is not a function')
+      !isResourceNoise(e) && (
+        e.includes('Uncaught') || 
+        e.includes('Error:') || 
+        e.includes('Cannot read properties') ||
+        e.includes('is not defined') ||
+        e.includes('is not a function')
+      )
     )
     
     if (detection.isWhiteScreen || hasCriticalError) {

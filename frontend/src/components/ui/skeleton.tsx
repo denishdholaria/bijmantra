@@ -1,15 +1,4 @@
-import { cn } from "@/lib/utils"
-
-function Skeleton({
-  className,
-  ...props
-}: React.HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div
-      className={cn("animate-pulse rounded-md bg-muted", className)}
-      {...props}
-    />
-  )
-}
-
-export { Skeleton }
+/**
+ * Shim — moved to @/shared/ui/skeleton
+ */
+export * from '@/shared/ui/skeleton';

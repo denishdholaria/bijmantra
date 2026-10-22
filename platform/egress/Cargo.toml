@@ -1,0 +1,22 @@
+[package]
+name = "bij-egress"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Explicit outbound egress boundary: destination policy, DNS validation and address pinning, redirect policy, proxy, timeouts."
+
+[lints]
+workspace = true
+
+[dependencies]
+async-trait.workspace = true
+bij-kernel = { workspace = true }
+reqwest = { workspace = true }
+thiserror.workspace = true
+tokio = { workspace = true }
+url = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true }

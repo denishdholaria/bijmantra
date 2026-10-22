@@ -1,0 +1,71 @@
+# Clippy configuration for the platform workspace.
+#
+# This file moves three of the six rules in
+# `platform/ci/check_architecture_ratchets.py` from a CI-time Python ratchet to
+# a compile-time clippy denial. The change is a second enforcement layer, not a
+# replacement: the ratchet keeps governing the rules that cannot be expressed
+# here, and keeps guarding the recorded baseline for these three.
+#
+# Why both layers. The ratchet compares per-file occurrence counts against a
+# committed baseline, which is the right shape for a workspace that already
+# carries debt. It has one weakness: it fires in CI, so an offending line
+# reaches a build that compiles cleanly on the author's machine. A clippy
+# denial fires during `cargo build`, where the author is looking. Codex-rs
+# uses exactly this mechanism for the same reason.
+#
+# What belongs here. Only a rule that is currently at zero AND has exactly one
+# approved site of use. A rule with many approved sites belongs in the ratchet,
+# because each approved site would need an `#[expect]` and a pile of
+# `#[expect]` attributes is a worse record than a counted baseline.
+#
+# What does not belong here, and why:
+#   - `postgres-mechanics-owned-by-bij-db` counts `fn`/`enum` *definitions* of
+#     `map_db_error`, `is_unique_violation`, `set_tenant`, `finish_tx`,
+#     `escape_like` and `CommitOutcome`. `disallowed-methods` matches call and
+#     construction paths, not definitions, so the rule cannot be expressed
+#     here at all. It stays in the ratchet.
+#   - `stdout-print-in-platform` has 33 occurrences across 12 files, mostly
+#     boot banners in `boundary-*/src/main.rs`. Same reason: the count is too
+#     high for a per-site `#[expect]`. It stays in the ratchet, and Phase H of
+#     the platform hardening chain owns the reduction.
+#   - `test-subprocess-spawn` scopes to integration test trees, which
+#     `disallowed-methods` cannot express: it has no path-scoping mechanism.
+#     Test sources legitimately spawn `podman` (see the 2026-09-27 phase-g
+#     re-baseline note). It stays in the ratchet.
+
+allow-expect-in-tests = true
+allow-unwrap-in-tests = true
+
+disallowed-methods = [
+    # -- wall-clock-in-platform (ratchet rule_id, currently 0) ---------------
+    # Time enters the platform through RequestContext, never by sampling the
+    # host. Lease, autonomy-window and replay-sensitive paths must receive
+    # time explicitly, or a deterministic replay silently forks.
+    #
+    # The one approved site is `kernel/src/clock.rs`, which carries an
+    # `#[expect]` naming itself as the single adapter.
+    { path = "std::time::SystemTime::now", reason = "Read the injected clock. Ambient time belongs in kernel/src/clock.rs, which is the single approved adapter." },
+    { path = "std::time::Instant::now", reason = "Read the injected clock. Ambient time belongs in kernel/src/clock.rs, which is the single approved adapter." },
+
+    # -- outbound-http-client-construction (ratchet rule_id, currently 0) ----
+    # Constructing a client is how outbound authority is acquired. Destination
+    # policy, DNS validation and address pinning belong to one egress
+    # boundary, not to each caller. The six retrieval adapters that previously
+    # each built their own unrestricted 10s client all moved behind
+    # platform/egress in the 2026-09-26 phase-f slice.
+    #
+    # The one approved site is `egress/src/egress.rs`, which carries the
+    # `#[expect]`.
+    { path = "reqwest::Client::new", reason = "Acquire transport from bij-egress. A client built here carries no destination policy, no DNS validation and no address pinning." },
+    { path = "reqwest::Client::builder", reason = "Acquire transport from bij-egress. A client built here carries no destination policy, no DNS validation and no address pinning." },
+
+    # -- subprocess-spawn (ratchet rule_id, currently 0) --------------------
+    # Spawning a process grants ambient authority. Every production spawn must
+    # sit behind an explicit policy stating executable, environment,
+    # filesystem, network, resource and privilege authority.
+    #
+    # The one approved site is `sandbox/src/lib.rs`, which carries the
+    # `#[expect]`.
+    { path = "std::process::Command::new", reason = "Process authority belongs in bij-sandbox behind an explicit policy. A bare Command has no allowlist." },
+    { path = "tokio::process::Command::new", reason = "Process authority belongs in bij-sandbox behind an explicit policy. A bare Command has no allowlist." },
+]

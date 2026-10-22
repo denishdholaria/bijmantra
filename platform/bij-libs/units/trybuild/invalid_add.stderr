@@ -1,0 +1,43 @@
+error[E0433]: cannot find module or crate `uom` in this scope
+ --> trybuild/invalid_add.rs:3:5
+  |
+3 | use uom::si::f64::*;
+  |     ^^^ use of unresolved module or unlinked crate `uom`
+  |
+  = help: if you wanted to use a crate named `uom`, use `cargo add uom` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `uom` in this scope
+ --> trybuild/invalid_add.rs:4:5
+  |
+4 | use uom::si::length::meter;
+  |     ^^^ use of unresolved module or unlinked crate `uom`
+  |
+  = help: if you wanted to use a crate named `uom`, use `cargo add uom` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `uom` in this scope
+ --> trybuild/invalid_add.rs:5:5
+  |
+5 | use uom::si::time::second;
+  |     ^^^ use of unresolved module or unlinked crate `uom`
+  |
+  = help: if you wanted to use a crate named `uom`, use `cargo add uom` to add it to your `Cargo.toml`
+
+error[E0432]: unresolved imports `uom::si::length::meter`, `uom::si::time::second`
+ --> trybuild/invalid_add.rs:4:5
+  |
+4 | use uom::si::length::meter;
+  |     ^^^^^^^^^^^^^^^^^^^^^^
+5 | use uom::si::time::second;
+  |     ^^^^^^^^^^^^^^^^^^^^^
+
+error[E0433]: cannot find type `Length` in this scope
+ --> trybuild/invalid_add.rs:8:20
+  |
+8 |     let distance = Length::new::<meter>(10.0);
+  |                    ^^^^^^ use of undeclared type `Length`
+
+error[E0433]: cannot find type `Time` in this scope
+ --> trybuild/invalid_add.rs:9:16
+  |
+9 |     let time = Time::new::<second>(5.0);
+  |                ^^^^ use of undeclared type `Time`

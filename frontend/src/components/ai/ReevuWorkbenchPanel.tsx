@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   Activity,
   AlertTriangle,
@@ -27,10 +27,12 @@ import type {
   ReevuTrustState,
   ReevuWorkbenchState,
 } from '@/lib/reevu-workbench'
-import { cn } from '@/lib/utils'
+import type { ReevuApprovalDecisionAction } from '@/lib/reevu-workbench-api'
+import { cn } from '@/shared/lib/utils'
 
 interface ReevuWorkbenchPanelProps {
   state: ReevuWorkbenchState
+  onApprovalDecision?: (gate: ReevuApprovalGate, action: ReevuApprovalDecisionAction) => Promise<void> | void
 }
 
 function formatLabel(value: string): string {
@@ -72,15 +74,15 @@ function trustClasses(state: ReevuTrustState): string {
 function statusClasses(status: string): string {
   const normalized = status.toLowerCase()
 
-  if (normalized.includes('completed') || normalized.includes('reviewed')) {
+  if (normalized.includes('completed') || normalized.includes('reviewed') || normalized.includes('approved')) {
     return 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/70 dark:bg-emerald-950/30 dark:text-emerald-300'
   }
 
-  if (normalized.includes('failed') || normalized.includes('missing')) {
+  if (normalized.includes('failed') || normalized.includes('missing') || normalized.includes('rejected') || normalized.includes('cancelled')) {
     return 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/70 dark:bg-rose-950/30 dark:text-rose-300'
   }
 
-  if (normalized.includes('required') || normalized.includes('pending') || normalized.includes('review')) {
+  if (normalized.includes('required') || normalized.includes('pending') || normalized.includes('review') || normalized.includes('escalated')) {
     return 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/70 dark:bg-amber-950/30 dark:text-amber-200'
   }
 
@@ -295,8 +297,55 @@ function ToolCallCard({ tool }: { tool: ReevuToolCallCard }) {
   )
 }
 
-function ApprovalCard({ gate }: { gate: ReevuApprovalGate }) {
+function ApprovalCard({
+  gate,
+  onDecision,
+}: {
+  gate: ReevuApprovalGate
+  onDecision?: (gate: ReevuApprovalGate, action: ReevuApprovalDecisionAction) => Promise<void> | void
+}) {
   const [localStatus, setLocalStatus] = useState(gate.status)
+  const [busyAction, setBusyAction] = useState<ReevuApprovalDecisionAction | null>(null)
+
+  useEffect(() => {
+    setLocalStatus(gate.status)
+  }, [gate.status])
+
+  const decide = async (action: ReevuApprovalDecisionAction) => {
+    const previousStatus = localStatus
+    setBusyAction(action)
+    setLocalStatus(action)
+    try {
+      await onDecision?.(gate, action)
+    } catch {
+      setLocalStatus(previousStatus)
+    } finally {
+      setBusyAction(null)
+    }
+  }
+
+  const actions: Array<{ action: ReevuApprovalDecisionAction; label: string; className: string }> = [
+    {
+      action: 'approved',
+      label: 'Approve',
+      className: 'border-emerald-200 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-900/70 dark:text-emerald-300',
+    },
+    {
+      action: 'rejected',
+      label: 'Reject',
+      className: 'border-rose-200 text-rose-700 hover:bg-rose-50 dark:border-rose-900/70 dark:text-rose-300',
+    },
+    {
+      action: 'reviewed',
+      label: 'Reviewed',
+      className: 'border-sky-200 text-sky-700 hover:bg-sky-50 dark:border-sky-900/70 dark:text-sky-300',
+    },
+    {
+      action: 'escalated',
+      label: 'Escalate',
+      className: 'border-amber-300 text-amber-800 hover:bg-amber-100 dark:border-amber-900/70 dark:text-amber-200',
+    },
+  ]
 
   return (
     <article className="rounded-xl border border-amber-200/80 bg-amber-50/70 p-3 dark:border-amber-900/70 dark:bg-amber-950/20">
@@ -319,21 +368,29 @@ function ApprovalCard({ gate }: { gate: ReevuApprovalGate }) {
       {gate.toolDisplayName && (
         <p className="mt-2 font-mono text-[11px] text-amber-800/80 dark:text-amber-200/80">{gate.toolDisplayName}</p>
       )}
+      {gate.decidedAt && (
+        <p className="mt-2 text-[10px] text-amber-700/80 dark:text-amber-200/70">
+          Decision recorded {new Date(gate.decidedAt).toLocaleString()}
+        </p>
+      )}
+      {gate.decisionRationale && (
+        <p className="mt-1 text-[11px] leading-relaxed text-amber-800 dark:text-amber-200">{gate.decisionRationale}</p>
+      )}
       <div className="mt-3 grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          onClick={() => setLocalStatus('reviewed')}
-          className="rounded-lg border border-emerald-200 bg-white/90 px-2 py-1.5 text-[11px] font-medium text-emerald-700 transition hover:bg-emerald-50 dark:border-emerald-900/70 dark:bg-slate-950/50 dark:text-emerald-300"
-        >
-          Mark reviewed
-        </button>
-        <button
-          type="button"
-          onClick={() => setLocalStatus('escalated')}
-          className="rounded-lg border border-amber-300 bg-white/90 px-2 py-1.5 text-[11px] font-medium text-amber-800 transition hover:bg-amber-100 dark:border-amber-900/70 dark:bg-slate-950/50 dark:text-amber-200"
-        >
-          Escalate
-        </button>
+        {actions.map(({ action, label, className }) => (
+          <button
+            key={action}
+            type="button"
+            onClick={() => void decide(action)}
+            disabled={busyAction !== null}
+            className={cn(
+              'rounded-lg border bg-white/90 px-2 py-1.5 text-[11px] font-medium transition disabled:cursor-wait disabled:opacity-60 dark:bg-slate-950/50',
+              className,
+            )}
+          >
+            {busyAction === action ? 'Saving...' : label}
+          </button>
+        ))}
       </div>
     </article>
   )
@@ -384,7 +441,7 @@ function ToolRegistryRow({ tool }: { tool: ReevuToolDefinition }) {
   )
 }
 
-export function ReevuWorkbenchPanel({ state }: ReevuWorkbenchPanelProps) {
+export function ReevuWorkbenchPanel({ state, onApprovalDecision }: ReevuWorkbenchPanelProps) {
   const latestEnvelope = state.latestAssistant?.metadata?.evidence_envelope
   const safeFailure = state.latestAssistant?.metadata?.safe_failure
   const activeLanes = useMemo(
@@ -439,7 +496,9 @@ export function ReevuWorkbenchPanel({ state }: ReevuWorkbenchPanelProps) {
       <PanelSection title="Approval Gates" eyebrow="Human control" icon={<ShieldCheck className="h-4 w-4" />}>
         {state.approvalGates.length > 0 ? (
           <div className="space-y-2">
-            {state.approvalGates.map(gate => <ApprovalCard key={gate.id} gate={gate} />)}
+            {state.approvalGates.map(gate => (
+              <ApprovalCard key={gate.id} gate={gate} onDecision={onApprovalDecision} />
+            ))}
           </div>
         ) : (
           <EmptyState>High-impact actions will request explicit review here before operational use.</EmptyState>

@@ -1,0 +1,867 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "BijMantra Ontology Vocabulary Cell - Public API",
+    "version": "v1",
+    "description": "Frozen public contract of the ontology vocabulary cell (cell_type.ontology_vocabulary). Trait, scale, method, and variable definitions, each with a curator-assigned code unique per tenant per kind. Variable component refs (trait/method/scale) must exist in-tenant and are stored opaque, never joined or resolved. Shapes are cell-owned, not BrAPI-shaped; BrAPI remains an adapter over cell contracts. No update/delete in this slice; the registry is append-only. Denials are stable codes; clients must not parse the message text. Every response carries an x-request-id header (echoed when the client sends a safe value, otherwise server-minted)."
+  },
+  "servers": [
+    { "url": "http://localhost:8083", "description": "local ontology gateway" }
+  ],
+  "security": [
+    { "bearerAuth": [] }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Liveness probe for the ontology boundary",
+        "responses": {
+          "200": {
+            "description": "Boundary is serving",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Health" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ready": {
+      "get": {
+        "summary": "Readiness probe: store reachable",
+        "responses": {
+          "200": {
+            "description": "Safe to serve",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Ready" }
+              }
+            }
+          },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/metrics": {
+      "get": {
+        "summary": "Bounded-label request and denial counters (Prometheus text format)",
+        "responses": {
+          "200": {
+            "description": "Counter exposition; labels are method/route/status/denial_code only",
+            "content": {
+              "text/plain": {
+                "schema": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/ontology/traits": {
+      "get": {
+        "summary": "Tenant-scoped, paginated trait registry in byte/codepoint order",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "Literal prefix match on code or name."
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 200, "default": 50 },
+            "description": "Larger requests are clamped to 200."
+          },
+          { "$ref": "#/components/parameters/XRequestId" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Byte-ordered page under the given filter",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/TraitList" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      },
+      "post": {
+        "summary": "Register one trait idempotently",
+        "parameters": [
+          { "$ref": "#/components/parameters/XRequestId" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateTrait" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Trait registered (replayed=false) or an identical earlier registration replayed (replayed=true)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Trait" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/Error" },
+          "422": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/v2/ontology/traits/by-code/{code}": {
+      "get": {
+        "summary": "One trait by curator-assigned code within the tenant's scope",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          },
+          { "$ref": "#/components/parameters/XRequestId" }
+        ],
+        "responses": {
+          "200": {
+            "description": "The matching trait",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Trait" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "422": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/v2/ontology/traits/{publicId}": {
+      "get": {
+        "summary": "One trait by public id within the tenant's scope",
+        "parameters": [
+          {
+            "name": "publicId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          { "$ref": "#/components/parameters/XRequestId" }
+        ],
+        "responses": {
+          "200": {
+            "description": "The matching trait",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Trait" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "422": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/v2/ontology/scales": {
+      "get": {
+        "summary": "Tenant-scoped, paginated scale registry in byte/codepoint order",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "Literal prefix match on code or name."
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 200, "default": 50 },
+            "description": "Larger requests are clamped to 200."
+          },
+          { "$ref": "#/components/parameters/XRequestId" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Byte-ordered page under the given filter",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ScaleList" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      },
+      "post": {
+        "summary": "Register one scale idempotently",
+        "parameters": [
+          { "$ref": "#/components/parameters/XRequestId" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateScale" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Scale registered (replayed=false) or an identical earlier registration replayed (replayed=true)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Scale" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/Error" },
+          "422": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/v2/ontology/scales/by-code/{code}": {
+      "get": {
+        "summary": "One scale by curator-assigned code within the tenant's scope",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          },
+          { "$ref": "#/components/parameters/XRequestId" }
+        ],
+        "responses": {
+          "200": {
+            "description": "The matching scale",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Scale" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "422": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/v2/ontology/scales/{publicId}": {
+      "get": {
+        "summary": "One scale by public id within the tenant's scope",
+        "parameters": [
+          {
+            "name": "publicId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          { "$ref": "#/components/parameters/XRequestId" }
+        ],
+        "responses": {
+          "200": {
+            "description": "The matching scale",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Scale" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "422": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/v2/ontology/methods": {
+      "get": {
+        "summary": "Tenant-scoped, paginated method registry in byte/codepoint order",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "Literal prefix match on code or name."
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 200, "default": 50 },
+            "description": "Larger requests are clamped to 200."
+          },
+          { "$ref": "#/components/parameters/XRequestId" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Byte-ordered page under the given filter",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/MethodList" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      },
+      "post": {
+        "summary": "Register one method idempotently",
+        "parameters": [
+          { "$ref": "#/components/parameters/XRequestId" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateMethod" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Method registered (replayed=false) or an identical earlier registration replayed (replayed=true)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Method" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/Error" },
+          "422": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/v2/ontology/methods/by-code/{code}": {
+      "get": {
+        "summary": "One method by curator-assigned code within the tenant's scope",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          },
+          { "$ref": "#/components/parameters/XRequestId" }
+        ],
+        "responses": {
+          "200": {
+            "description": "The matching method",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Method" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "422": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/v2/ontology/methods/{publicId}": {
+      "get": {
+        "summary": "One method by public id within the tenant's scope",
+        "parameters": [
+          {
+            "name": "publicId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          { "$ref": "#/components/parameters/XRequestId" }
+        ],
+        "responses": {
+          "200": {
+            "description": "The matching method",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Method" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "422": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/v2/ontology/variables": {
+      "get": {
+        "summary": "Tenant-scoped, paginated variable registry in byte/codepoint order",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "Literal prefix match on code or name."
+          },
+          {
+            "name": "traitCode",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "Exact trait code filter; component refs are never expanded."
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 200, "default": 50 },
+            "description": "Larger requests are clamped to 200."
+          },
+          { "$ref": "#/components/parameters/XRequestId" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Byte-ordered page under the given filter",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/VariableList" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      },
+      "post": {
+        "summary": "Register one variable idempotently; component refs must exist in-tenant",
+        "parameters": [
+          { "$ref": "#/components/parameters/XRequestId" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateVariable" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Variable registered (replayed=false) or an identical earlier registration replayed (replayed=true)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Variable" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/Error" },
+          "422": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/v2/ontology/variables/by-code/{code}": {
+      "get": {
+        "summary": "One variable by curator-assigned code within the tenant's scope",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          },
+          { "$ref": "#/components/parameters/XRequestId" }
+        ],
+        "responses": {
+          "200": {
+            "description": "The matching variable",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Variable" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "422": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/v2/ontology/variables/{publicId}": {
+      "get": {
+        "summary": "One variable by public id within the tenant's scope",
+        "parameters": [
+          {
+            "name": "publicId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          { "$ref": "#/components/parameters/XRequestId" }
+        ],
+        "responses": {
+          "200": {
+            "description": "The matching variable",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Variable" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "422": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Provider-neutral OIDC access token verified against the issuer JWKS. In development only, with BIJMANTRA_DEV_TRUST_HEADERS=1, x-tenant-id and x-actor-id are trusted instead."
+      }
+    },
+    "parameters": {
+      "XRequestId": {
+        "name": "x-request-id",
+        "in": "header",
+        "required": false,
+        "schema": { "type": "string", "maxLength": 128, "pattern": "^[A-Za-z0-9._-]+$" },
+        "description": "Client correlation id; unsafe values are replaced by a server-minted id. Echoed on every response."
+      }
+    },
+    "responses": {
+      "Error": {
+        "description": "Stable denial envelope; the stable code also travels in the x-denial-code response header",
+        "headers": {
+          "x-denial-code": {
+            "description": "The same stable code as the body, for middleware and operator joins",
+            "schema": { "$ref": "#/components/schemas/DenialCode" }
+          },
+          "x-request-id": {
+            "description": "Echoed or server-minted correlation id",
+            "schema": { "type": "string" }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorBody" }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Health": {
+        "type": "object",
+        "required": ["status", "cellType", "productionAuthority"],
+        "properties": {
+          "status": { "type": "string", "const": "ok" },
+          "cellType": { "type": "string", "const": "cell_type.ontology_vocabulary" },
+          "productionAuthority": { "type": "boolean", "const": false }
+        }
+      },
+      "Ready": {
+        "type": "object",
+        "required": ["status", "cellType"],
+        "properties": {
+          "status": { "type": "string", "const": "ready" },
+          "cellType": { "type": "string", "const": "cell_type.ontology_vocabulary" }
+        }
+      },
+      "CreateTrait": {
+        "type": "object",
+        "required": ["code", "name", "traitClass", "idempotencyKey"],
+        "properties": {
+          "code": { "type": "string" },
+          "name": { "type": "string" },
+          "traitClass": { "type": "string" },
+          "description": { "type": "string" },
+          "ontologyRefs": {
+            "type": "array",
+            "maxItems": 16,
+            "items": { "type": "string" },
+            "description": "Opaque CO term refs; stored, never resolved"
+          },
+          "idempotencyKey": { "type": "string", "description": "Reused with an identical payload it replays the original registration; with a different payload it fails with idempotency_conflict. A fresh key against an existing code fails with invalid_input." },
+          "publicId": { "type": "string", "format": "uuid", "description": "Optional client-chosen id; the server mints a UUIDv7 when absent" }
+        }
+      },
+      "Trait": {
+        "type": "object",
+        "required": ["publicId", "code", "name", "traitClass", "ontologyRefs", "replayed"],
+        "properties": {
+          "publicId": { "type": "string", "format": "uuid" },
+          "code": { "type": "string" },
+          "name": { "type": "string" },
+          "traitClass": { "type": "string" },
+          "description": { "type": "string" },
+          "ontologyRefs": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "replayed": { "type": "boolean" }
+        }
+      },
+      "TraitList": {
+        "type": "object",
+        "required": ["data", "pagination"],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Trait" }
+          },
+          "pagination": { "$ref": "#/components/schemas/Pagination" }
+        }
+      },
+      "CreateScale": {
+        "type": "object",
+        "required": ["code", "name", "datatype", "idempotencyKey"],
+        "properties": {
+          "code": { "type": "string" },
+          "name": { "type": "string" },
+          "datatype": {
+            "type": "string",
+            "enum": ["numeric", "nominal", "ordinal", "text", "date", "duration", "code"]
+          },
+          "decimalPlaces": { "type": "integer", "minimum": 0, "maximum": 6 },
+          "validValues": {
+            "type": "array",
+            "maxItems": 64,
+            "items": { "type": "string", "maxLength": 64 }
+          },
+          "unit": { "type": "string" },
+          "idempotencyKey": { "type": "string" },
+          "publicId": { "type": "string", "format": "uuid" }
+        }
+      },
+      "Scale": {
+        "type": "object",
+        "required": ["publicId", "code", "name", "datatype", "validValues", "replayed"],
+        "properties": {
+          "publicId": { "type": "string", "format": "uuid" },
+          "code": { "type": "string" },
+          "name": { "type": "string" },
+          "datatype": {
+            "type": "string",
+            "enum": ["numeric", "nominal", "ordinal", "text", "date", "duration", "code"]
+          },
+          "decimalPlaces": { "type": "integer", "minimum": 0, "maximum": 6 },
+          "validValues": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "unit": { "type": "string" },
+          "replayed": { "type": "boolean" }
+        }
+      },
+      "ScaleList": {
+        "type": "object",
+        "required": ["data", "pagination"],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Scale" }
+          },
+          "pagination": { "$ref": "#/components/schemas/Pagination" }
+        }
+      },
+      "CreateMethod": {
+        "type": "object",
+        "required": ["code", "name", "methodClass", "idempotencyKey"],
+        "properties": {
+          "code": { "type": "string" },
+          "name": { "type": "string" },
+          "methodClass": { "type": "string" },
+          "description": { "type": "string" },
+          "formula": { "type": "string" },
+          "idempotencyKey": { "type": "string" },
+          "publicId": { "type": "string", "format": "uuid" }
+        }
+      },
+      "Method": {
+        "type": "object",
+        "required": ["publicId", "code", "name", "methodClass", "replayed"],
+        "properties": {
+          "publicId": { "type": "string", "format": "uuid" },
+          "code": { "type": "string" },
+          "name": { "type": "string" },
+          "methodClass": { "type": "string" },
+          "description": { "type": "string" },
+          "formula": { "type": "string" },
+          "replayed": { "type": "boolean" }
+        }
+      },
+      "MethodList": {
+        "type": "object",
+        "required": ["data", "pagination"],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Method" }
+          },
+          "pagination": { "$ref": "#/components/schemas/Pagination" }
+        }
+      },
+      "CreateVariable": {
+        "type": "object",
+        "required": ["code", "name", "traitId", "methodId", "scaleId", "idempotencyKey"],
+        "properties": {
+          "code": { "type": "string" },
+          "name": { "type": "string" },
+          "traitId": { "type": "string", "format": "uuid", "description": "Public id of an in-tenant trait; existence is checked, never joined" },
+          "methodId": { "type": "string", "format": "uuid" },
+          "scaleId": { "type": "string", "format": "uuid" },
+          "growthStage": { "type": "string" },
+          "status": {
+            "type": "string",
+            "enum": ["draft", "active", "deprecated"],
+            "default": "active"
+          },
+          "idempotencyKey": { "type": "string" },
+          "publicId": { "type": "string", "format": "uuid" }
+        }
+      },
+      "Variable": {
+        "type": "object",
+        "required": ["publicId", "code", "name", "traitId", "methodId", "scaleId", "status", "replayed"],
+        "properties": {
+          "publicId": { "type": "string", "format": "uuid" },
+          "code": { "type": "string" },
+          "name": { "type": "string" },
+          "traitId": { "type": "string", "format": "uuid" },
+          "methodId": { "type": "string", "format": "uuid" },
+          "scaleId": { "type": "string", "format": "uuid" },
+          "growthStage": { "type": "string" },
+          "status": {
+            "type": "string",
+            "enum": ["draft", "active", "deprecated"]
+          },
+          "replayed": { "type": "boolean" }
+        }
+      },
+      "VariableList": {
+        "type": "object",
+        "required": ["data", "pagination"],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Variable" }
+          },
+          "pagination": { "$ref": "#/components/schemas/Pagination" }
+        }
+      },
+      "Pagination": {
+        "type": "object",
+        "required": ["page", "pageSize", "total"],
+        "properties": {
+          "page": { "type": "integer", "minimum": 1 },
+          "pageSize": { "type": "integer", "minimum": 1, "maximum": 200 },
+          "total": { "type": "integer", "minimum": 0 }
+        }
+      },
+      "DenialCode": {
+        "type": "string",
+        "enum": [
+          "unauthorized",
+          "tenant_scope",
+          "not_writer",
+          "shard_mismatch",
+          "capability_not_owned_by_cell",
+          "idempotency_conflict",
+          "epoch_stale",
+          "ambiguous_authority",
+          "lease_expired",
+          "autonomy_window_expired",
+          "control_plane_unreachable",
+          "storage_unavailable",
+          "event_backlog_exceeded",
+          "invalid_input",
+          "not_found",
+          "rate_limited",
+          "not_ready"
+        ]
+      },
+      "ErrorBody": {
+        "type": "object",
+        "required": ["success", "error"],
+        "properties": {
+          "success": { "type": "boolean", "const": false },
+          "error": {
+            "type": "object",
+            "required": ["code", "message"],
+            "properties": {
+              "code": { "$ref": "#/components/schemas/DenialCode" },
+              "message": { "type": "string", "description": "Human-readable detail; not a contract" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

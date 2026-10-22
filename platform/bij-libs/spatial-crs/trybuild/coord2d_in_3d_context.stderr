@@ -1,0 +1,13 @@
+error[E0308]: mismatched types
+  --> trybuild/coord2d_in_3d_context.rs:12:36
+   |
+12 |     let _ = transform.transform_3d(coord_2d);
+   |                       ------------ ^^^^^^^^ expected `Coordinate3D`, found `Coordinate2D`
+   |                       |
+   |                       arguments to this method are incorrect
+   |
+note: method defined here
+  --> src/transformation.rs
+   |
+   |     pub fn transform_3d(&self, coordinate: Coordinate3D) -> Result<TransformedCoordinate<Coordinate3D>> {
+   |            ^^^^^^^^^^^^

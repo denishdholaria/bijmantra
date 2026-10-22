@@ -1,0 +1,27 @@
+[package]
+name = "bij-cell-compute"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Scientific-compute cell: deterministic job results with provenance and explicit uncertainty."
+
+[lints]
+workspace = true
+
+[dependencies]
+bij-db.workspace = true
+bij-kernel.workspace = true
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
+sha2 = "0.11"
+sqlx.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+bij-kernel = { workspace = true, features = ["test-support"] }
+bij-db = { workspace = true, features = ["test-support"] }
+tokio.workspace = true

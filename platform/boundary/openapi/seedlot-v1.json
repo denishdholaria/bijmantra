@@ -1,0 +1,323 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "BijMantra Seedlot Cell - Public API",
+    "version": "v1",
+    "description": "Frozen public contract of the seedlot transactional cell (cell_type.seedlot_transactional). This is the browser-to-database write path for seed lot inventory adjustments: verified identity, tenant context, permission, idempotency, one writer, audit, and outbox. production_authority=false. BrAPI is an adapter surface only and is never this write path. Denials are stable codes; clients must not parse the message text. Every response carries an x-request-id header (echoed when the client sends a safe value, otherwise server-minted). Lot identity is existential-by-ledger (ADR-005): a lot exists operationally when referenced by an accepted ledger event; there is no lot registry, creation, or enumeration endpoint, by decision rather than omission."
+  },
+  "servers": [
+    { "url": "http://localhost:8080", "description": "local gateway" }
+  ],
+  "security": [
+    { "bearerAuth": [] }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Liveness probe with placement and backlog status",
+        "responses": {
+          "200": {
+            "description": "Boundary is serving; writer/epoch/lease/backlog reported",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Health" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ready": {
+      "get": {
+        "summary": "Readiness probe: store reachable and event backlog gate open",
+        "responses": {
+          "200": {
+            "description": "Safe to serve",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Ready" }
+              }
+            }
+          },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/metrics": {
+      "get": {
+        "summary": "Bounded-label request and denial counters (Prometheus text format)",
+        "responses": {
+          "200": {
+            "description": "Counter exposition; labels are method/route/status/denial_code only",
+            "content": {
+              "text/plain": {
+                "schema": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/seed-inventory/adjustments": {
+      "get": {
+        "summary": "Tenant-scoped, paginated history of one seed lot's adjustments",
+        "parameters": [
+          {
+            "name": "seedLotDbId",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "Seed lot identity (cell-owned LotId format)."
+          },
+          {
+            "name": "adjustmentType",
+            "in": "query",
+            "required": false,
+            "schema": { "$ref": "#/components/schemas/AdjustmentType" },
+            "description": "Restrict to one adjustment type."
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 200, "default": 50 },
+            "description": "Larger requests are clamped to 200."
+          },
+          { "$ref": "#/components/parameters/XRequestId" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Oldest-sequence-first page under the given filter",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AdjustmentList" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "422": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      },
+      "post": {
+        "summary": "Record one idempotent seed lot inventory adjustment",
+        "parameters": [
+          { "$ref": "#/components/parameters/XRequestId" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateAdjustment" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Effect applied (replayed=false) or an identical earlier effect replayed (replayed=true)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Adjustment" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/Error" },
+          "422": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/v2/seed-inventory/adjustments/{publicId}": {
+      "get": {
+        "summary": "One adjustment by public id within the tenant's scope",
+        "parameters": [
+          {
+            "name": "publicId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          { "$ref": "#/components/parameters/XRequestId" }
+        ],
+        "responses": {
+          "200": {
+            "description": "The matching adjustment",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Adjustment" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "422": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Provider-neutral OIDC access token verified against the issuer JWKS. In development only, with BIJMANTRA_DEV_TRUST_HEADERS=1, x-tenant-id and x-actor-id are trusted instead."
+      }
+    },
+    "parameters": {
+      "XRequestId": {
+        "name": "x-request-id",
+        "in": "header",
+        "required": false,
+        "schema": { "type": "string", "maxLength": 128, "pattern": "^[A-Za-z0-9._-]+$" },
+        "description": "Client correlation id; unsafe values are replaced by a server-minted id. Echoed on every response."
+      }
+    },
+    "responses": {
+      "Error": {
+        "description": "Stable denial envelope; the stable code also travels in the x-denial-code response header",
+        "headers": {
+          "x-denial-code": {
+            "description": "The same stable code as the body, for middleware and operator joins",
+            "schema": { "$ref": "#/components/schemas/DenialCode" }
+          },
+          "x-request-id": {
+            "description": "Echoed or server-minted correlation id",
+            "schema": { "type": "string" }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorBody" }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Health": {
+        "type": "object",
+        "required": ["status", "cellType", "productionAuthority", "writer", "epoch", "leaseOk", "backlogOk"],
+        "properties": {
+          "status": { "type": "string", "const": "ok" },
+          "cellType": { "type": "string", "const": "seedlot_transactional" },
+          "productionAuthority": { "type": "boolean", "const": false },
+          "writer": { "type": "boolean" },
+          "epoch": { "type": "integer", "minimum": 1 },
+          "leaseOk": { "type": "boolean" },
+          "backlogOk": { "type": "boolean" }
+        }
+      },
+      "Ready": {
+        "type": "object",
+        "required": ["status", "writer", "epoch"],
+        "properties": {
+          "status": { "type": "string", "const": "ready" },
+          "writer": { "type": "boolean" },
+          "epoch": { "type": "integer", "minimum": 1 }
+        }
+      },
+      "CreateAdjustment": {
+        "type": "object",
+        "required": ["seedLotDbId", "quantityScaled", "unit", "adjustmentType", "idempotencyKey", "reason"],
+        "properties": {
+          "seedLotDbId": { "type": "string" },
+          "quantityScaled": { "type": "integer", "description": "Integer quantity scaled by 10^6; zero is invalid" },
+          "unit": { "$ref": "#/components/schemas/AdjustmentUnit" },
+          "adjustmentType": { "$ref": "#/components/schemas/AdjustmentType" },
+          "idempotencyKey": { "type": "string", "description": "Reused with an identical payload it replays the original effect; with a different payload it fails with idempotency_conflict" },
+          "reason": { "type": "string", "minLength": 1 },
+          "publicId": { "type": "string", "format": "uuid", "description": "Optional client-chosen id; the server mints a UUIDv7 when absent" }
+        }
+      },
+      "Adjustment": {
+        "type": "object",
+        "required": ["publicId", "seedLotDbId", "quantityScaled", "unit", "adjustmentType", "sequence", "replayed"],
+        "properties": {
+          "publicId": { "type": "string", "format": "uuid" },
+          "seedLotDbId": { "type": "string" },
+          "quantityScaled": { "type": "integer" },
+          "unit": { "$ref": "#/components/schemas/AdjustmentUnit" },
+          "adjustmentType": { "$ref": "#/components/schemas/AdjustmentType" },
+          "sequence": { "type": "integer", "description": "Tenant-local ordinal; source-local, never a global sequence" },
+          "replayed": { "type": "boolean" }
+        }
+      },
+      "AdjustmentList": {
+        "type": "object",
+        "required": ["data", "pagination"],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Adjustment" }
+          },
+          "pagination": {
+            "type": "object",
+            "required": ["page", "pageSize", "total"],
+            "properties": {
+              "page": { "type": "integer", "minimum": 1 },
+              "pageSize": { "type": "integer", "minimum": 1, "maximum": 200 },
+              "total": { "type": "integer", "minimum": 0 }
+            }
+          }
+        }
+      },
+      "AdjustmentType": {
+        "type": "string",
+        "enum": ["increase", "decrease", "correction", "reservation", "release"]
+      },
+      "AdjustmentUnit": {
+        "type": "string",
+        "enum": ["g", "kg", "seed"]
+      },
+      "DenialCode": {
+        "type": "string",
+        "enum": [
+          "unauthorized",
+          "tenant_scope",
+          "not_writer",
+          "shard_mismatch",
+          "capability_not_owned_by_cell",
+          "idempotency_conflict",
+          "epoch_stale",
+          "ambiguous_authority",
+          "lease_expired",
+          "autonomy_window_expired",
+          "control_plane_unreachable",
+          "storage_unavailable",
+          "event_backlog_exceeded",
+          "invalid_input",
+          "not_found",
+          "rate_limited",
+          "not_ready"
+        ]
+      },
+      "ErrorBody": {
+        "type": "object",
+        "required": ["success", "error"],
+        "properties": {
+          "success": { "type": "boolean", "const": false },
+          "error": {
+            "type": "object",
+            "required": ["code", "message"],
+            "properties": {
+              "code": { "$ref": "#/components/schemas/DenialCode" },
+              "message": { "type": "string", "description": "Human-readable detail; not a contract" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,30 @@
+[package]
+name = "bij-identifiers"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0 OR MIT"
+description = "Typed domain identifiers with validation and invariants"
+repository = "https://github.com/bijmantra/bij-libs"
+readme = "README.md"
+categories = ["data-structures", "no-std"]
+keywords = ["bijmantra", "identifiers", "domain", "typed-id"]
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"], optional = true }
+thiserror = "1.0"
+regex = "1.10"
+once_cell = "1.19"
+serde_json = "1.0"
+
+[dev-dependencies]
+proptest = "1.0"
+serde_json = "1.0"
+regex = "1.10"
+
+[features]
+default = ["serde"]
+serde = ["dep:serde"]
+
+[[example]]
+name = "basic"
+path = "examples/basic.rs"

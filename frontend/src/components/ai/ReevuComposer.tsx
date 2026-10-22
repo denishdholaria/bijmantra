@@ -14,8 +14,8 @@ import {
 	Sparkles,
 	X,
 } from 'lucide-react'
-import { cn } from '@/lib/utils'
-import type { ReevuAgentMode, ReevuAttachment } from '@/hooks/useReevuChat'
+import { cn } from '@/shared/lib/utils'
+import type { ReevuAgentMode, ReevuAttachment } from '@/platform/ai-runtime/useReevuChat'
 
 interface ReevuComposerVoice {
 	isListening: boolean
@@ -292,7 +292,7 @@ export const ReevuComposer = forwardRef<HTMLTextAreaElement, ReevuComposerProps>
 				</div>
 
 				<div className="flex flex-wrap items-center justify-between gap-1.5 px-3 pb-2.5 text-[10px] text-slate-400 dark:text-slate-600">
-					<span>Enter to send. Shift+Enter for new line.</span>
+					<span>Enter to send. Shift+Enter for new line.{attachments.length > 0 ? ` · ${attachments.length}/6 files` : ''}</span>
 					<span className="inline-flex items-center gap-1">
 						<ShieldCheck className="h-3 w-3" />
 						Files are task context, not trusted evidence.

@@ -1,0 +1,1 @@
+var e=`bijmantra.breeding.workflow.v1`;function t(){let t=sessionStorage.getItem(e);if(!t)return{};try{return JSON.parse(t)}catch{return{}}}function n(t){sessionStorage.setItem(e,JSON.stringify(t))}function r(e){let r={...t(),...e};return n(r),r}export{r as n,t};

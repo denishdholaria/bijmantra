@@ -1,0 +1,26 @@
+[package]
+name = "bij-cell-trial"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Trial/study cell: one-writer program, location, season, trial, and study records."
+
+[lints]
+workspace = true
+
+[dependencies]
+bij-db.workspace = true
+bij-kernel.workspace = true
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
+sqlx.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+bij-kernel = { workspace = true, features = ["test-support"] }
+bij-db = { workspace = true, features = ["test-support"] }
+tokio.workspace = true

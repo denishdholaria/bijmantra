@@ -1,0 +1,22 @@
+[package]
+name = "bij-db"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Shared PostgreSQL mechanics for the cell fabric. Knows how to talk to PostgreSQL, never what a domain record means."
+
+[lints]
+workspace = true
+
+[features]
+default = []
+# Test-database lifecycle helpers. Cells enable this only from
+# [dev-dependencies], so a production binary never links them.
+test-support = []
+
+[dependencies]
+bij-kernel.workspace = true
+sqlx = { workspace = true, default-features = false, features = ["postgres"] }
+tokio.workspace = true

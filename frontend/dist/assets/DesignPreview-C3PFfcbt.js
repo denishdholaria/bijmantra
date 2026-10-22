@@ -1,0 +1,1 @@
+import{r as e}from"./vendor-motion-CyeQFGme.js";var t=e();function n(){return(0,t.jsx)(`div`,{children:`Design Preview Archived`})}export{n as DesignPreview,n as default};

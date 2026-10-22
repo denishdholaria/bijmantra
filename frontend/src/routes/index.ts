@@ -8,5 +8,5 @@ export * from './future';
 export * from './admin';
 export * from './ai';
 export * from './field';
-export { agronomyRoutes } from '../divisions/agronomy/routes';
+export { agronomyRoutes } from '@/capabilities/field-research/field/routes/agronomyRoutes';
 export * from './weather';

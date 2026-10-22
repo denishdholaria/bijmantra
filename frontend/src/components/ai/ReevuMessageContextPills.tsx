@@ -1,6 +1,6 @@
 import { FileText, Sparkles } from 'lucide-react'
-import { cn } from '@/lib/utils'
-import type { ReevuMessage } from '@/hooks/useReevuChat'
+import { cn } from '@/shared/lib/utils'
+import type { ReevuMessage } from '@/platform/ai-runtime/useReevuChat'
 import type { ReevuAgentMode } from '@/lib/reevu-ui-context'
 
 const MODE_LABELS: Record<ReevuAgentMode, string> = {

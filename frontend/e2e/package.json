@@ -2,7 +2,7 @@
   "name": "bijmantra-e2e",
   "version": "1.0.0",
   "type": "module",
-  "packageManager": "bun@1.3.3",
+  "packageManager": "bun@1.4.2",
   "description": "E2E tests for BijMantra using Playwright",
   "scripts": {
     "test": "playwright test",
@@ -11,7 +11,7 @@
     "test:debug": "playwright test --debug",
     "test:smoke": "playwright test tests/smoke/",
     "test:auth": "playwright test tests/auth/",
-    "test:auth:keycloak": "E2E_SKIP_GLOBAL_AUTH_SETUP=true VITE_AUTH_PROVIDER=${VITE_AUTH_PROVIDER:-keycloak} VITE_KEYCLOAK_URL=${VITE_KEYCLOAK_URL:-http://localhost:8084} VITE_KEYCLOAK_REALM=${VITE_KEYCLOAK_REALM:-bijmantra} VITE_KEYCLOAK_CLIENT_ID=${VITE_KEYCLOAK_CLIENT_ID:-bijmantra-web} playwright test tests/auth/keycloak-login.spec.ts --project=keycloak-auth",
+    "test:auth:keycloak": "E2E_SKIP_GLOBAL_AUTH_SETUP=true VITE_AUTH_PROVIDER=${VITE_AUTH_PROVIDER:-keycloak} VITE_KEYCLOAK_URL=${VITE_KEYCLOAK_URL:-http://localhost:8090} VITE_KEYCLOAK_REALM=${VITE_KEYCLOAK_REALM:-bijmantra} VITE_KEYCLOAK_CLIENT_ID=${VITE_KEYCLOAK_CLIENT_ID:-bijmantra-web} playwright test tests/auth/keycloak-login.spec.ts --project=keycloak-auth",
     "test:crud": "playwright test tests/crud/",
     "test:pages": "playwright test tests/pages/",
     "test:accessibility": "playwright test --project=accessibility",
@@ -28,9 +28,9 @@
     "update-snapshots": "playwright test --update-snapshots"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.11.1",
-    "@playwright/test": "^1.59.1",
+    "@axe-core/playwright": "^4.12.1",
+    "@playwright/test": "^1.63.0",
     "@types/node": "^20.19.39",
-    "tsx": "^4.21.0"
+    "tsx": "^4.23.1"
   }
 }

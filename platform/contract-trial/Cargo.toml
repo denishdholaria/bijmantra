@@ -1,0 +1,20 @@
+[package]
+name = "bij-contract-trial"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Transport-independent wire contract for the trial/study cell. Owns the trial OpenAPI shapes as Rust types; contains no axum, no sqlx, and no domain rules."
+
+[lints]
+workspace = true
+
+[dependencies]
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
+schemars = { workspace = true }
+ts-rs = { workspace = true, features = ["serde-compat"] }
+
+[dev-dependencies]
+serde_json.workspace = true

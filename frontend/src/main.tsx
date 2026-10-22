@@ -2,15 +2,16 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { Toaster } from '@/components/ui/sonner'
-import { SyncProvider } from '@/lib/sync/SyncProvider'
-import { queryClient } from '@/lib/query-client'
+import { SyncProvider } from '@/platform/sync/SyncContext'
+import { queryClient } from '@/shared/lib/query-client'
 import App from './App.tsx'
 // import App from './AppDebug.tsx'
 import './index.css'
 import { registerSW } from 'virtual:pwa-register'
-import { initSentry } from '@/lib/sentry'
-import { installFetchTracing } from '@/lib/tracing/http'
-import { backgroundSyncService } from '@/services/BackgroundSyncService'
+import { initSentry } from '@/shared/lib/sentry'
+import { installFetchTracing } from '@/shared/lib/tracing/http'
+import { backgroundSyncService } from '@/platform/sync/BackgroundSyncService'
+import { attachAuthTransportSync } from '@/platform/auth/transport'
 
 // Simplified initialization for debugging
 
@@ -126,3 +127,7 @@ if (IS_PROD) {
 }
 
 backgroundSyncService.attachOnlineSync()
+
+// Keep the platform-owned canonical transport's credentials in sync with
+// the auth store lifecycle (login / logout / refresh / rotation).
+attachAuthTransportSync()

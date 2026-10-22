@@ -1,0 +1,38 @@
+{
+  "description": "Recorded per-file occurrence counts for each architectural ratchet. The gate fails on growth; decreases are progress and are reported.",
+  "rebaseline_notes": {
+    "2026-09-26 phase-c-lifecycle": "All four counts fell or held; none was weakened. wall-clock-in-platform: 9 -> 8, because the seedlot boundary's private now_secs() was deleted in favour of the shared boundary::time::real_now_secs. The new lifecycle module deliberately reads no clock: the immediacy of cancellation is proved by a 30s task interval against a 20s test deadline rather than by timing, so the rule needed no new exception. stdout-print-in-platform: 38 -> 33. Five ad-hoc eprintln! calls inside the loops this slice rewrote (broker retry, outbox drain, lease renewal in two gateways) became structured tracing events, which is what the rule asks for. The remaining prints are the boot banners and degraded-mode notices, which Phase H owns. outbound-http-client-construction (8) and subprocess-spawn (3) are byte-identical.",
+    "2026-09-26 phase-e-clock": "wall-clock-in-platform: 8 -> 6, and the reduction is structural rather than relocation. The approved adapter moved from boundary/src/time.rs into the new kernel/src/clock.rs, and the rule scope changed from 'all' to 'all-except-clock-adapter' so that exactly one module is exempt. The exemption is deliberately file-level, not crate-level: every other kernel module stays in scope, because a hidden SystemTime::now() inside the admission gate is the precise failure this invariant exists to prevent. Two boundary files left the report entirely: boundary/src/time.rs (now delegates to bij_kernel::SystemClock) and boundary/src/http.rs (a private duplicate real_now_secs() that shadowed the shared helper was deleted). The entire boundary layer now holds zero direct clock reads. The 6 that remain are unchanged and documented: 1 in cells/polyglot/src/types.rs now_millis() is a production elapsed-duration measurement implemented against the wall clock, 2 more in that same file and 1 in cells/polyglot/src/cell.rs are cfg(test) fixtures, and 2 are test-suite fixtures. None were touched because polyglot is out of scope for Phase E; the production now_millis() case is recorded as remaining clock debt. outbound-http-client-construction (8), subprocess-spawn (3), stdout-print-in-platform (33) and postgres-mechanics-owned-by-bij-db (0) are byte-identical.",
+    "2026-09-26 phase-f-egress": "outbound-http-client-construction: 8 -> 0, by removing the constructions rather than by exempting the places that made them. The six retrieval adapters and the two OIDC/JWKS sites no longer build a client; they acquire pinned transport from the new platform/egress crate, which is now the only owner and is the sole scope exemption. The reduction is structural, not textual: the six adapters previously each had a 10s unrestricted client with no destination policy, no DNS validation, and reqwest's default redirect-following, and all six now go through one validated path. The rule scope changed from 'src' to 'all-except-egress', so the exemption is the boundary crate rather than a file or a symbol; any client constructed outside platform/egress fails the gate. Negative-tested by smuggling a reqwest::Client::builder() into cells/retrieval/src/transport.rs, which the gate rejected. wall-clock-in-platform (6), subprocess-spawn (3), stdout-print-in-platform (33) and postgres-mechanics-owned-by-bij-db (0) are byte-identical.",
+    "2026-09-27 phase-g-sandbox": "subprocess-spawn split into two rules because it was measuring two different things. The production rule now scopes to src-minus-sandbox, so it reads 0: the polyglot cell's worker spawn moved behind platform/sandbox, and that crate is the only exemption. The production count went 3 -> 0 by removing the spawns, not by exempting the places that made them; negative-tested by adding a std::process::Command::new to the polyglot cell, which the production rule rejected. A second rule, test-subprocess-spawn, scopes to integration test trees and reads 1: cells/seedlot/tests/postgres_store.rs drives podman for a destructive container backup/restore check. That has a different authority model from a production worker \u2014 it needs to talk to a container runtime \u2014 so forcing it through the worker sandbox would be the wrong shape, and counting it as production would have forced the worker invariant to be weakened to accommodate it. It is counted separately so the distinction stays visible instead of being erased. The polyglot security test that used to spawn directly was migrated through the sandbox instead, so it now proves the real path rather than a convention. wall-clock-in-platform (6), outbound-http-client-construction (0), stdout-print-in-platform (33) and postgres-mechanics-owned-by-bij-db (0) are byte-identical."
+  },
+  "rules": {
+    "outbound-http-client-construction": {},
+    "postgres-mechanics-owned-by-bij-db": {},
+    "stdout-print-in-platform": {
+      "boundary-breeding/src/main.rs": 2,
+      "boundary-compute/src/main.rs": 2,
+      "boundary-germplasm/src/main.rs": 2,
+      "boundary-ontology/src/main.rs": 2,
+      "boundary-phenotype/src/main.rs": 2,
+      "boundary-polyglot/src/main.rs": 3,
+      "boundary-research/src/main.rs": 2,
+      "boundary-retrieval/src/main.rs": 2,
+      "boundary-trial/src/main.rs": 2,
+      "boundary/src/main.rs": 3,
+      "cells/compute/src/methods.rs": 4,
+      "fabric-campaign/src/main.rs": 7
+    },
+    "subprocess-spawn": {},
+    "test-subprocess-spawn": {
+      "cells/seedlot/tests/postgres_store.rs": 1
+    },
+    "wall-clock-in-platform": {
+      "boundary-polyglot/tests/jetstream_exchange.rs": 1,
+      "cells/polyglot/src/cell.rs": 1,
+      "cells/polyglot/src/types.rs": 3,
+      "cells/polyglot/tests/postgres_store.rs": 1
+    }
+  },
+  "schema": 1
+}

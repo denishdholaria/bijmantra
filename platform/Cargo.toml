@@ -1,0 +1,76 @@
+[workspace]
+members = ["kernel", "db", "egress", "sandbox", "control", "fabric-campaign", "cells/seedlot", "cells/retrieval", "cells/germplasm", "cells/ontology", "cells/trial", "cells/phenotype", "cells/breeding", "cells/compute", "cells/research", "cells/polyglot", "boundary", "contract-trial", "boundary-retrieval", "boundary-germplasm", "boundary-ontology", "boundary-trial", "boundary-phenotype", "boundary-compute", "boundary-breeding", "boundary-research", "boundary-polyglot"]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+authors = ["BijMantra contributors"]
+license = "MIT"
+repository = "https://github.com/denishdholaria/bijmantraorg"
+
+[workspace.dependencies]
+bij-db = { path = "db" }
+bij-egress = { path = "egress" }
+bij-sandbox = { path = "sandbox" }
+bij-kernel = { path = "kernel" }
+bij-control = { path = "control" }
+bij-cell-seedlot = { path = "cells/seedlot" }
+bij-cell-retrieval = { path = "cells/retrieval" }
+bij-cell-germplasm = { path = "cells/germplasm" }
+bij-cell-ontology = { path = "cells/ontology" }
+bij-cell-trial = { path = "cells/trial" }
+bij-cell-phenotype = { path = "cells/phenotype" }
+bij-cell-compute = { path = "cells/compute" }
+bij-cell-breeding = { path = "cells/breeding" }
+bij-cell-research = { path = "cells/research" }
+bij-cell-polyglot = { path = "cells/polyglot" }
+bij-gateway = { path = "boundary" }
+bij-contract-trial = { path = "contract-trial" }
+axum = "0.8"
+serde = { version = "1", features = ["derive"] }
+# float_roundtrip: correctly-rounded decimal->f64 parsing (lexical-core).
+# Required for the scientific contract: replay identity, input digests,
+# and read fidelity all assume parse/print agreement across toolchains.
+# Without it, 16-17-digit decimals can mis-round by 1 ulp on parse, which
+# silently forks deterministic intent identity (duplicate jobs for one
+# intent) and shifts served values off their stored bits.
+serde_json = { version = "1", features = ["float_roundtrip"] }
+schemars = "1"
+ts-rs = { version = "12", features = ["serde-compat"] }
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres", "migrate", "uuid", "derive", "json"] }
+thiserror = "2"
+# The egress boundary is the only place permitted to construct an HTTP
+# client. `rustls-tls` keeps certificate verification on; there is no insecure
+# TLS escape hatch in this workspace.
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
+url = "2"
+async-trait = "0.1"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal", "sync", "time", "process", "io-util"] }
+uuid = { version = "1", features = ["serde", "v7"] }
+
+# Workspace lint floor. Inherited by a crate with `[lints] workspace = true`.
+#
+# Three of the six rules in platform/ci/check_architecture_ratchets.py are also
+# expressed as `disallowed-methods` in platform/clippy.toml. `clippy.toml`
+# alone only produces warnings; the `deny` here is what turns them into build
+# failures, and the ratchet is what recorded which sites are already approved.
+# The `#[expect]` attributes at those sites are what this block requires.
+#
+# The remaining rules stay in the ratchet alone, for reasons recorded in
+# platform/clippy.toml: one counts function *definitions* rather than call
+# paths, and two have too many approved sites to carry a per-site `#[expect]`.
+#
+# `disallowed_methods` is the only lint applied workspace-wide here, because
+# measurement on 2026-09-29 found the workspace already at zero for it. The
+# correctness lints below are adopted per-crate as each is next touched,
+# because the compute cell carries recorded clippy debt in
+# platform/ci/baselines/clippy.txt that no slice has examined.
+[workspace.lints.clippy]
+disallowed_methods = "deny"
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
+opt-level = 3
+strip = "symbols"

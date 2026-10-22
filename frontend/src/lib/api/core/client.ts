@@ -24,9 +24,16 @@ import type { ZodTypeAny, z } from 'zod';
  */
 export type ResponseSchema<T> = ZodTypeAny & { _output: T };
 
+type ExternalSessionValidator = () => Promise<boolean | null>;
+
 export class ApiClientCore {
   protected baseURL: string;
   protected token: string | null = null;
+  private externalSessionValidator: ExternalSessionValidator | null = null;
+  private unauthorizedCheckToken: string | null = null;
+  private unauthorizedCheck: Promise<boolean | null> | null = null;
+  private unauthorizedEventDispatched = false;
+  private refreshInFlight: Promise<string | null> | null = null;
 
   private async parseJsonResponse<T>(
     response: Response,
@@ -67,8 +74,8 @@ export class ApiClientCore {
   }
 
   constructor(baseURL?: string) {
-    // Use VITE_API_URL for production deployments (Vercel, etc.)
-    // Falls back to empty string for local dev (uses Vite proxy)
+    // Hosted prototype builds can provide VITE_API_URL.
+    // Local development falls back to the Vite proxy.
     this.baseURL = baseURL ?? (API_URL);
     this.loadToken();
     logger.debug("APIClient initialized", { baseURL: this.baseURL });
@@ -96,8 +103,11 @@ export class ApiClientCore {
   }
 
   setToken(token: string | null) {
+    if (token && token !== this.token) {
+      this.unauthorizedEventDispatched = false;
+    }
     this.token = token;
-    if (token) {
+    if (token && !this.externalSessionValidator) {
       try {
         localStorage.setItem("auth_token", token);
       } catch {
@@ -110,7 +120,18 @@ export class ApiClientCore {
       } catch {
         // localStorage may not be available
       }
-      logger.debug("Auth token cleared");
+      logger.debug(token ? "External auth token kept in memory" : "Auth token cleared");
+    }
+  }
+
+  setExternalSessionValidator(validator: ExternalSessionValidator | null) {
+    this.externalSessionValidator = validator;
+    if (validator) {
+      try {
+        localStorage.removeItem("auth_token");
+      } catch {
+        // localStorage may not be available
+      }
     }
   }
 
@@ -132,6 +153,14 @@ export class ApiClientCore {
       return false;
     }
 
+    if (this.externalSessionValidator) {
+      const sessionValid = await this.externalSessionValidator();
+      if (sessionValid === false) {
+        this.setToken(null);
+      }
+      return sessionValid === true;
+    }
+
     try {
       const response = await fetch(`${this.baseURL}/api/auth/me`, {
         headers: withTraceHeaders({
@@ -150,6 +179,82 @@ export class ApiClientCore {
       // Network error - can't validate, assume valid for offline mode
       logger.debug("Token validation skipped - network unavailable");
       return true;
+    }
+  }
+
+  private async validateSessionAfterUnauthorized(): Promise<boolean | null> {
+    const token = this.token;
+    if (!token) return null;
+
+    if (this.unauthorizedCheck && this.unauthorizedCheckToken === token) {
+      return this.unauthorizedCheck;
+    }
+
+    this.unauthorizedCheckToken = token;
+    const validation = (async (): Promise<boolean | null> => {
+      if (this.externalSessionValidator) {
+        const sessionValid = await this.externalSessionValidator();
+        if (this.token !== token) return this.token !== null;
+        if (sessionValid === false) {
+          this.setToken(null);
+        }
+        return sessionValid;
+      }
+
+      try {
+        const response = await fetch(`${this.baseURL}/api/auth/me`, {
+          headers: withTraceHeaders({ Authorization: `Bearer ${token}` }),
+        });
+
+        if (this.token !== token) return null;
+        if (response.status === 401) {
+          this.setToken(null);
+          return false;
+        }
+        return response.ok ? true : null;
+      } catch {
+        return null;
+      }
+    })();
+    this.unauthorizedCheck = validation;
+
+    try {
+      return await validation;
+    } finally {
+      if (this.unauthorizedCheck === validation) {
+        this.unauthorizedCheck = null;
+        this.unauthorizedCheckToken = null;
+      }
+    }
+  }
+
+  private async refreshAccessToken(): Promise<string | null> {
+    if (this.refreshInFlight) return this.refreshInFlight;
+
+    const refresh = (async (): Promise<string | null> => {
+      try {
+        const response = await fetch(`${this.baseURL}/api/auth/refresh`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: withTraceHeaders({}),
+        });
+        if (!response.ok) return null;
+
+        const data = await response.json() as { access_token?: unknown };
+        if (typeof data.access_token !== 'string' || !data.access_token) return null;
+
+        this.setToken(data.access_token);
+        return data.access_token;
+      } catch {
+        return null;
+      }
+    })();
+    this.refreshInFlight = refresh;
+
+    try {
+      return await refresh;
+    } finally {
+      if (this.refreshInFlight === refresh) this.refreshInFlight = null;
     }
   }
 
@@ -216,10 +321,12 @@ export class ApiClientCore {
     endpoint: string,
     options: RequestInit = {},
     schema?: ResponseSchema<T>,
+    authRetried = false,
   ): Promise<T> {
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
     };
+    const requestToken = this.token;
 
     // Allow FormData to set its own Content-Type (multipart/form-data with boundary)
     if (options.body instanceof FormData) {
@@ -278,14 +385,37 @@ export class ApiClientCore {
           throw previewError;
         }
 
-        // Handle 401 Unauthorized - clear token and redirect to login
+        // A module can reject a resource while the provider session remains valid.
+        // Consult the configured provider before invalidating the application session.
         if (apiError.isAuthError()) {
-          this.setToken(null);
-          // Dispatch custom event for auth state change
-          if (typeof window !== 'undefined') {
-             window.dispatchEvent(new CustomEvent("auth:unauthorized"));
+          const sessionValid = await this.validateSessionAfterUnauthorized();
+          if (
+            sessionValid === true &&
+            this.externalSessionValidator &&
+            this.token &&
+            this.token !== requestToken &&
+            !authRetried
+          ) {
+            return this.request<T>(endpoint, options, schema, true);
           }
-          logger.warn("Authentication error - session cleared", {
+          if (sessionValid === false && !authRetried && !this.externalSessionValidator) {
+            const refreshedToken = await this.refreshAccessToken();
+            if (refreshedToken) {
+              return this.request<T>(endpoint, options, schema, true);
+            }
+          }
+          if (sessionValid === false && !this.unauthorizedEventDispatched) {
+            this.unauthorizedEventDispatched = true;
+            if (typeof window !== 'undefined') {
+              window.dispatchEvent(new CustomEvent('auth:unauthorized'));
+            }
+          }
+          const warning = sessionValid === false
+            ? 'Authentication session expired'
+            : sessionValid === true
+              ? 'Endpoint authorization failed'
+              : 'Unable to verify session after endpoint authorization failure';
+          logger.warn(warning, {
             endpoint,
             traceId: apiError.context.traceId,
           });

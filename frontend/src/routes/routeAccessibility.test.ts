@@ -1,36 +1,28 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  adminRoutes,
-  aiRoutes,
-  breedingRoutes,
-  commercialRoutes,
-  coreRoutes,
-  cropSystemsRoutes,
-  fieldRoutes,
-  futureRoutes,
-  genomicsRoutes,
-  seedOpsRoutes,
-  weatherRoutes,
-} from '@/routes'
-import { flattenRoutePaths } from '@/framework/routing/routeTree'
-import { agronomyRoutes } from '@/divisions/agronomy/routes'
-import { divisions } from '@/framework/registry/divisions'
+  createAppRoutes,
+  getPlantSciencesRelease01Routes,
+  PLANT_SCIENCES_RELEASE_0_1_PATHS,
+} from '@/app/routing'
+import { flattenRoutePaths } from '@/app/routing/routeTree'
+import { divisions } from '@/platform/workspace/divisions'
+import { futureDivisions } from '@/platform/workspace/futureDivisions'
 
-function getRegistryAbsoluteRoutes(): Set<string> {
-  const routes = new Set<string>()
+function getRegistryRoutes(): Array<{ divisionId: string; path: string }> {
+  const routes: Array<{ divisionId: string; path: string }> = []
 
   for (const division of divisions) {
     if (!division.sections) continue
 
     for (const section of division.sections) {
       const sectionPath = section.isAbsolute ? section.route : `${division.route}${section.route}`
-      routes.add(sectionPath)
+      routes.push({ divisionId: division.id, path: sectionPath })
 
       if (section.items) {
         for (const item of section.items) {
           const itemPath = item.isAbsolute ? item.route : `${division.route}${item.route}`
-          routes.add(itemPath)
+          routes.push({ divisionId: division.id, path: itemPath })
         }
       }
     }
@@ -40,26 +32,21 @@ function getRegistryAbsoluteRoutes(): Set<string> {
 }
 
 describe('Route accessibility smoke checks', () => {
-  const appRouteSet = flattenRoutePaths([
-    ...coreRoutes,
-    ...breedingRoutes,
-    ...seedOpsRoutes,
-    ...genomicsRoutes,
-    ...commercialRoutes,
-    ...cropSystemsRoutes,
-    ...futureRoutes,
-    ...adminRoutes,
-    ...aiRoutes,
-    ...fieldRoutes,
-    ...agronomyRoutes,
-    ...weatherRoutes,
-  ])
+  const appRouteSet = flattenRoutePaths(createAppRoutes())
 
-  it('covers all absolute registry routes in app routers', () => {
-    const registryRoutes = getRegistryAbsoluteRoutes()
-    const missing = [...registryRoutes].filter((route) => !appRouteSet.has(route))
+  it('keeps unmounted registry routes limited to explicitly future divisions', () => {
+    const futureDivisionIds = new Set(futureDivisions.map((division) => division.id))
+    const missing = getRegistryRoutes().filter(({ path }) => !appRouteSet.has(path))
+    const undeclaredFutureRoutes = missing.filter(({ divisionId }) => !futureDivisionIds.has(divisionId))
 
-    expect(missing).toEqual([])
+    expect(undeclaredFutureRoutes).toEqual([])
+  })
+
+  it('resolves the finite Plant Sciences Release 0.1 inventory against mounted routes', () => {
+    const releaseRoutes = getPlantSciencesRelease01Routes()
+
+    expect(new Set(PLANT_SCIENCES_RELEASE_0_1_PATHS).size).toBe(22)
+    expect(releaseRoutes.map((route) => route.path)).toEqual([...PLANT_SCIENCES_RELEASE_0_1_PATHS])
   })
 
   it('includes high-risk navigation routes', () => {

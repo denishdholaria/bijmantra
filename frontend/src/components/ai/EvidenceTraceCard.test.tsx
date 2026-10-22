@@ -37,6 +37,10 @@ describe('EvidenceTraceCard', () => {
         retrieved_at: '2026-03-28T10:05:00Z',
       },
     ],
+    numbered_sources: [
+      { number: 1, source_type: 'database', entity_id: 'db:trial:TRIAL-1', title: 'Ludhiana Trial' },
+      { number: 2, source_type: 'function', entity_id: 'fn:weather.forecast', title: null },
+    ],
     calculation_steps: [
       {
         step_id: 'calc:cross_domain:join',
@@ -101,9 +105,11 @@ describe('EvidenceTraceCard', () => {
     expect(screen.getByText('Missing Evidence Signals')).toBeInTheDocument()
     expect(screen.getByText('missing_calculation_provenance')).toBeInTheDocument()
     expect(screen.getByText('Claim Support')).toBeInTheDocument()
-    expect(screen.getByText('Retrieval-Backed Claims (1)')).toBeInTheDocument()
-    expect(screen.getByText('Calculation-Backed Claims (1)')).toBeInTheDocument()
-    expect(screen.getByText('Model Synthesis Text (1)')).toBeInTheDocument()
+    expect(screen.getByText('Tier 1 · Measured Records (1)')).toBeInTheDocument()
+    expect(screen.getByText('Tier 2 · Derived Calculations (1)')).toBeInTheDocument()
+    expect(screen.getByText('Tier 3 · Model Synthesis (not evidence) (1)')).toBeInTheDocument()
+    expect(screen.getByText('Sources (match the [n] citations above)')).toBeInTheDocument()
+    expect(screen.getAllByText('db:trial:TRIAL-1').length).toBeGreaterThanOrEqual(2)
     expect(screen.getByText('Database evidence supports this recommendation.')).toBeInTheDocument()
     expect(screen.getByText('Further field monitoring is still advised.')).toBeInTheDocument()
   })

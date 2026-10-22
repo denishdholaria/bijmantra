@@ -1,0 +1,27 @@
+[package]
+name = "bij-kernel"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Shared cell-fabric kernel: identity, admission, denial taxonomy, event envelope."
+
+[lints]
+workspace = true
+
+[features]
+default = []
+# Kernel fixtures for cell test suites: `CellIdentity`, which builds a matching
+# `Activation` and `RequestContext` pair from a cell's own exported constants.
+# Enabled by cells from `[dev-dependencies]` only, so a production binary never
+# links it. See src/test_support.rs for what it replaces and why the drift it
+# prevents is a correctness problem rather than an ergonomics one.
+test-support = []
+
+[dependencies]
+serde = { workspace = true, features = ["derive"] }
+thiserror.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

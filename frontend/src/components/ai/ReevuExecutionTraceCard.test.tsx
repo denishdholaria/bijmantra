@@ -103,4 +103,33 @@ describe('ReevuExecutionTraceCard', () => {
     expect(screen.getByText('Resolved Location')).toBeInTheDocument()
     expect(screen.getByText('Ludhiana')).toBeInTheDocument()
   })
+
+  it('shows plan progress and collapses beyond 4 steps', () => {
+    const steps = Array.from({ length: 6 }, (_, i) => ({
+      step_id: `step-${i + 1}`,
+      domain: 'trials',
+      description: `Plan step ${i + 1}`,
+      completed: i < 3,
+      status: i < 3 ? 'completed' : 'pending',
+    }))
+    render(
+      <ReevuExecutionTraceCard
+        planExecutionSummary={{
+          plan_id: 'plan-2',
+          is_compound: false,
+          domains_involved: ['trials'],
+          steps,
+        }}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Toggle execution trace details' }))
+
+    expect(screen.getByText('Plan progress · 3/6')).toBeInTheDocument()
+    expect(screen.getByText('Plan step 4')).toBeInTheDocument()
+    expect(screen.queryByText('Plan step 5')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: /show 2 more steps/i }))
+    expect(screen.getByText('Plan step 5')).toBeInTheDocument()
+  })
 })

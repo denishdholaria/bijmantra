@@ -1,0 +1,21 @@
+[package]
+name = "bij-sandbox"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Explicit subprocess authority boundary: typed policy, OS-enforced restrictions, fail-closed spawn."
+
+[lints]
+workspace = true
+
+[dependencies]
+libc = "0.2"
+thiserror.workspace = true
+tokio = { workspace = true }
+
+[dev-dependencies]
+libc = "0.2"
+serde_json.workspace = true
+tokio = { workspace = true }

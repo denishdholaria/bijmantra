@@ -1,0 +1,28 @@
+[package]
+name = "bij-{{lib_name}}"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0 OR MIT"
+description = "{{one_line_purpose}}"
+repository = "https://github.com/bijmantra/bij-libs"
+readme = "README.md"
+categories = ["data-structures"]
+keywords = ["bijmantra", "{{lib_name}}"]
+
+[dependencies]
+# Add dependencies ONLY when justified by the capability
+# Tier 0: std only
+# Tier 1: thiserror, tinyvec, bitflags, serde (optional)
+# Tier 2+: document why in docs/contract.md
+
+[dev-dependencies]
+# Add ONLY when tests/examples justify them
+# proptest = "1.0"  # property tests for invariants
+# criterion = "0.5" # benchmarks for performance concerns
+
+[features]
+default = []
+
+[[example]]
+name = "basic"
+path = "examples/basic.rs"

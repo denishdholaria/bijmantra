@@ -40,17 +40,12 @@ test('passes for canonical REEVU import usage', () => {
   withFixture(
     {
       'components/Foo.tsx': "import { useReevuChat } from '@/hooks/useReevuChat'\nexport const Foo = () => null\n",
-      'lib/legacyReevu.ts': "export const LEGACY_REEVU_ROUTE = '/veena' as const\n",
-      'lib/api/analytics/analytics.ts': 'export async function x(){ return "/api/v2/analytics/veena-summary" }\n',
-      'lib/api/agronomy/weather.ts': 'export async function y(){ return `/api/v2/weather/veena/summary/1` }\n',
-      'components/ai/index.ts': "export { VeenaSidebar } from './VeenaSidebar'\n",
-      'hooks/useVeenaChat.ts': 'export const useVeenaChat = () => {}\n',
-      'hooks/useVeenaVoice.ts': 'export const useVeenaVoice = () => {}\n',
-      'store/veenaSidebarStore.ts': 'export const useVeenaSidebarStore = () => {}\n',
-      'pages/VeenaChat.tsx': 'export const VeenaChat = () => null\n',
-      'components/VeenaVoiceInput.tsx': 'export const VeenaVoiceInput = () => null\n',
-      'components/ai/VeenaSidebar.tsx': 'export const VeenaSidebar = () => null\n',
-      'components/ai/VeenaTrigger.tsx': 'export const VeenaTrigger = () => null\n',
+      'platform/ai-runtime/legacyReevu.ts': [
+        "export const LEGACY_REEVU_ROUTE = '/veena' as const",
+        "export const LEGACY_REEVU_STORAGE_KEY = 'veena_conversation_history' as const",
+        "export const LEGACY_REEVU_ANALYTICS_SUMMARY_PATH = '/api/v2/analytics/veena-summary' as const",
+      ].join('\n') + '\n',
+      'capabilities/ai/manifest.ts': "routes: ['/reevu', '/veena']\n",
     },
     (result) => {
       assert.equal(result.status, 0, result.stderr)
@@ -96,17 +91,16 @@ test('fails on /veena literal outside allowlisted files', () => {
   )
 })
 
-test('passes when legacy API aliases are defined only in allowlisted compatibility files', () => {
+test('fails on legacy API aliases even at their former locations', () => {
   withFixture(
     {
-      'lib/legacyReevu.ts': "export const LEGACY_REEVU_ROUTE = '/veena' as const\n",
-      'lib/api/analytics/analytics.ts': 'export function getVeenaSummary(){ return 1 }\n',
-      'lib/api/agronomy/weather.ts': 'export function getWeatherVeenaSummary(){ return 1 }\n',
-      'components/Foo.tsx': "import { useReevuChat } from '@/hooks/useReevuChat'\nexport const Foo = () => null\n",
+      'capabilities/knowledge/data/analytics.ts': 'export function getVeenaSummary(){ return 1 }\n',
+      'capabilities/field-research/field/data/weather.ts': 'export function getWeatherVeenaSummary(){ return 1 }\n',
     },
     (result) => {
-      assert.equal(result.status, 0, result.stderr)
-      assert.match(result.stdout, /REEVU canonical import check passed\./)
+      assert.notEqual(result.status, 0)
+      assert.match(result.stderr, /getVeenaSummary\(\)/)
+      assert.match(result.stderr, /getWeatherVeenaSummary\(\)/)
     },
   )
 })
@@ -186,11 +180,11 @@ test('fails on veena_conversation_history literal outside compatibility file', (
   )
 })
 
-test('passes when veena_conversation_history literal is defined in legacy constants file', () => {
+test('passes when veena_conversation_history literal is defined in the migration module', () => {
   withFixture(
     {
-      'lib/legacyReevu.ts': "export const LEGACY_REEVU_STORAGE_KEY = 'veena_conversation_history' as const\n",
-      'components/Foo.tsx': "import { LEGACY_REEVU_STORAGE_KEY } from '@/lib/legacyReevu'\nexport const Foo = () => LEGACY_REEVU_STORAGE_KEY\n",
+      'platform/ai-runtime/legacyReevu.ts': "export const LEGACY_REEVU_STORAGE_KEY = 'veena_conversation_history' as const\n",
+      'components/Foo.tsx': "import { LEGACY_REEVU_STORAGE_KEY } from '@/platform/ai-runtime/legacyReevu'\nexport const Foo = () => LEGACY_REEVU_STORAGE_KEY\n",
     },
     (result) => {
       assert.equal(result.status, 0, result.stderr)
@@ -199,36 +193,23 @@ test('passes when veena_conversation_history literal is defined in legacy consta
   )
 })
 
-test('passes on Veena exports in explicitly allowlisted compatibility facades', () => {
+test('fails on Veena exports in former compatibility facades', () => {
   withFixture(
     {
-      'hooks/useVeenaChat.ts': 'export const useVeenaChat = () => {}\n',
-      'hooks/useVeenaVoice.ts': 'export const useVeenaVoice = () => {}\n',
-      'store/veenaSidebarStore.ts': 'export const useVeenaSidebarStore = () => {}\n',
-      'pages/VeenaChat.tsx': 'export const VeenaChat = () => null\n',
-      'components/VeenaVoiceInput.tsx': 'export const VeenaVoiceInput = () => null\n',
-      'components/ai/VeenaSidebar.tsx': 'export const VeenaSidebar = () => null\n',
-      'components/ai/VeenaTrigger.tsx': 'export const VeenaTrigger = () => null\n',
-      'components/ai/index.ts': "export { VeenaSidebar } from './VeenaSidebar'\n",
-      'components/Foo.tsx': "import { useReevuChat } from '@/hooks/useReevuChat'\nexport const Foo = () => null\n",
-      'lib/legacyReevu.ts': "export const LEGACY_REEVU_ROUTE = '/veena' as const\n",
-      'lib/api/analytics/analytics.ts': 'export async function x(){ return "/api/v2/analytics/veena-summary" }\n',
-      'lib/api/agronomy/weather.ts': 'export async function y(){ return `/api/v2/weather/veena/summary/1` }\n',
+      'capabilities/administration/ui/components/VeenaVoiceInput.tsx': 'export const VeenaVoiceInput = () => null\n',
     },
     (result) => {
-      assert.equal(result.status, 0, result.stderr)
-      assert.match(result.stdout, /REEVU canonical import check passed\./)
+      assert.notEqual(result.status, 0)
+      assert.match(result.stderr, /export const VeenaVoiceInput/)
     },
   )
 })
 
-test('passes on /veena literals in allowlisted compatibility files', () => {
+test('passes on /veena literals only in the route manifest and migration module', () => {
   withFixture(
     {
-      'lib/legacyReevu.ts': "export const LEGACY_REEVU_ROUTE = '/veena' as const\n",
-      'lib/api/analytics/analytics.ts': 'export async function x(){ return "/api/v2/analytics/veena-summary" }\n',
-      'lib/api/agronomy/weather.ts': 'export async function y(){ return `/api/v2/weather/veena/summary/1` }\n',
-      'components/Foo.tsx': "import { useReevuChat } from '@/hooks/useReevuChat'\nexport const Foo = () => null\n",
+      'platform/ai-runtime/legacyReevu.ts': "export const LEGACY_REEVU_ROUTE = '/veena' as const\nexport const LEGACY_REEVU_ANALYTICS_SUMMARY_PATH = '/api/v2/analytics/veena-summary' as const\n",
+      'capabilities/ai/manifest.ts': "routes: ['/reevu', '/veena']\n",
     },
     (result) => {
       assert.equal(result.status, 0, result.stderr)
@@ -263,14 +244,14 @@ test('fails on all blocked legacy direct import paths', () => {
   )
 })
 
-test('passes when veena-logo and veena-ai literals are defined in legacy constants file', () => {
+test('passes when veena-logo and veena-ai literals are defined in the migration module', () => {
   withFixture(
     {
-      'lib/legacyReevu.ts': [
+      'platform/ai-runtime/legacyReevu.ts': [
         "export const LEGACY_REEVU_LOGO_ICON = 'veena-logo' as const",
         "export const LEGACY_REEVU_TOUR_TARGET = 'veena-ai' as const",
       ].join('\n') + '\n',
-      'components/Foo.tsx': "import { LEGACY_REEVU_LOGO_ICON, LEGACY_REEVU_TOUR_TARGET } from '@/lib/legacyReevu'\nexport const Foo = () => `${LEGACY_REEVU_LOGO_ICON}:${LEGACY_REEVU_TOUR_TARGET}`\n",
+      'components/Foo.tsx': "import { LEGACY_REEVU_LOGO_ICON, LEGACY_REEVU_TOUR_TARGET } from '@/platform/ai-runtime/legacyReevu'\nexport const Foo = () => `${LEGACY_REEVU_LOGO_ICON}:${LEGACY_REEVU_TOUR_TARGET}`\n",
     },
     (result) => {
       assert.equal(result.status, 0, result.stderr)
@@ -291,14 +272,14 @@ test("fails on exact 'veena' literal outside compatibility file", () => {
   )
 })
 
-test("passes when exact 'veena' literals are defined in legacy constants file", () => {
+test("passes when exact 'veena' literals are defined in the migration module", () => {
   withFixture(
     {
-      'lib/legacyReevu.ts': [
+      'platform/ai-runtime/legacyReevu.ts': [
         "export const LEGACY_REEVU_ICON_KEY = 'veena' as const",
         "export const LEGACY_REEVU_ORCHESTRATOR_ID = 'veena' as const",
       ].join('\n') + '\n',
-      'components/Foo.tsx': "import { LEGACY_REEVU_ICON_KEY } from '@/lib/legacyReevu'\nexport const Foo = () => LEGACY_REEVU_ICON_KEY\n",
+      'components/Foo.tsx': "import { LEGACY_REEVU_ICON_KEY } from '@/platform/ai-runtime/legacyReevu'\nexport const Foo = () => LEGACY_REEVU_ICON_KEY\n",
     },
     (result) => {
       assert.equal(result.status, 0, result.stderr)

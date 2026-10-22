@@ -1,0 +1,1 @@
+function e(e,t){return(e.get(t)??``).trim()}export{e as t};

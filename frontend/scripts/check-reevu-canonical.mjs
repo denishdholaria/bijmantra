@@ -17,36 +17,16 @@ const LEGACY_IMPORT_PATTERNS = [
 
 const AI_BARREL_IMPORT_PATTERN = /from\s+['"]@\/components\/ai['"]/;
 const LEGACY_VEENA_SYMBOL_PATTERN = /\bVeena[A-Za-z0-9_]*\b/;
-const ALLOWED_VEENA_SYMBOL_FILES = new Set([
-  normalizePath(join(ROOT, 'components/ai/index.ts')),
-])
-
 const VEENA_EXPORT_PATTERN = /\bexport\b[^\n]*\bVeena[A-Za-z0-9_]*\b/;
-const ALLOWED_VEENA_EXPORT_FILES = new Set([
-  normalizePath(join(ROOT, 'hooks/useVeenaChat.ts')),
-  normalizePath(join(ROOT, 'hooks/useVeenaVoice.ts')),
-  normalizePath(join(ROOT, 'store/veenaSidebarStore.ts')),
-  normalizePath(join(ROOT, 'pages/VeenaChat.tsx')),
-  normalizePath(join(ROOT, 'components/VeenaVoiceInput.tsx')),
-  normalizePath(join(ROOT, 'components/ai/index.ts')),
-  normalizePath(join(ROOT, 'components/ai/VeenaSidebar.tsx')),
-  normalizePath(join(ROOT, 'components/ai/VeenaTrigger.tsx')),
-])
-
 const LEGACY_API_ALIAS_PATTERNS = [
   /\bgetVeenaSummary\s*\(/,
   /\bgetWeatherVeenaSummary\s*\(/,
 ]
-const ALLOWED_LEGACY_API_ALIAS_FILES = new Set([
-  normalizePath(join(ROOT, 'lib/api/analytics/analytics.ts')),
-  normalizePath(join(ROOT, 'lib/api/agronomy/weather.ts')),
-])
 
 const LEGACY_ROUTE_LITERAL_PATTERN = /\/veena\b/
 const ALLOWED_LEGACY_ROUTE_LITERAL_FILES = new Set([
-  normalizePath(join(ROOT, 'lib/legacyReevu.ts')),
-  normalizePath(join(ROOT, 'lib/api/analytics/analytics.ts')),
-  normalizePath(join(ROOT, 'lib/api/agronomy/weather.ts')),
+  normalizePath(join(ROOT, 'platform/ai-runtime/legacyReevu.ts')),
+  normalizePath(join(ROOT, 'capabilities/ai/manifest.ts')),
 ])
 
 const LEGACY_LOGO_LITERAL_PATTERN = /\bveena-logo\b/
@@ -54,13 +34,13 @@ const LEGACY_TOUR_LITERAL_PATTERN = /\bveena-ai\b/
 const LEGACY_STORAGE_LITERAL_PATTERN = /\bveena_conversation_history\b/
 const LEGACY_EXACT_VEENA_LITERAL_PATTERN = /(['"])veena\1/
 const ALLOWED_LEGACY_UI_LITERAL_FILES = new Set([
-  normalizePath(join(ROOT, 'lib/legacyReevu.ts')),
+  normalizePath(join(ROOT, 'platform/ai-runtime/legacyReevu.ts')),
 ])
 const ALLOWED_LEGACY_STORAGE_LITERAL_FILES = new Set([
-  normalizePath(join(ROOT, 'lib/legacyReevu.ts')),
+  normalizePath(join(ROOT, 'platform/ai-runtime/legacyReevu.ts')),
 ])
 const ALLOWED_LEGACY_EXACT_VEENA_LITERAL_FILES = new Set([
-  normalizePath(join(ROOT, 'lib/legacyReevu.ts')),
+  normalizePath(join(ROOT, 'platform/ai-runtime/legacyReevu.ts')),
 ])
 
 const FILE_EXTENSIONS = new Set(['.ts', '.tsx'])
@@ -110,11 +90,7 @@ for (const file of files) {
       }
     }
 
-    if (
-      !ALLOWED_VEENA_SYMBOL_FILES.has(normalizedFile) &&
-      AI_BARREL_IMPORT_PATTERN.test(line) &&
-      LEGACY_VEENA_SYMBOL_PATTERN.test(line)
-    ) {
+    if (AI_BARREL_IMPORT_PATTERN.test(line) && LEGACY_VEENA_SYMBOL_PATTERN.test(line)) {
       violations.push({
         file: normalizedFile,
         line: index + 1,
@@ -123,10 +99,7 @@ for (const file of files) {
       })
     }
 
-    if (
-      !ALLOWED_VEENA_EXPORT_FILES.has(normalizedFile) &&
-      VEENA_EXPORT_PATTERN.test(line)
-    ) {
+    if (VEENA_EXPORT_PATTERN.test(line)) {
       violations.push({
         file: normalizedFile,
         line: index + 1,
@@ -135,16 +108,14 @@ for (const file of files) {
       })
     }
 
-    if (!ALLOWED_LEGACY_API_ALIAS_FILES.has(normalizedFile)) {
-      for (const pattern of LEGACY_API_ALIAS_PATTERNS) {
-        if (pattern.test(line)) {
-          violations.push({
-            file: normalizedFile,
-            line: index + 1,
-            pattern: 'Legacy API alias usage outside compatibility layer',
-            source: line.trim(),
-          })
-        }
+    for (const pattern of LEGACY_API_ALIAS_PATTERNS) {
+      if (pattern.test(line)) {
+        violations.push({
+          file: normalizedFile,
+          line: index + 1,
+          pattern: 'Legacy API alias usage',
+          source: line.trim(),
+        })
       }
     }
 

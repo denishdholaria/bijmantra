@@ -1,7 +1,7 @@
 /**
  * Centralized Application Configuration
  *
- * ADR-007: All environment variable reads are centralized here.
+ * All environment variable reads are centralized here.
  * No other file should read `import.meta.env.*` directly.
  *
  * To add a new config value:
@@ -59,6 +59,14 @@ export const LOG_LEVEL: string = import.meta.env.VITE_LOG_LEVEL || "INFO";
 /** True in development mode. */
 export const IS_DEV: boolean = import.meta.env.DEV;
 
+export function devIdentityHeaders(): Record<string, string> {
+  if (!IS_DEV) return {};
+  const tenant = import.meta.env.VITE_DEV_TENANT_ID as string | undefined;
+  const actor = import.meta.env.VITE_DEV_ACTOR_ID as string | undefined;
+  if (tenant && actor) return { 'x-tenant-id': tenant, 'x-actor-id': actor };
+  return {};
+}
+
 /** True in production mode. */
 export const IS_PROD: boolean = import.meta.env.PROD;
 
@@ -72,19 +80,25 @@ export const APP_BASE_URL: string = import.meta.env.BASE_URL;
 // Authentication
 // ────────────────────────────────────────────────────────────
 
-export type AuthProvider = "local" | "keycloak";
+export type AuthProvider = "local" | "keycloak" | "zitadel";
 
 const requestedAuthProvider = (import.meta.env.VITE_AUTH_PROVIDER || "").toLowerCase();
 
 /** Active browser authentication provider. */
 export const AUTH_PROVIDER: AuthProvider =
-  requestedAuthProvider === "keycloak" || import.meta.env.VITE_KEYCLOAK_ENABLED === "true"
-    ? "keycloak"
-    : "local";
+  requestedAuthProvider === "zitadel" || import.meta.env.VITE_ZITADEL_ENABLED === "true"
+    ? "zitadel"
+    : requestedAuthProvider === "keycloak" || import.meta.env.VITE_KEYCLOAK_ENABLED === "true"
+      ? "keycloak"
+      : "local";
 
 /** Whether the legacy local password form should be visible in the browser. */
 export const LOCAL_PASSWORD_LOGIN_ENABLED: boolean =
-  AUTH_PROVIDER !== "keycloak" || import.meta.env.VITE_LOCAL_PASSWORD_LOGIN_ENABLED === "true";
+  AUTH_PROVIDER === "local" || import.meta.env.VITE_LOCAL_PASSWORD_LOGIN_ENABLED === "true";
+
+/** External (IdP) provider in use, if any. */
+export const EXTERNAL_AUTH_PROVIDER: AuthProvider =
+  AUTH_PROVIDER === "local" ? "local" : AUTH_PROVIDER;
 
 /** Keycloak base URL, without realm path. */
 export const KEYCLOAK_URL: string = import.meta.env.VITE_KEYCLOAK_URL || "http://localhost:8084";
@@ -95,6 +109,29 @@ export const KEYCLOAK_REALM: string = import.meta.env.VITE_KEYCLOAK_REALM || "bi
 /** Public SPA client configured for authorization code + PKCE. */
 export const KEYCLOAK_CLIENT_ID: string =
   import.meta.env.VITE_KEYCLOAK_CLIENT_ID || "bijmantra-web";
+
+/** Zitadel issuer (external domain), without trailing path. */
+export const ZITADEL_ISSUER: string =
+  import.meta.env.VITE_ZITADEL_ISSUER || "http://localhost:18080";
+
+/** Zitadel public SPA client for authorization code + PKCE. */
+export const ZITADEL_CLIENT_ID: string =
+  import.meta.env.VITE_ZITADEL_CLIENT_ID || "bijmantra-web";
+
+/** Zitadel project id used as token audience. Empty disables project scopes. */
+export const ZITADEL_PROJECT_ID: string =
+  import.meta.env.VITE_ZITADEL_PROJECT_ID || "";
+
+/**
+ * Zitadel org id requested as the active organization at login.
+ *
+ * The org scope is what makes the token carry exactly one tenant claim. When
+ * absent the token has roles but no tenant, and the Rust wall denies by design.
+ * Pre-provisioned orgs (B2B signup) set this per deployment; per-user org
+ * selection should resolve the id before login instead of hardcoding it.
+ */
+export const ZITADEL_DEFAULT_ORG_ID: string =
+  import.meta.env.VITE_ZITADEL_ORG_ID || "";
 
 // ────────────────────────────────────────────────────────────
 // Feature Flags

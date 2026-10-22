@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { DEFAULT_REEVU_BYOK_MODEL } from './ai-model-catalog'
-import { LEGACY_REEVU_STORAGE_KEY } from './legacyReevu'
+import { LEGACY_REEVU_STORAGE_KEY } from '@/platform/ai-runtime/legacyReevu'
 
 import {
   clearStoredReevuMessages,

@@ -1,0 +1,3293 @@
+{
+  "generatedAt": "2026-10-07T07:02:11.964Z",
+  "generatedFrom": [
+    "src/app/routing/index.tsx via createAppRoutes()",
+    "src/platform/workspace/divisions.ts via getNavigableDivisions()"
+  ],
+  "summary": {
+    "registeredRoutePatterns": 417,
+    "routeRegistrations": 417,
+    "duplicateRoutePatterns": 0,
+    "explicitRedirectRegistrations": 5,
+    "visibleDivisions": 18,
+    "routeBackedPreviewDestinations": 5,
+    "additionalPreviewRootLinks": 1,
+    "excludedAggregateDivisions": 3,
+    "excludedAggregateDestinationCopies": 26,
+    "strataDestinations": 150,
+    "repeatedStrataPaths": 0,
+    "repeatedStrataAppearances": 0,
+    "clickableStrataDestinations": 146,
+    "disabledRoadmapDestinations": 4,
+    "registeredStrataDestinations": 146,
+    "strataDestinationsNeedingReview": 0,
+    "strataDestinationsAtDepthTwo": 8,
+    "strataDestinationsAtDepthThree": 141,
+    "strataDestinationsAtDepthOne": 1,
+    "quickAccessDefaults": 37,
+    "registeredQuickAccessDefaults": 37,
+    "quickAccessDefaultsNeedingReview": 0,
+    "roadmapDivisions": 8,
+    "roadmapDivisionsWithRegisteredRoutes": 2,
+    "roadmapRouteConflicts": 1,
+    "roadmapReferences": 52,
+    "roadmapReferencesWithRegisteredRoutes": 3,
+    "routeOnlyPatterns": 271
+  },
+  "interpretation": {
+    "routeOnlyPatterns": "Registered routes not directly linked from STRATA; may be detail, action, alias, or utility routes and are not presumed dead.",
+    "dynamicPatterns": "Paths containing :parameters or * are route templates, not literal URLs.",
+    "roadmapReferences": "Catalog-only planned page references are not current STRATA destinations; route matches are review signals, not automatic promotion decisions.",
+    "duplicateRoutePatterns": "Duplicate router registrations are review-before-removal candidates; ownership and capability-disable behavior must be checked first.",
+    "duplicateStrataDestinations": "Repeated menu destinations across groups are review-navigation-placement candidates; they may be intentional cross-domain access points."
+  },
+  "navigationPolicy": {
+    "aggregateDivisionIds": [
+      "plant-breeding",
+      "field-research",
+      "plant-sciences"
+    ],
+    "rationale": "Umbrella and legacy aggregates repeat pages owned by active capability divisions. They remain in the registry but are omitted from visible navigation."
+  },
+  "routes": [
+    "/",
+    "/abiotic-stress",
+    "/about",
+    "/activity",
+    "/admin/dashboard",
+    "/advanced-reports",
+    "/agronomy",
+    "/agronomy/crops",
+    "/agronomy/crops/:id",
+    "/agronomy/crops/:id/edit",
+    "/agronomy/crops/new",
+    "/agronomy/fields",
+    "/agronomy/fields/:id",
+    "/agronomy/fields/:id/edit",
+    "/agronomy/fields/new",
+    "/agronomy/practices",
+    "/agronomy/practices/:id",
+    "/agronomy/practices/:id/edit",
+    "/agronomy/practices/new",
+    "/agronomy/seasons",
+    "/agronomy/seasons/:id",
+    "/agronomy/seasons/:id/edit",
+    "/agronomy/seasons/new",
+    "/agronomy/soil-profiles",
+    "/agronomy/soil-profiles/:id",
+    "/agronomy/soil-profiles/:id/edit",
+    "/agronomy/soil-profiles/new",
+    "/ai-assistant",
+    "/ai-diagnostics",
+    "/ai-settings",
+    "/ai-vision",
+    "/ai-vision/datasets",
+    "/ai-vision/registry",
+    "/ai-vision/training",
+    "/allelematrix",
+    "/analysis/breeding-simulator",
+    "/analysis/mixed-model",
+    "/analysis/pedigree-viewer",
+    "/analysis/structure",
+    "/analytics",
+    "/apex-analytics",
+    "/api-explorer",
+    "/attributevalues",
+    "/auditlog",
+    "/backup",
+    "/barcode",
+    "/batch-operations",
+    "/bioinformatics",
+    "/blockchain",
+    "/breeding-goals",
+    "/breeding-history",
+    "/breeding-simulator",
+    "/breeding-value-calculator",
+    "/breeding-values",
+    "/calculator",
+    "/calls",
+    "/callsets",
+    "/chrome-ai",
+    "/collaboration",
+    "/collections",
+    "/commercial",
+    "/commercial/dashboard",
+    "/commercial/dus",
+    "/commercial/dus-crops",
+    "/commercial/dus-trials",
+    "/commercial/dus-trials/:id",
+    "/commercial/dus/crops",
+    "/commercial/dus/trials/:trialId",
+    "/comparison",
+    "/compliance",
+    "/contact",
+    "/cost-analysis",
+    "/crop-calendar",
+    "/crop-health",
+    "/crop-intelligence",
+    "/crop-intelligence/crop-calendar",
+    "/crop-intelligence/crop-suitability",
+    "/crop-intelligence/dashboard",
+    "/crop-intelligence/gdd-tracker",
+    "/crop-intelligence/yield-prediction",
+    "/crop-protection",
+    "/crop-protection/dashboard",
+    "/crop-protection/disease-risk-forecast",
+    "/crop-protection/ipm-strategies",
+    "/crop-protection/pest-observations",
+    "/crop-protection/spray-applications",
+    "/crops",
+    "/cross-prediction",
+    "/crosses",
+    "/crosses/:id",
+    "/crosses/new",
+    "/crossingplanner",
+    "/crossingprojects",
+    "/dashboard",
+    "/data-dictionary",
+    "/data-sync",
+    "/data-validation",
+    "/data/federated-assets",
+    "/dataquality",
+    "/design-preview",
+    "/devguru",
+    "/disease-atlas",
+    "/disease-resistance",
+    "/doubled-haploid",
+    "/drones",
+    "/earth-systems",
+    "/earth-systems/climate",
+    "/earth-systems/drought",
+    "/earth-systems/gdd",
+    "/earth-systems/inputs",
+    "/earth-systems/irrigation",
+    "/earth-systems/map",
+    "/earth-systems/soil",
+    "/earth-systems/weather",
+    "/environment-monitor",
+    "/events",
+    "/experiment-designer",
+    "/export-templates",
+    "/faq",
+    "/feedback",
+    "/fertilizer",
+    "/field-map",
+    "/field-planning",
+    "/field-scanner",
+    "/field/dashboard",
+    "/field/scan",
+    "/field/sync",
+    "/fieldbook",
+    "/fieldlayout",
+    "/gateway",
+    "/genebank",
+    "/genetic-correlation",
+    "/genetic-diversity",
+    "/genetic-gain-calculator",
+    "/genetic-gain-tracker",
+    "/genetic-map",
+    "/geneticgain",
+    "/genomemaps",
+    "/genomic-selection",
+    "/germplasm",
+    "/germplasm-collection",
+    "/germplasm-comparison",
+    "/germplasm-passport",
+    "/germplasm-search",
+    "/germplasm/:germplasmDbId",
+    "/germplasm/:germplasmDbId/edit",
+    "/germplasm/new",
+    "/germplasmattributes",
+    "/glossary",
+    "/growth-tracker",
+    "/gxe-interaction",
+    "/haplotype-analysis",
+    "/harvest",
+    "/harvest-log",
+    "/harvest-management",
+    "/help",
+    "/help/docs",
+    "/images",
+    "/import-export",
+    "/insights",
+    "/inspiration",
+    "/integrations",
+    "/inventory",
+    "/iot-sensors",
+    "/irrigation",
+    "/keyboard-shortcuts",
+    "/knowledge-graph",
+    "/knowledge/forums",
+    "/knowledge/research-assets",
+    "/knowledge/training",
+    "/labels",
+    "/languages",
+    "/linkage-disequilibrium",
+    "/lists",
+    "/lists/:id",
+    "/locations",
+    "/locations/:locationDbId",
+    "/locations/:locationDbId/edit",
+    "/locations/new",
+    "/login",
+    "/marker-assisted-selection",
+    "/markerpositions",
+    "/markers",
+    "/market-analysis",
+    "/mobile-app",
+    "/molecular-breeding",
+    "/notification-center",
+    "/notifications",
+    "/nursery",
+    "/observations",
+    "/observations/collect",
+    "/observationunits",
+    "/observationunits/new",
+    "/offline",
+    "/ontologies",
+    "/outer-rims",
+    "/parent-selection",
+    "/parentage-analysis",
+    "/pedigree",
+    "/pedigree-3d",
+    "/pedigree-analysis",
+    "/people",
+    "/people/:id",
+    "/people/:id/edit",
+    "/people/new",
+    "/performance-ranking",
+    "/pest-monitor",
+    "/phenology",
+    "/phenomic-selection",
+    "/phenomic-upload",
+    "/phenotype-analysis",
+    "/pipeline",
+    "/plannedcrosses",
+    "/plant-sciences",
+    "/plant-vision",
+    "/plant-vision/annotate/:datasetId",
+    "/plant-vision/datasets",
+    "/plant-vision/inference",
+    "/plant-vision/models",
+    "/plant-vision/strategy",
+    "/plant-vision/training",
+    "/plates",
+    "/plot-history",
+    "/population-genetics",
+    "/pretext-demo",
+    "/privacy",
+    "/profile",
+    "/progeny",
+    "/programs",
+    "/programs/:programDbId",
+    "/programs/:programDbId/edit",
+    "/programs/new",
+    "/protocols",
+    "/publications",
+    "/qtl-mapping",
+    "/quick-entry",
+    "/quick-guide",
+    "/reeva",
+    "/reevu",
+    "/reevu/cases",
+    "/reevu/cases/:caseId",
+    "/reevu/selection-evidence",
+    "/reevu/trial-observations",
+    "/references",
+    "/reports",
+    "/resource-allocation",
+    "/resource-calendar",
+    "/sample-tracking",
+    "/samples",
+    "/samples/:id",
+    "/samples/:id/edit",
+    "/samples/new",
+    "/scales",
+    "/scanner",
+    "/search",
+    "/season-planning",
+    "/seasons",
+    "/security",
+    "/seed-bank",
+    "/seed-bank/accessions",
+    "/seed-bank/accessions/:id",
+    "/seed-bank/accessions/new",
+    "/seed-bank/conservation",
+    "/seed-bank/dashboard",
+    "/seed-bank/exchange",
+    "/seed-bank/grin",
+    "/seed-bank/grin-search",
+    "/seed-bank/inventory",
+    "/seed-bank/mcpd",
+    "/seed-bank/monitoring",
+    "/seed-bank/mta",
+    "/seed-bank/offline",
+    "/seed-bank/regeneration",
+    "/seed-bank/taxonomy",
+    "/seed-bank/vault",
+    "/seed-bank/viability",
+    "/seed-operations",
+    "/seed-operations/agreements",
+    "/seed-operations/alerts",
+    "/seed-operations/batches",
+    "/seed-operations/certificates",
+    "/seed-operations/dashboard",
+    "/seed-operations/dispatch",
+    "/seed-operations/dispatch-history",
+    "/seed-operations/firms",
+    "/seed-operations/lineage",
+    "/seed-operations/lots",
+    "/seed-operations/quality-gate",
+    "/seed-operations/samples",
+    "/seed-operations/stages",
+    "/seed-operations/testing",
+    "/seed-operations/track",
+    "/seed-operations/varieties",
+    "/seed-operations/warehouse",
+    "/seed-ops",
+    "/seed-ops/agreements",
+    "/seed-ops/alerts",
+    "/seed-ops/batches",
+    "/seed-ops/certificates",
+    "/seed-ops/dashboard",
+    "/seed-ops/dispatch",
+    "/seed-ops/dispatch-history",
+    "/seed-ops/firms",
+    "/seed-ops/lineage",
+    "/seed-ops/lots",
+    "/seed-ops/quality-gate",
+    "/seed-ops/samples",
+    "/seed-ops/stages",
+    "/seed-ops/testing",
+    "/seed-ops/track",
+    "/seed-ops/varieties",
+    "/seed-ops/warehouse",
+    "/seedlots",
+    "/seedlots/:id",
+    "/seedlots/:id/edit",
+    "/seedlots/new",
+    "/seedrequest",
+    "/selection-decision",
+    "/selection-index-calculator",
+    "/selectionindex",
+    "/selections",
+    "/selections/:id",
+    "/selections/new",
+    "/sensor-networks",
+    "/sensor-networks/aggregates",
+    "/sensor-networks/alerts",
+    "/sensor-networks/dashboard",
+    "/sensor-networks/devices",
+    "/sensor-networks/environment-link",
+    "/sensor-networks/live",
+    "/sensor-networks/telemetry",
+    "/serverinfo",
+    "/settings",
+    "/soil",
+    "/soil-analysis",
+    "/soil-nutrients",
+    "/soil-nutrients/carbon",
+    "/soil-nutrients/dashboard",
+    "/soil-nutrients/prescriptions",
+    "/soil-nutrients/soil-health",
+    "/soil-nutrients/soil-tests",
+    "/space-research",
+    "/space-research/crops",
+    "/space-research/dashboard",
+    "/space-research/life-support",
+    "/space-research/radiation",
+    "/spatial-analysis",
+    "/speed-breeding",
+    "/stability-analysis",
+    "/stakeholders",
+    "/statistics",
+    "/studies",
+    "/studies/:studyDbId",
+    "/studies/new",
+    "/sun-earth-systems",
+    "/sun-earth-systems/dashboard",
+    "/sun-earth-systems/photoperiod",
+    "/sun-earth-systems/solar-activity",
+    "/sun-earth-systems/uv-index",
+    "/sustainability",
+    "/system-health",
+    "/system-settings",
+    "/team-management",
+    "/terms",
+    "/tips",
+    "/traceability",
+    "/training",
+    "/traits",
+    "/traits/:id",
+    "/traits/:id/edit",
+    "/traits/new",
+    "/trial-comparison",
+    "/trial-network",
+    "/trial-setup",
+    "/trial-studies",
+    "/trial-summary",
+    "/trialdesign",
+    "/trialplanning",
+    "/trials",
+    "/trials/:trialDbId",
+    "/trials/new",
+    "/users",
+    "/variables",
+    "/variables/:id",
+    "/variables/setup",
+    "/variants",
+    "/variants/:id",
+    "/variantsets",
+    "/variety-comparison",
+    "/variety-release",
+    "/varietycomparison",
+    "/veena",
+    "/vendororders",
+    "/viewer",
+    "/vision",
+    "/vision-dashboard",
+    "/vision/annotate/:datasetId",
+    "/vision/datasets",
+    "/vision/registry",
+    "/vision/training",
+    "/visualization",
+    "/wasm-gblup",
+    "/wasm-genomics",
+    "/wasm-ld",
+    "/wasm-popgen",
+    "/wasm-selection",
+    "/water-irrigation",
+    "/water-irrigation/balance",
+    "/water-irrigation/dashboard",
+    "/water-irrigation/moisture",
+    "/water-irrigation/schedules",
+    "/weather",
+    "/weather-forecast",
+    "/weather/stations",
+    "/workflows",
+    "/yield-predictor",
+    "/yieldmap"
+  ],
+  "duplicateRoutePatterns": [],
+  "duplicateStrataDestinations": [],
+  "omittedAggregateDivisions": [
+    {
+      "id": "plant-breeding",
+      "division": "Plant Breeding",
+      "copiedDestinations": [
+        {
+          "section": "Germplasm",
+          "label": "Germplasm",
+          "path": "/germplasm",
+          "canonicalOwners": [
+            {
+              "division": "Germplasm",
+              "section": "Germplasm",
+              "label": "Germplasm"
+            }
+          ]
+        },
+        {
+          "section": "Germplasm",
+          "label": "Compare",
+          "path": "/germplasm-comparison",
+          "canonicalOwners": [
+            {
+              "division": "Germplasm",
+              "section": "Germplasm",
+              "label": "Compare"
+            }
+          ]
+        },
+        {
+          "section": "Germplasm",
+          "label": "Passport",
+          "path": "/germplasm-passport",
+          "canonicalOwners": [
+            {
+              "division": "Germplasm",
+              "section": "Germplasm",
+              "label": "Passport"
+            }
+          ]
+        },
+        {
+          "section": "Breeding Workflows",
+          "label": "Programs",
+          "path": "/programs",
+          "canonicalOwners": [
+            {
+              "division": "Breeding",
+              "section": "Breeding",
+              "label": "Programs"
+            }
+          ]
+        },
+        {
+          "section": "Breeding Workflows",
+          "label": "Trials",
+          "path": "/trials",
+          "canonicalOwners": [
+            {
+              "division": "Breeding",
+              "section": "Breeding",
+              "label": "Trials"
+            }
+          ]
+        },
+        {
+          "section": "Breeding Workflows",
+          "label": "Crosses",
+          "path": "/crosses",
+          "canonicalOwners": [
+            {
+              "division": "Breeding",
+              "section": "Crossing",
+              "label": "Crosses"
+            }
+          ]
+        },
+        {
+          "section": "Breeding Workflows",
+          "label": "Cross Planning",
+          "path": "/crossingplanner",
+          "canonicalOwners": [
+            {
+              "division": "Breeding",
+              "section": "Crossing",
+              "label": "Cross Planning"
+            }
+          ]
+        },
+        {
+          "section": "Trials",
+          "label": "Trial Design",
+          "path": "/trialdesign",
+          "canonicalOwners": [
+            {
+              "division": "Trials",
+              "section": "Trials",
+              "label": "Trial Design"
+            }
+          ]
+        },
+        {
+          "section": "Trials",
+          "label": "Trial Network",
+          "path": "/trial-network",
+          "canonicalOwners": [
+            {
+              "division": "Trials",
+              "section": "Trials",
+              "label": "Trial Network"
+            }
+          ]
+        },
+        {
+          "section": "Trials",
+          "label": "Trial Summary",
+          "path": "/trial-summary",
+          "canonicalOwners": [
+            {
+              "division": "Trials",
+              "section": "Trials",
+              "label": "Trial Summary"
+            }
+          ]
+        },
+        {
+          "section": "Phenotyping",
+          "label": "Traits",
+          "path": "/traits",
+          "canonicalOwners": [
+            {
+              "division": "Phenotyping",
+              "section": "Phenotyping",
+              "label": "Traits"
+            }
+          ]
+        },
+        {
+          "section": "Phenotyping",
+          "label": "Observations",
+          "path": "/observations",
+          "canonicalOwners": [
+            {
+              "division": "Phenotyping",
+              "section": "Phenotyping",
+              "label": "Observations"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "field-research",
+      "division": "Field Research",
+      "copiedDestinations": [
+        {
+          "section": "Field",
+          "label": "Field Map",
+          "path": "/field-map",
+          "canonicalOwners": [
+            {
+              "division": "Field",
+              "section": "Field Ops",
+              "label": "Field Map"
+            }
+          ]
+        },
+        {
+          "section": "Field",
+          "label": "Field Book",
+          "path": "/fieldbook",
+          "canonicalOwners": [
+            {
+              "division": "Field",
+              "section": "Field Ops",
+              "label": "Field Book"
+            }
+          ]
+        },
+        {
+          "section": "Field",
+          "label": "Field Planning",
+          "path": "/field-planning",
+          "canonicalOwners": [
+            {
+              "division": "Field",
+              "section": "Field Ops",
+              "label": "Field Planning"
+            }
+          ]
+        },
+        {
+          "section": "Soil",
+          "label": "Soil Analysis",
+          "path": "/soil-analysis",
+          "canonicalOwners": [
+            {
+              "division": "Soil",
+              "section": "Soil & Nutrients",
+              "label": "Soil Analysis"
+            }
+          ]
+        },
+        {
+          "section": "Soil",
+          "label": "Soil Health",
+          "path": "/soil-nutrients/soil-health",
+          "canonicalOwners": [
+            {
+              "division": "Soil",
+              "section": "Soil & Nutrients",
+              "label": "Soil Health"
+            }
+          ]
+        },
+        {
+          "section": "Crop Intelligence",
+          "label": "Crop Health",
+          "path": "/crop-health",
+          "canonicalOwners": [
+            {
+              "division": "Crop Intelligence",
+              "section": "Crop Intelligence",
+              "label": "Crop Health"
+            }
+          ]
+        },
+        {
+          "section": "Crop Intelligence",
+          "label": "Yield Predictor",
+          "path": "/yield-predictor",
+          "canonicalOwners": [
+            {
+              "division": "Crop Intelligence",
+              "section": "Crop Intelligence",
+              "label": "Yield Predictor"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "plant-sciences",
+      "division": "Plant Sciences",
+      "copiedDestinations": [
+        {
+          "section": "Breeding",
+          "label": "Programs",
+          "path": "/programs",
+          "canonicalOwners": [
+            {
+              "division": "Breeding",
+              "section": "Breeding",
+              "label": "Programs"
+            }
+          ]
+        },
+        {
+          "section": "Breeding",
+          "label": "Trials",
+          "path": "/trials",
+          "canonicalOwners": [
+            {
+              "division": "Breeding",
+              "section": "Breeding",
+              "label": "Trials"
+            }
+          ]
+        },
+        {
+          "section": "Breeding",
+          "label": "Germplasm",
+          "path": "/germplasm",
+          "canonicalOwners": [
+            {
+              "division": "Germplasm",
+              "section": "Germplasm",
+              "label": "Germplasm"
+            }
+          ]
+        },
+        {
+          "section": "Breeding",
+          "label": "Locations",
+          "path": "/locations",
+          "canonicalOwners": [
+            {
+              "division": "Breeding",
+              "section": "Breeding",
+              "label": "Locations"
+            }
+          ]
+        },
+        {
+          "section": "Phenotyping",
+          "label": "Traits",
+          "path": "/traits",
+          "canonicalOwners": [
+            {
+              "division": "Phenotyping",
+              "section": "Phenotyping",
+              "label": "Traits"
+            }
+          ]
+        },
+        {
+          "section": "Phenotyping",
+          "label": "Observations",
+          "path": "/observations",
+          "canonicalOwners": [
+            {
+              "division": "Phenotyping",
+              "section": "Phenotyping",
+              "label": "Observations"
+            }
+          ]
+        },
+        {
+          "section": "Phenotyping",
+          "label": "Events",
+          "path": "/events",
+          "canonicalOwners": [
+            {
+              "division": "Phenotyping",
+              "section": "Phenotyping",
+              "label": "Events"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "redirectRouteEntries": [
+    {
+      "path": "/veena",
+      "elementKind": "Navigate"
+    },
+    {
+      "path": "/reeva",
+      "elementKind": "Navigate"
+    },
+    {
+      "path": "/ai-assistant",
+      "elementKind": "Navigate"
+    },
+    {
+      "path": "/notifications",
+      "elementKind": "Navigate"
+    },
+    {
+      "path": "/vision-dashboard",
+      "elementKind": "Navigate"
+    }
+  ],
+  "strataDestinations": [
+    {
+      "division": "Crop Protection",
+      "section": "Crop Protection",
+      "label": "Abiotic Stress",
+      "path": "/abiotic-stress",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "AI",
+      "section": "REEVU",
+      "label": "AI Settings",
+      "path": "/ai-settings",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "AI",
+      "section": "REEVU",
+      "label": "AI Vision",
+      "path": "/ai-vision",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Genotyping",
+      "section": "Genotyping",
+      "label": "Allele Matrix",
+      "path": "/allelematrix",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Home",
+      "section": "Analytics",
+      "label": "Analytics",
+      "path": "/apex-analytics",
+      "depth": 2,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Administration",
+      "section": "System",
+      "label": "Audit Log",
+      "path": "/auditlog",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Genomics",
+      "section": "Breeding Methods",
+      "label": "BLUP Calculator",
+      "path": "/breeding-value-calculator",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Genomics",
+      "section": "Breeding Methods",
+      "label": "Breeding Values",
+      "path": "/breeding-values",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Genotyping",
+      "section": "Genotyping",
+      "label": "Calls",
+      "path": "/calls",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Phenotyping",
+      "section": "Phenotyping",
+      "label": "Comparison",
+      "path": "/comparison",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Crop Intelligence",
+      "section": "Crop Intelligence",
+      "label": "Crop Health",
+      "path": "/crop-health",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Crop Intelligence",
+      "section": "Crop Intelligence",
+      "label": "Crop Suitability",
+      "path": "/crop-intelligence/crop-suitability",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Crop Intelligence",
+      "section": "Crop Intelligence",
+      "label": "GDD Tracker",
+      "path": "/crop-intelligence/gdd-tracker",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Crop Protection",
+      "section": "Crop Protection",
+      "label": "Disease Risk",
+      "path": "/crop-protection/disease-risk-forecast",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Crop Protection",
+      "section": "Crop Protection",
+      "label": "Pest Observations",
+      "path": "/crop-protection/pest-observations",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Breeding",
+      "section": "Selection",
+      "label": "Cross Prediction",
+      "path": "/cross-prediction",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Breeding",
+      "section": "Crossing",
+      "label": "Crosses",
+      "path": "/crosses",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Breeding",
+      "section": "Crossing",
+      "label": "Cross Planning",
+      "path": "/crossingplanner",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Breeding",
+      "section": "Crossing",
+      "label": "Crossing Projects",
+      "path": "/crossingprojects",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Home",
+      "section": "Dashboard",
+      "label": "Dashboard",
+      "path": "/dashboard",
+      "depth": 2,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Knowledge",
+      "section": "Federated Assets",
+      "label": "Federated Assets",
+      "path": "/data/federated-assets",
+      "depth": 2,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Phenotyping",
+      "section": "Phenotyping",
+      "label": "Data Quality",
+      "path": "/dataquality",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "AI",
+      "section": "REEVU",
+      "label": "DevGuru",
+      "path": "/devguru",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Crop Protection",
+      "section": "Crop Protection",
+      "label": "Disease Atlas",
+      "path": "/disease-atlas",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Crop Protection",
+      "section": "Crop Protection",
+      "label": "Disease Resistance",
+      "path": "/disease-resistance",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Genomics",
+      "section": "Breeding Methods",
+      "label": "Doubled Haploid",
+      "path": "/doubled-haploid",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Phenotyping",
+      "section": "Phenotyping",
+      "label": "Events",
+      "path": "/events",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Trials",
+      "section": "Trials",
+      "label": "Experiment Designer",
+      "path": "/experiment-designer",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Crop Intelligence",
+      "section": "Crop Intelligence",
+      "label": "Fertilizer Calculator",
+      "path": "/fertilizer",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Field",
+      "section": "Field Ops",
+      "label": "Field Map",
+      "path": "/field-map",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Field",
+      "section": "Field Ops",
+      "label": "Field Planning",
+      "path": "/field-planning",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Field",
+      "section": "Field Ops",
+      "label": "Field Scanner",
+      "path": "/field-scanner",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Field",
+      "section": "Field Ops",
+      "label": "Field Book",
+      "path": "/fieldbook",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Field",
+      "section": "Field Ops",
+      "label": "Field Layout",
+      "path": "/fieldlayout",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Genomics",
+      "section": "Genomics",
+      "label": "Genetic Diversity",
+      "path": "/genetic-diversity",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Breeding",
+      "section": "Selection",
+      "label": "Gain Calculator",
+      "path": "/genetic-gain-calculator",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Breeding",
+      "section": "Selection",
+      "label": "Gain Tracker",
+      "path": "/genetic-gain-tracker",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Breeding",
+      "section": "Selection",
+      "label": "Genetic Gain",
+      "path": "/geneticgain",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Genotyping",
+      "section": "Genotyping",
+      "label": "Genome Maps",
+      "path": "/genomemaps",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Genomics",
+      "section": "Breeding Methods",
+      "label": "Genomic Selection",
+      "path": "/genomic-selection",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Germplasm",
+      "section": "Germplasm",
+      "label": "Germplasm",
+      "path": "/germplasm",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Germplasm",
+      "section": "Germplasm",
+      "label": "Collection",
+      "path": "/germplasm-collection",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Germplasm",
+      "section": "Germplasm",
+      "label": "Compare",
+      "path": "/germplasm-comparison",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Germplasm",
+      "section": "Germplasm",
+      "label": "Passport",
+      "path": "/germplasm-passport",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Germplasm",
+      "section": "Germplasm",
+      "label": "Search",
+      "path": "/germplasm-search",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Germplasm",
+      "section": "Germplasm",
+      "label": "New Accession",
+      "path": "/germplasm/new",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Knowledge",
+      "section": "Glossary",
+      "label": "Glossary",
+      "path": "/glossary",
+      "depth": 2,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Genomics",
+      "section": "Multi-Env Analysis",
+      "label": "G×E Interaction",
+      "path": "/gxe-interaction",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Genomics",
+      "section": "Genomics",
+      "label": "Haplotypes",
+      "path": "/haplotype-analysis",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Field",
+      "section": "Field Ops",
+      "label": "Harvest Log",
+      "path": "/harvest-log",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Knowledge",
+      "section": "Help Center",
+      "label": "Help Center",
+      "path": "/help",
+      "depth": 2,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Phenotyping",
+      "section": "Phenotyping",
+      "label": "Images",
+      "path": "/images",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "AI",
+      "section": "REEVU",
+      "label": "Insights",
+      "path": "/insights",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Knowledge",
+      "section": "Knowledge Graph",
+      "label": "Knowledge Graph",
+      "path": "/knowledge-graph",
+      "depth": 2,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Knowledge",
+      "section": "Research Assets",
+      "label": "Research Assets",
+      "path": "/knowledge/research-assets",
+      "depth": 2,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Knowledge",
+      "section": "Training Hub",
+      "label": "Training Hub",
+      "path": "/knowledge/training",
+      "depth": 2,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Field",
+      "section": "Field Ops",
+      "label": "Labels",
+      "path": "/labels",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Genomics",
+      "section": "Genomics",
+      "label": "LD Analysis",
+      "path": "/linkage-disequilibrium",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Breeding",
+      "section": "Breeding",
+      "label": "Locations",
+      "path": "/locations",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Genomics",
+      "section": "Multi-Env Analysis",
+      "label": "Marker-Assisted Selection",
+      "path": "/marker-assisted-selection",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Genomics",
+      "section": "Genomics",
+      "label": "Molecular Breeding",
+      "path": "/molecular-breeding",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Field",
+      "section": "Field Ops",
+      "label": "Nursery",
+      "path": "/nursery",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Phenotyping",
+      "section": "Phenotyping",
+      "label": "Observations",
+      "path": "/observations",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Phenotyping",
+      "section": "Phenotyping",
+      "label": "Collect Data",
+      "path": "/observations/collect",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Phenotyping",
+      "section": "Phenotyping",
+      "label": "Observation Units",
+      "path": "/observationunits",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Administration",
+      "section": "System",
+      "label": "Offline Mode",
+      "path": "/offline",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Phenotyping",
+      "section": "Phenotyping",
+      "label": "Ontologies",
+      "path": "/ontologies",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Breeding",
+      "section": "Selection",
+      "label": "Parent Selection",
+      "path": "/parent-selection",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Genomics",
+      "section": "Genomics",
+      "label": "Parentage",
+      "path": "/parentage-analysis",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Breeding",
+      "section": "Crossing",
+      "label": "Pedigree",
+      "path": "/pedigree",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Breeding",
+      "section": "Crossing",
+      "label": "3D Pedigree",
+      "path": "/pedigree-3d",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Breeding",
+      "section": "Selection",
+      "label": "Rankings",
+      "path": "/performance-ranking",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Phenotyping",
+      "section": "Phenotyping",
+      "label": "Phenomic Selection",
+      "path": "/phenomic-selection",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Phenotyping",
+      "section": "Phenotyping",
+      "label": "Phenomic Upload",
+      "path": "/phenomic-upload",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Phenotyping",
+      "section": "Phenotyping",
+      "label": "Phenotype Analysis",
+      "path": "/phenotype-analysis",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Breeding",
+      "section": "Breeding",
+      "label": "Pipeline",
+      "path": "/pipeline",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Breeding",
+      "section": "Crossing",
+      "label": "Planned Crosses",
+      "path": "/plannedcrosses",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Genotyping",
+      "section": "Genotyping",
+      "label": "Plates",
+      "path": "/plates",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Field",
+      "section": "Field Ops",
+      "label": "Plot History",
+      "path": "/plot-history",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Genomics",
+      "section": "Genomics",
+      "label": "Population Genetics",
+      "path": "/population-genetics",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Administration",
+      "section": "General",
+      "label": "Profile",
+      "path": "/profile",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Breeding",
+      "section": "Crossing",
+      "label": "Progeny",
+      "path": "/progeny",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Breeding",
+      "section": "Breeding",
+      "label": "Programs",
+      "path": "/programs",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Genomics",
+      "section": "Multi-Env Analysis",
+      "label": "QTL Mapping",
+      "path": "/qtl-mapping",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "AI",
+      "section": "REEVU",
+      "label": "REEVU",
+      "path": "/reevu",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Genotyping",
+      "section": "Genotyping",
+      "label": "References",
+      "path": "/references",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Genotyping",
+      "section": "Genotyping",
+      "label": "Samples",
+      "path": "/samples",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Genotyping",
+      "section": "Genotyping",
+      "label": "New Sample",
+      "path": "/samples/new",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Phenotyping",
+      "section": "Phenotyping",
+      "label": "Scales",
+      "path": "/scales",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Breeding",
+      "section": "Breeding",
+      "label": "Seasons",
+      "path": "/seasons",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Seed Bank",
+      "section": "Overview",
+      "label": "Dashboard",
+      "path": "/seed-bank",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Seed Bank",
+      "section": "Accession Search",
+      "label": "Accession Search",
+      "path": "/seed-bank/accessions",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Seed Bank",
+      "section": "Accession Search",
+      "label": "Register New",
+      "path": "/seed-bank/accessions/new",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Seed Bank",
+      "section": "Conservation",
+      "label": "Conservation Status",
+      "path": "/seed-bank/conservation",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Seed Bank",
+      "section": "Exchange",
+      "label": "Germplasm Exchange",
+      "path": "/seed-bank/exchange",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Seed Bank",
+      "section": "Exchange",
+      "label": "MCPD Exchange",
+      "path": "/seed-bank/mcpd",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Seed Bank",
+      "section": "Overview",
+      "label": "Vault Monitoring",
+      "path": "/seed-bank/monitoring",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Seed Bank",
+      "section": "Exchange",
+      "label": "MTA Management",
+      "path": "/seed-bank/mta",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Seed Bank",
+      "section": "Overview",
+      "label": "Offline Data Entry",
+      "path": "/seed-bank/offline",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Seed Bank",
+      "section": "Conservation",
+      "label": "Regeneration Planning",
+      "path": "/seed-bank/regeneration",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Seed Bank",
+      "section": "Overview",
+      "label": "Vault Management",
+      "path": "/seed-bank/vault",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Seed Bank",
+      "section": "Conservation",
+      "label": "Viability Testing",
+      "path": "/seed-bank/viability",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Seed Operations",
+      "section": "Inventory",
+      "label": "Alerts",
+      "path": "/seed-operations/alerts",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Seed Operations",
+      "section": "Lab Testing",
+      "label": "Certificates",
+      "path": "/seed-operations/certificates",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Seed Operations",
+      "section": "Dispatch",
+      "label": "Create Dispatch",
+      "path": "/seed-operations/dispatch",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Seed Operations",
+      "section": "Dispatch",
+      "label": "History",
+      "path": "/seed-operations/dispatch-history",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Seed Operations",
+      "section": "Dispatch",
+      "label": "Firms",
+      "path": "/seed-operations/firms",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Seed Operations",
+      "section": "Inventory",
+      "label": "Seed Lots",
+      "path": "/seed-operations/lots",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Seed Operations",
+      "section": "Lab Testing",
+      "label": "Samples",
+      "path": "/seed-operations/samples",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Seed Operations",
+      "section": "Lab Testing",
+      "label": "Tests",
+      "path": "/seed-operations/testing",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Seed Operations",
+      "section": "Inventory",
+      "label": "Warehouse",
+      "path": "/seed-operations/warehouse",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Breeding",
+      "section": "Selection",
+      "label": "Selection Decision",
+      "path": "/selection-decision",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Breeding",
+      "section": "Selection",
+      "label": "Index Calculator",
+      "path": "/selection-index-calculator",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Breeding",
+      "section": "Selection",
+      "label": "Selection Index",
+      "path": "/selectionindex",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Sensor Networks",
+      "section": "Sensor Networks",
+      "label": "Dashboard",
+      "path": "/sensor-networks",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Sensor Networks",
+      "section": "Sensor Networks",
+      "label": "Aggregates",
+      "path": "/sensor-networks/aggregates",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Sensor Networks",
+      "section": "Sensor Networks",
+      "label": "Alerts",
+      "path": "/sensor-networks/alerts",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Sensor Networks",
+      "section": "Sensor Networks",
+      "label": "Devices",
+      "path": "/sensor-networks/devices",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Sensor Networks",
+      "section": "Sensor Networks",
+      "label": "Live Data",
+      "path": "/sensor-networks/live",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Administration",
+      "section": "General",
+      "label": "Settings",
+      "path": "/settings",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Soil",
+      "section": "Soil & Nutrients",
+      "label": "Soil Analysis",
+      "path": "/soil-analysis",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Soil",
+      "section": "Soil & Nutrients",
+      "label": "Nutrient Dashboard",
+      "path": "/soil-nutrients",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Soil",
+      "section": "Soil & Nutrients",
+      "label": "Carbon Tracker",
+      "path": "/soil-nutrients/carbon",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Soil",
+      "section": "Soil & Nutrients",
+      "label": "Prescriptions",
+      "path": "/soil-nutrients/prescriptions",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Soil",
+      "section": "Soil & Nutrients",
+      "label": "Soil Health",
+      "path": "/soil-nutrients/soil-health",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Soil",
+      "section": "Soil & Nutrients",
+      "label": "Soil Tests",
+      "path": "/soil-nutrients/soil-tests",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Genomics",
+      "section": "Breeding Methods",
+      "label": "Speed Breeding",
+      "path": "/speed-breeding",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Trials",
+      "section": "Trials",
+      "label": "Stability Analysis",
+      "path": "/stability-analysis",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Breeding",
+      "section": "Breeding",
+      "label": "Studies",
+      "path": "/studies",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Sustainability",
+      "section": "Roadmap Preview",
+      "label": "Sustainability",
+      "path": "/sustainability",
+      "depth": 1,
+      "menuStatus": "preview",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Administration",
+      "section": "System",
+      "label": "System Health",
+      "path": "/system-health",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Administration",
+      "section": "General",
+      "label": "Team",
+      "path": "/team-management",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Phenotyping",
+      "section": "Phenotyping",
+      "label": "Traits",
+      "path": "/traits",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Trials",
+      "section": "Trials",
+      "label": "Trial Network",
+      "path": "/trial-network",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Trials",
+      "section": "Trials",
+      "label": "Trial Summary",
+      "path": "/trial-summary",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Trials",
+      "section": "Trials",
+      "label": "Trial Design",
+      "path": "/trialdesign",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Trials",
+      "section": "Trials",
+      "label": "Trial Planning",
+      "path": "/trialplanning",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Breeding",
+      "section": "Breeding",
+      "label": "Trials",
+      "path": "/trials",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Administration",
+      "section": "General",
+      "label": "Users",
+      "path": "/users",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Genotyping",
+      "section": "Genotyping",
+      "label": "Variants",
+      "path": "/variants",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Water & Irrigation",
+      "section": "Overview",
+      "label": "Dashboard",
+      "path": "/water-irrigation",
+      "depth": 3,
+      "menuStatus": "preview",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Water & Irrigation",
+      "section": "Monitoring",
+      "label": "Aquifer Monitor",
+      "path": "/water-irrigation/aquifer",
+      "depth": 3,
+      "menuStatus": "roadmap-disabled",
+      "routeStatus": "planned"
+    },
+    {
+      "division": "Water & Irrigation",
+      "section": "Irrigation",
+      "label": "Water Balance",
+      "path": "/water-irrigation/balance",
+      "depth": 3,
+      "menuStatus": "preview",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Water & Irrigation",
+      "section": "Irrigation",
+      "label": "Deficit Irrigation",
+      "path": "/water-irrigation/deficit",
+      "depth": 3,
+      "menuStatus": "roadmap-disabled",
+      "routeStatus": "planned"
+    },
+    {
+      "division": "Water & Irrigation",
+      "section": "Irrigation",
+      "label": "ET Calculator",
+      "path": "/water-irrigation/et",
+      "depth": 3,
+      "menuStatus": "roadmap-disabled",
+      "routeStatus": "planned"
+    },
+    {
+      "division": "Water & Irrigation",
+      "section": "Monitoring",
+      "label": "Water Footprint",
+      "path": "/water-irrigation/footprint",
+      "depth": 3,
+      "menuStatus": "roadmap-disabled",
+      "routeStatus": "planned"
+    },
+    {
+      "division": "Water & Irrigation",
+      "section": "Monitoring",
+      "label": "Soil Moisture",
+      "path": "/water-irrigation/moisture",
+      "depth": 3,
+      "menuStatus": "preview",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Water & Irrigation",
+      "section": "Irrigation",
+      "label": "Irrigation Schedules",
+      "path": "/water-irrigation/schedules",
+      "depth": 3,
+      "menuStatus": "preview",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Crop Intelligence",
+      "section": "Crop Intelligence",
+      "label": "Yield Predictor",
+      "path": "/yield-predictor",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    },
+    {
+      "division": "Field",
+      "section": "Field Ops",
+      "label": "Yield Map",
+      "path": "/yieldmap",
+      "depth": 3,
+      "menuStatus": "available",
+      "routeStatus": "registered"
+    }
+  ],
+  "quickAccessDefaults": [
+    {
+      "role": "breeder",
+      "label": "Breeding Values",
+      "path": "/breeding-values",
+      "routeStatus": "registered"
+    },
+    {
+      "role": "breeder",
+      "label": "Crosses",
+      "path": "/crosses",
+      "routeStatus": "registered"
+    },
+    {
+      "role": "breeder",
+      "label": "Dashboard",
+      "path": "/dashboard",
+      "routeStatus": "registered"
+    },
+    {
+      "role": "breeder",
+      "label": "Germplasm",
+      "path": "/germplasm",
+      "routeStatus": "registered"
+    },
+    {
+      "role": "breeder",
+      "label": "Programs",
+      "path": "/programs",
+      "routeStatus": "registered"
+    },
+    {
+      "role": "breeder",
+      "label": "Settings",
+      "path": "/settings",
+      "routeStatus": "registered"
+    },
+    {
+      "role": "breeder",
+      "label": "Statistics",
+      "path": "/statistics",
+      "routeStatus": "registered"
+    },
+    {
+      "role": "breeder",
+      "label": "Trials",
+      "path": "/trials",
+      "routeStatus": "registered"
+    },
+    {
+      "role": "default",
+      "label": "Dashboard",
+      "path": "/dashboard",
+      "routeStatus": "registered"
+    },
+    {
+      "role": "default",
+      "label": "Germplasm",
+      "path": "/germplasm",
+      "routeStatus": "registered"
+    },
+    {
+      "role": "default",
+      "label": "Programs",
+      "path": "/programs",
+      "routeStatus": "registered"
+    },
+    {
+      "role": "default",
+      "label": "Settings",
+      "path": "/settings",
+      "routeStatus": "registered"
+    },
+    {
+      "role": "default",
+      "label": "Trials",
+      "path": "/trials",
+      "routeStatus": "registered"
+    },
+    {
+      "role": "genebank_curator",
+      "label": "Dashboard",
+      "path": "/dashboard",
+      "routeStatus": "registered"
+    },
+    {
+      "role": "genebank_curator",
+      "label": "Accessions",
+      "path": "/seed-bank/accessions",
+      "routeStatus": "registered"
+    },
+    {
+      "role": "genebank_curator",
+      "label": "Conservation",
+      "path": "/seed-bank/conservation",
+      "routeStatus": "registered"
+    },
+    {
+      "role": "genebank_curator",
+      "label": "GRIN Search",
+      "path": "/seed-bank/grin-search",
+      "routeStatus": "registered"
+    },
+    {
+      "role": "genebank_curator",
+      "label": "Regeneration",
+      "path": "/seed-bank/regeneration",
+      "routeStatus": "registered"
+    },
+    {
+      "role": "genebank_curator",
+      "label": "Vault Management",
+      "path": "/seed-bank/vault",
+      "routeStatus": "registered"
+    },
+    {
+      "role": "genebank_curator",
+      "label": "Viability Testing",
+      "path": "/seed-bank/viability",
+      "routeStatus": "registered"
+    },
+    {
+      "role": "genebank_curator",
+      "label": "Settings",
+      "path": "/settings",
+      "routeStatus": "registered"
+    },
+    {
+      "role": "researcher",
+      "label": "Dashboard",
+      "path": "/dashboard",
+      "routeStatus": "registered"
+    },
+    {
+      "role": "researcher",
+      "label": "Genomic Selection",
+      "path": "/genomic-selection",
+      "routeStatus": "registered"
+    },
+    {
+      "role": "researcher",
+      "label": "G×E Analysis",
+      "path": "/gxe-interaction",
+      "routeStatus": "registered"
+    },
+    {
+      "role": "researcher",
+      "label": "Publications",
+      "path": "/publications",
+      "routeStatus": "registered"
+    },
+    {
+      "role": "researcher",
+      "label": "QTL Mapping",
+      "path": "/qtl-mapping",
+      "routeStatus": "registered"
+    },
+    {
+      "role": "researcher",
+      "label": "Settings",
+      "path": "/settings",
+      "routeStatus": "registered"
+    },
+    {
+      "role": "researcher",
+      "label": "Space Research",
+      "path": "/space-research",
+      "routeStatus": "registered"
+    },
+    {
+      "role": "researcher",
+      "label": "Compute Analytics",
+      "path": "/wasm-genomics",
+      "routeStatus": "registered"
+    },
+    {
+      "role": "seed_company",
+      "label": "Dashboard",
+      "path": "/dashboard",
+      "routeStatus": "registered"
+    },
+    {
+      "role": "seed_company",
+      "label": "Reports",
+      "path": "/reports",
+      "routeStatus": "registered"
+    },
+    {
+      "role": "seed_company",
+      "label": "Certificates",
+      "path": "/seed-operations/certificates",
+      "routeStatus": "registered"
+    },
+    {
+      "role": "seed_company",
+      "label": "Dispatch",
+      "path": "/seed-operations/dispatch",
+      "routeStatus": "registered"
+    },
+    {
+      "role": "seed_company",
+      "label": "Seed Lots",
+      "path": "/seed-operations/lots",
+      "routeStatus": "registered"
+    },
+    {
+      "role": "seed_company",
+      "label": "Quality Gate",
+      "path": "/seed-operations/quality-gate",
+      "routeStatus": "registered"
+    },
+    {
+      "role": "seed_company",
+      "label": "Lab Samples",
+      "path": "/seed-operations/samples",
+      "routeStatus": "registered"
+    },
+    {
+      "role": "seed_company",
+      "label": "Settings",
+      "path": "/settings",
+      "routeStatus": "registered"
+    }
+  ],
+  "roadmapDivisions": [
+    {
+      "strataPresentation": "preview-link",
+      "division": "Water & Irrigation",
+      "id": "water-irrigation",
+      "path": "/water-irrigation",
+      "tier": "tier-1",
+      "timeline": "Q1-Q2 2027",
+      "catalogStatus": "planned",
+      "routeStatus": "registered",
+      "reviewStatus": "review-catalog-status"
+    },
+    {
+      "strataPresentation": "disabled-roadmap",
+      "division": "Market & Economics",
+      "id": "market-economics",
+      "path": "/market-economics",
+      "tier": "tier-1",
+      "timeline": "Q2-Q3 2027",
+      "catalogStatus": "planned",
+      "routeStatus": "planned",
+      "reviewStatus": "none"
+    },
+    {
+      "strataPresentation": "preview-link",
+      "division": "Sustainability",
+      "id": "sustainability",
+      "path": "/sustainability",
+      "tier": "tier-2",
+      "timeline": "2027-2028",
+      "catalogStatus": "planned",
+      "routeStatus": "registered",
+      "reviewStatus": "review-catalog-status"
+    },
+    {
+      "strataPresentation": "disabled-roadmap",
+      "division": "Farm Operations",
+      "id": "farm-operations",
+      "path": "/farm-operations",
+      "tier": "tier-2",
+      "timeline": "2027-2028",
+      "catalogStatus": "planned",
+      "routeStatus": "planned",
+      "reviewStatus": "none"
+    },
+    {
+      "strataPresentation": "disabled-roadmap",
+      "division": "Robotics & Automation",
+      "id": "robotics-automation",
+      "path": "/robotics",
+      "tier": "tier-2",
+      "timeline": "2028",
+      "catalogStatus": "planned",
+      "routeStatus": "planned",
+      "reviewStatus": "none"
+    },
+    {
+      "strataPresentation": "disabled-roadmap",
+      "division": "Post-Harvest & Supply Chain",
+      "id": "post-harvest",
+      "path": "/post-harvest",
+      "tier": "tier-2",
+      "timeline": "2028",
+      "catalogStatus": "planned",
+      "routeStatus": "planned",
+      "reviewStatus": "none"
+    },
+    {
+      "strataPresentation": "disabled-roadmap",
+      "division": "Livestock & Animal Husbandry",
+      "id": "livestock",
+      "path": "/livestock",
+      "tier": "tier-2",
+      "timeline": "2028-2029",
+      "catalogStatus": "planned",
+      "routeStatus": "planned",
+      "reviewStatus": "none"
+    },
+    {
+      "strataPresentation": "disabled-roadmap",
+      "division": "Aquaculture & Fisheries",
+      "id": "aquaculture",
+      "path": "/aquaculture",
+      "tier": "tier-3",
+      "timeline": "2029+",
+      "catalogStatus": "planned",
+      "routeStatus": "planned",
+      "reviewStatus": "none"
+    }
+  ],
+  "roadmapRouteReviewCandidates": [
+    {
+      "strataPresentation": "preview-link",
+      "division": "Sustainability",
+      "id": "sustainability",
+      "path": "/sustainability",
+      "tier": "tier-2",
+      "timeline": "2027-2028",
+      "catalogStatus": "planned",
+      "routeStatus": "registered",
+      "reviewStatus": "review-catalog-status"
+    }
+  ],
+  "roadmapReferences": [
+    {
+      "division": "Aquaculture & Fisheries",
+      "section": "Water Quality",
+      "label": "Quality Alerts",
+      "path": "/aquaculture/alerts",
+      "routeStatus": "planned",
+      "surface": "catalog-only",
+      "canonicalOwners": []
+    },
+    {
+      "division": "Aquaculture & Fisheries",
+      "section": "Production",
+      "label": "Growth Tracker",
+      "path": "/aquaculture/growth",
+      "routeStatus": "planned",
+      "surface": "catalog-only",
+      "canonicalOwners": []
+    },
+    {
+      "division": "Aquaculture & Fisheries",
+      "section": "Production",
+      "label": "Harvest Planner",
+      "path": "/aquaculture/harvest",
+      "routeStatus": "planned",
+      "surface": "catalog-only",
+      "canonicalOwners": []
+    },
+    {
+      "division": "Aquaculture & Fisheries",
+      "section": "Production",
+      "label": "Pond Management",
+      "path": "/aquaculture/ponds",
+      "routeStatus": "planned",
+      "surface": "catalog-only",
+      "canonicalOwners": []
+    },
+    {
+      "division": "Aquaculture & Fisheries",
+      "section": "Water Quality",
+      "label": "Sensor Integration",
+      "path": "/aquaculture/sensors",
+      "routeStatus": "planned",
+      "surface": "catalog-only",
+      "canonicalOwners": []
+    },
+    {
+      "division": "Aquaculture & Fisheries",
+      "section": "Water Quality",
+      "label": "Quality Dashboard",
+      "path": "/aquaculture/water",
+      "routeStatus": "planned",
+      "surface": "catalog-only",
+      "canonicalOwners": []
+    },
+    {
+      "division": "Farm Operations",
+      "section": "Tasks",
+      "label": "Farm Calendar",
+      "path": "/farm-operations/calendar",
+      "routeStatus": "planned",
+      "surface": "catalog-only",
+      "canonicalOwners": []
+    },
+    {
+      "division": "Farm Operations",
+      "section": "Resources",
+      "label": "Equipment Tracker",
+      "path": "/farm-operations/equipment",
+      "routeStatus": "planned",
+      "surface": "catalog-only",
+      "canonicalOwners": []
+    },
+    {
+      "division": "Farm Operations",
+      "section": "Resources",
+      "label": "Input Inventory",
+      "path": "/farm-operations/inventory",
+      "routeStatus": "planned",
+      "surface": "catalog-only",
+      "canonicalOwners": []
+    },
+    {
+      "division": "Farm Operations",
+      "section": "Resources",
+      "label": "Labor Management",
+      "path": "/farm-operations/labor",
+      "routeStatus": "planned",
+      "surface": "catalog-only",
+      "canonicalOwners": []
+    },
+    {
+      "division": "Farm Operations",
+      "section": "Tasks",
+      "label": "Activity Log",
+      "path": "/farm-operations/log",
+      "routeStatus": "planned",
+      "surface": "catalog-only",
+      "canonicalOwners": []
+    },
+    {
+      "division": "Farm Operations",
+      "section": "Tasks",
+      "label": "Task List",
+      "path": "/farm-operations/tasks",
+      "routeStatus": "planned",
+      "surface": "catalog-only",
+      "canonicalOwners": []
+    },
+    {
+      "division": "Livestock & Animal Husbandry",
+      "section": "Production",
+      "label": "Herd Analytics",
+      "path": "/livestock/analytics",
+      "routeStatus": "planned",
+      "surface": "catalog-only",
+      "canonicalOwners": []
+    },
+    {
+      "division": "Livestock & Animal Husbandry",
+      "section": "Breeding",
+      "label": "EBV Calculator",
+      "path": "/livestock/ebv",
+      "routeStatus": "planned",
+      "surface": "catalog-only",
+      "canonicalOwners": []
+    },
+    {
+      "division": "Livestock & Animal Husbandry",
+      "section": "Production",
+      "label": "Feed Management",
+      "path": "/livestock/feed",
+      "routeStatus": "planned",
+      "surface": "catalog-only",
+      "canonicalOwners": []
+    },
+    {
+      "division": "Livestock & Animal Husbandry",
+      "section": "Health",
+      "label": "Health Records",
+      "path": "/livestock/health",
+      "routeStatus": "planned",
+      "surface": "catalog-only",
+      "canonicalOwners": []
+    },
+    {
+      "division": "Livestock & Animal Husbandry",
+      "section": "Breeding",
+      "label": "Mating Plans",
+      "path": "/livestock/mating",
+      "routeStatus": "planned",
+      "surface": "catalog-only",
+      "canonicalOwners": []
+    },
+    {
+      "division": "Livestock & Animal Husbandry",
+      "section": "Health",
+      "label": "Health Monitoring",
+      "path": "/livestock/monitoring",
+      "routeStatus": "planned",
+      "surface": "catalog-only",
+      "canonicalOwners": []
+    },
+    {
+      "division": "Livestock & Animal Husbandry",
+      "section": "Production",
+      "label": "Production Tracking",
+      "path": "/livestock/production",
+      "routeStatus": "planned",
+      "surface": "catalog-only",
+      "canonicalOwners": []
+    },
+    {
+      "division": "Livestock & Animal Husbandry",
+      "section": "Breeding",
+      "label": "Animal Registry",
+      "path": "/livestock/registry",
+      "routeStatus": "planned",
+      "surface": "catalog-only",
+      "canonicalOwners": []
+    },
+    {
+      "division": "Livestock & Animal Husbandry",
+      "section": "Health",
+      "label": "Vaccination",
+      "path": "/livestock/vaccination",
+      "routeStatus": "planned",
+      "surface": "catalog-only",
+      "canonicalOwners": []
+    },
+    {
+      "division": "Market & Economics",
+      "section": "Prices",
+      "label": "Price Alerts",
+      "path": "/market-economics/alerts",
+      "routeStatus": "planned",
+      "surface": "catalog-only",
+      "canonicalOwners": []
+    },
+    {
+      "division": "Market & Economics",
+      "section": "Profitability",
+      "label": "Break-Even Analysis",
+      "path": "/market-economics/breakeven",
+      "routeStatus": "planned",
+      "surface": "catalog-only",
+      "canonicalOwners": []
+    },
+    {
+      "division": "Market & Economics",
+      "section": "Profitability",
+      "label": "Profit Calculator",
+      "path": "/market-economics/calculator",
+      "routeStatus": "planned",
+      "surface": "catalog-only",
+      "canonicalOwners": []
+    },
+    {
+      "division": "Market & Economics",
+      "section": "Profitability",
+      "label": "Input Costs",
+      "path": "/market-economics/costs",
+      "routeStatus": "planned",
+      "surface": "catalog-only",
+      "canonicalOwners": []
+    },
+    {
+      "division": "Market & Economics",
+      "section": "Prices",
+      "label": "Price Forecast",
+      "path": "/market-economics/forecast",
+      "routeStatus": "planned",
+      "surface": "catalog-only",
+      "canonicalOwners": []
+    },
+    {
+      "division": "Market & Economics",
+      "section": "Prices",
+      "label": "Price Dashboard",
+      "path": "/market-economics/prices",
+      "routeStatus": "planned",
+      "surface": "catalog-only",
+      "canonicalOwners": []
+    },
+    {
+      "division": "Post-Harvest & Supply Chain",
+      "section": "Traceability",
+      "label": "Blockchain Records",
+      "path": "/post-harvest/blockchain",
+      "routeStatus": "planned",
+      "surface": "catalog-only",
+      "canonicalOwners": []
+    },
+    {
+      "division": "Post-Harvest & Supply Chain",
+      "section": "Storage",
+      "label": "Cold Chain",
+      "path": "/post-harvest/cold-chain",
+      "routeStatus": "planned",
+      "surface": "catalog-only",
+      "canonicalOwners": []
+    },
+    {
+      "division": "Post-Harvest & Supply Chain",
+      "section": "Storage",
+      "label": "Storage Conditions",
+      "path": "/post-harvest/conditions",
+      "routeStatus": "planned",
+      "surface": "catalog-only",
+      "canonicalOwners": []
+    },
+    {
+      "division": "Post-Harvest & Supply Chain",
+      "section": "Traceability",
+      "label": "Loss Calculator",
+      "path": "/post-harvest/loss",
+      "routeStatus": "planned",
+      "surface": "catalog-only",
+      "canonicalOwners": []
+    },
+    {
+      "division": "Post-Harvest & Supply Chain",
+      "section": "Traceability",
+      "label": "Consumer QR Codes",
+      "path": "/post-harvest/qr",
+      "routeStatus": "planned",
+      "surface": "catalog-only",
+      "canonicalOwners": []
+    },
+    {
+      "division": "Post-Harvest & Supply Chain",
+      "section": "Storage",
+      "label": "Quality Prediction",
+      "path": "/post-harvest/quality",
+      "routeStatus": "planned",
+      "surface": "catalog-only",
+      "canonicalOwners": []
+    },
+    {
+      "division": "Robotics & Automation",
+      "section": "Drones",
+      "label": "Fleet Management",
+      "path": "/robotics/fleet",
+      "routeStatus": "planned",
+      "surface": "catalog-only",
+      "canonicalOwners": []
+    },
+    {
+      "division": "Robotics & Automation",
+      "section": "Drones",
+      "label": "Imagery Processing",
+      "path": "/robotics/imagery",
+      "routeStatus": "planned",
+      "surface": "catalog-only",
+      "canonicalOwners": []
+    },
+    {
+      "division": "Robotics & Automation",
+      "section": "Drones",
+      "label": "Mission Planner",
+      "path": "/robotics/missions",
+      "routeStatus": "planned",
+      "surface": "catalog-only",
+      "canonicalOwners": []
+    },
+    {
+      "division": "Robotics & Automation",
+      "section": "Precision Application",
+      "label": "Prescription Maps",
+      "path": "/robotics/prescriptions",
+      "routeStatus": "planned",
+      "surface": "catalog-only",
+      "canonicalOwners": []
+    },
+    {
+      "division": "Robotics & Automation",
+      "section": "Precision Application",
+      "label": "Spray Drift Calculator",
+      "path": "/robotics/spray-drift",
+      "routeStatus": "planned",
+      "surface": "catalog-only",
+      "canonicalOwners": []
+    },
+    {
+      "division": "Robotics & Automation",
+      "section": "Precision Application",
+      "label": "Equipment Telemetry",
+      "path": "/robotics/telemetry",
+      "routeStatus": "planned",
+      "surface": "catalog-only",
+      "canonicalOwners": []
+    },
+    {
+      "division": "Sustainability",
+      "section": "Carbon",
+      "label": "Carbon Calculator",
+      "path": "/sustainability/carbon",
+      "routeStatus": "planned",
+      "surface": "catalog-only",
+      "canonicalOwners": []
+    },
+    {
+      "division": "Sustainability",
+      "section": "Compliance",
+      "label": "Certifications",
+      "path": "/sustainability/certifications",
+      "routeStatus": "planned",
+      "surface": "catalog-only",
+      "canonicalOwners": []
+    },
+    {
+      "division": "Sustainability",
+      "section": "Carbon",
+      "label": "Carbon Credits",
+      "path": "/sustainability/credits",
+      "routeStatus": "planned",
+      "surface": "catalog-only",
+      "canonicalOwners": []
+    },
+    {
+      "division": "Sustainability",
+      "section": "Compliance",
+      "label": "ESG Dashboard",
+      "path": "/sustainability/esg",
+      "routeStatus": "planned",
+      "surface": "catalog-only",
+      "canonicalOwners": []
+    },
+    {
+      "division": "Sustainability",
+      "section": "Compliance",
+      "label": "Sustainability Reports",
+      "path": "/sustainability/reports",
+      "routeStatus": "planned",
+      "surface": "catalog-only",
+      "canonicalOwners": []
+    },
+    {
+      "division": "Sustainability",
+      "section": "Carbon",
+      "label": "Sequestration",
+      "path": "/sustainability/sequestration",
+      "routeStatus": "planned",
+      "surface": "catalog-only",
+      "canonicalOwners": []
+    },
+    {
+      "division": "Water & Irrigation",
+      "section": "Monitoring",
+      "label": "Aquifer Monitor",
+      "path": "/water-irrigation/aquifer",
+      "routeStatus": "planned",
+      "surface": "visible-menu",
+      "canonicalOwners": [
+        {
+          "division": "Water & Irrigation",
+          "section": "Monitoring",
+          "label": "Aquifer Monitor"
+        }
+      ]
+    },
+    {
+      "division": "Water & Irrigation",
+      "section": "Irrigation",
+      "label": "Water Balance",
+      "path": "/water-irrigation/balance",
+      "routeStatus": "registered",
+      "surface": "visible-menu",
+      "canonicalOwners": [
+        {
+          "division": "Water & Irrigation",
+          "section": "Irrigation",
+          "label": "Water Balance"
+        }
+      ]
+    },
+    {
+      "division": "Water & Irrigation",
+      "section": "Irrigation",
+      "label": "Deficit Irrigation",
+      "path": "/water-irrigation/deficit",
+      "routeStatus": "planned",
+      "surface": "visible-menu",
+      "canonicalOwners": [
+        {
+          "division": "Water & Irrigation",
+          "section": "Irrigation",
+          "label": "Deficit Irrigation"
+        }
+      ]
+    },
+    {
+      "division": "Water & Irrigation",
+      "section": "Irrigation",
+      "label": "ET Calculator",
+      "path": "/water-irrigation/et",
+      "routeStatus": "planned",
+      "surface": "visible-menu",
+      "canonicalOwners": [
+        {
+          "division": "Water & Irrigation",
+          "section": "Irrigation",
+          "label": "ET Calculator"
+        }
+      ]
+    },
+    {
+      "division": "Water & Irrigation",
+      "section": "Monitoring",
+      "label": "Water Footprint",
+      "path": "/water-irrigation/footprint",
+      "routeStatus": "planned",
+      "surface": "visible-menu",
+      "canonicalOwners": [
+        {
+          "division": "Water & Irrigation",
+          "section": "Monitoring",
+          "label": "Water Footprint"
+        }
+      ]
+    },
+    {
+      "division": "Water & Irrigation",
+      "section": "Monitoring",
+      "label": "Soil Moisture",
+      "path": "/water-irrigation/moisture",
+      "routeStatus": "registered",
+      "surface": "visible-menu",
+      "canonicalOwners": [
+        {
+          "division": "Water & Irrigation",
+          "section": "Monitoring",
+          "label": "Soil Moisture"
+        }
+      ]
+    },
+    {
+      "division": "Water & Irrigation",
+      "section": "Irrigation",
+      "label": "Irrigation Schedules",
+      "path": "/water-irrigation/schedules",
+      "routeStatus": "registered",
+      "surface": "visible-menu",
+      "canonicalOwners": [
+        {
+          "division": "Water & Irrigation",
+          "section": "Irrigation",
+          "label": "Irrigation Schedules"
+        }
+      ]
+    }
+  ],
+  "routeOnlyPatterns": [
+    "/",
+    "/about",
+    "/activity",
+    "/admin/dashboard",
+    "/advanced-reports",
+    "/agronomy",
+    "/agronomy/crops",
+    "/agronomy/crops/:id",
+    "/agronomy/crops/:id/edit",
+    "/agronomy/crops/new",
+    "/agronomy/fields",
+    "/agronomy/fields/:id",
+    "/agronomy/fields/:id/edit",
+    "/agronomy/fields/new",
+    "/agronomy/practices",
+    "/agronomy/practices/:id",
+    "/agronomy/practices/:id/edit",
+    "/agronomy/practices/new",
+    "/agronomy/seasons",
+    "/agronomy/seasons/:id",
+    "/agronomy/seasons/:id/edit",
+    "/agronomy/seasons/new",
+    "/agronomy/soil-profiles",
+    "/agronomy/soil-profiles/:id",
+    "/agronomy/soil-profiles/:id/edit",
+    "/agronomy/soil-profiles/new",
+    "/ai-assistant",
+    "/ai-diagnostics",
+    "/ai-vision/datasets",
+    "/ai-vision/registry",
+    "/ai-vision/training",
+    "/analysis/breeding-simulator",
+    "/analysis/mixed-model",
+    "/analysis/pedigree-viewer",
+    "/analysis/structure",
+    "/analytics",
+    "/api-explorer",
+    "/attributevalues",
+    "/backup",
+    "/barcode",
+    "/batch-operations",
+    "/bioinformatics",
+    "/blockchain",
+    "/breeding-goals",
+    "/breeding-history",
+    "/breeding-simulator",
+    "/calculator",
+    "/callsets",
+    "/chrome-ai",
+    "/collaboration",
+    "/collections",
+    "/commercial",
+    "/commercial/dashboard",
+    "/commercial/dus",
+    "/commercial/dus-crops",
+    "/commercial/dus-trials",
+    "/commercial/dus-trials/:id",
+    "/commercial/dus/crops",
+    "/commercial/dus/trials/:trialId",
+    "/compliance",
+    "/contact",
+    "/cost-analysis",
+    "/crop-calendar",
+    "/crop-intelligence",
+    "/crop-intelligence/crop-calendar",
+    "/crop-intelligence/dashboard",
+    "/crop-intelligence/yield-prediction",
+    "/crop-protection",
+    "/crop-protection/dashboard",
+    "/crop-protection/ipm-strategies",
+    "/crop-protection/spray-applications",
+    "/crops",
+    "/crosses/:id",
+    "/crosses/new",
+    "/data-dictionary",
+    "/data-sync",
+    "/data-validation",
+    "/design-preview",
+    "/drones",
+    "/earth-systems",
+    "/earth-systems/climate",
+    "/earth-systems/drought",
+    "/earth-systems/gdd",
+    "/earth-systems/inputs",
+    "/earth-systems/irrigation",
+    "/earth-systems/map",
+    "/earth-systems/soil",
+    "/earth-systems/weather",
+    "/environment-monitor",
+    "/export-templates",
+    "/faq",
+    "/feedback",
+    "/field/dashboard",
+    "/field/scan",
+    "/field/sync",
+    "/gateway",
+    "/genebank",
+    "/genetic-correlation",
+    "/genetic-map",
+    "/germplasm/:germplasmDbId",
+    "/germplasm/:germplasmDbId/edit",
+    "/germplasmattributes",
+    "/growth-tracker",
+    "/harvest",
+    "/harvest-management",
+    "/help/docs",
+    "/import-export",
+    "/inspiration",
+    "/integrations",
+    "/inventory",
+    "/iot-sensors",
+    "/irrigation",
+    "/keyboard-shortcuts",
+    "/knowledge/forums",
+    "/languages",
+    "/lists",
+    "/lists/:id",
+    "/locations/:locationDbId",
+    "/locations/:locationDbId/edit",
+    "/locations/new",
+    "/login",
+    "/markerpositions",
+    "/markers",
+    "/market-analysis",
+    "/mobile-app",
+    "/notification-center",
+    "/notifications",
+    "/observationunits/new",
+    "/outer-rims",
+    "/pedigree-analysis",
+    "/people",
+    "/people/:id",
+    "/people/:id/edit",
+    "/people/new",
+    "/pest-monitor",
+    "/phenology",
+    "/plant-sciences",
+    "/plant-vision",
+    "/plant-vision/annotate/:datasetId",
+    "/plant-vision/datasets",
+    "/plant-vision/inference",
+    "/plant-vision/models",
+    "/plant-vision/strategy",
+    "/plant-vision/training",
+    "/pretext-demo",
+    "/privacy",
+    "/programs/:programDbId",
+    "/programs/:programDbId/edit",
+    "/programs/new",
+    "/protocols",
+    "/publications",
+    "/quick-entry",
+    "/quick-guide",
+    "/reeva",
+    "/reevu/cases",
+    "/reevu/cases/:caseId",
+    "/reevu/selection-evidence",
+    "/reevu/trial-observations",
+    "/reports",
+    "/resource-allocation",
+    "/resource-calendar",
+    "/sample-tracking",
+    "/samples/:id",
+    "/samples/:id/edit",
+    "/scanner",
+    "/search",
+    "/season-planning",
+    "/security",
+    "/seed-bank/accessions/:id",
+    "/seed-bank/dashboard",
+    "/seed-bank/grin",
+    "/seed-bank/grin-search",
+    "/seed-bank/inventory",
+    "/seed-bank/taxonomy",
+    "/seed-operations",
+    "/seed-operations/agreements",
+    "/seed-operations/batches",
+    "/seed-operations/dashboard",
+    "/seed-operations/lineage",
+    "/seed-operations/quality-gate",
+    "/seed-operations/stages",
+    "/seed-operations/track",
+    "/seed-operations/varieties",
+    "/seed-ops",
+    "/seed-ops/agreements",
+    "/seed-ops/alerts",
+    "/seed-ops/batches",
+    "/seed-ops/certificates",
+    "/seed-ops/dashboard",
+    "/seed-ops/dispatch",
+    "/seed-ops/dispatch-history",
+    "/seed-ops/firms",
+    "/seed-ops/lineage",
+    "/seed-ops/lots",
+    "/seed-ops/quality-gate",
+    "/seed-ops/samples",
+    "/seed-ops/stages",
+    "/seed-ops/testing",
+    "/seed-ops/track",
+    "/seed-ops/varieties",
+    "/seed-ops/warehouse",
+    "/seedlots",
+    "/seedlots/:id",
+    "/seedlots/:id/edit",
+    "/seedlots/new",
+    "/seedrequest",
+    "/selections",
+    "/selections/:id",
+    "/selections/new",
+    "/sensor-networks/dashboard",
+    "/sensor-networks/environment-link",
+    "/sensor-networks/telemetry",
+    "/serverinfo",
+    "/soil",
+    "/soil-nutrients/dashboard",
+    "/space-research",
+    "/space-research/crops",
+    "/space-research/dashboard",
+    "/space-research/life-support",
+    "/space-research/radiation",
+    "/spatial-analysis",
+    "/stakeholders",
+    "/statistics",
+    "/studies/:studyDbId",
+    "/studies/new",
+    "/sun-earth-systems",
+    "/sun-earth-systems/dashboard",
+    "/sun-earth-systems/photoperiod",
+    "/sun-earth-systems/solar-activity",
+    "/sun-earth-systems/uv-index",
+    "/system-settings",
+    "/terms",
+    "/tips",
+    "/traceability",
+    "/training",
+    "/traits/:id",
+    "/traits/:id/edit",
+    "/traits/new",
+    "/trial-comparison",
+    "/trial-setup",
+    "/trial-studies",
+    "/trials/:trialDbId",
+    "/trials/new",
+    "/variables",
+    "/variables/:id",
+    "/variables/setup",
+    "/variants/:id",
+    "/variantsets",
+    "/variety-comparison",
+    "/variety-release",
+    "/varietycomparison",
+    "/veena",
+    "/vendororders",
+    "/viewer",
+    "/vision",
+    "/vision-dashboard",
+    "/vision/annotate/:datasetId",
+    "/vision/datasets",
+    "/vision/registry",
+    "/vision/training",
+    "/visualization",
+    "/wasm-gblup",
+    "/wasm-genomics",
+    "/wasm-ld",
+    "/wasm-popgen",
+    "/wasm-selection",
+    "/water-irrigation/dashboard",
+    "/weather",
+    "/weather-forecast",
+    "/weather/stations",
+    "/workflows"
+  ],
+  "reviewCandidates": [],
+  "quickAccessReviewCandidates": []
+}

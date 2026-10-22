@@ -15,11 +15,15 @@ clientsClaim()
 precacheAndRoute(self.__WB_MANIFEST || [])
 cleanupOutdatedCaches()
 
-precacheAndRoute([
-  { url: '/manifest.webmanifest', revision: null },
-  { url: '/icons/icon-192x192.png', revision: null },
-  { url: '/icons/icon-512x512.png', revision: null },
-])
+// Do not add a second precacheAndRoute() list here. Workbox's precache is a
+// singleton: entries from every call land in one install-time cache list. The
+// manifest, the PWA icons and the logo are already in __WB_MANIFEST (the icons
+// via includeAssets in vite.config.ts), so re-adding them with `revision: null`
+// produced a second URL for the same resource - "manifest.webmanifest" against
+// "manifest.webmanifest?__WB_REVISION__=<hash>" - and workbox rejected the whole
+// install with add-to-cache-list-conflicting-entries. A rejected install means
+// the service worker never activates, so clients keep serving a stale precache
+// and freshly published builds never appear.
 
 registerRoute(
   ({ request }) => request.mode === 'navigate',

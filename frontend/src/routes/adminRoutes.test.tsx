@@ -16,9 +16,4 @@ describe('Admin routes', () => {
     expect(getRoute('/ai-diagnostics')).toBeDefined()
     expect(getProtectedRouteProps('/ai-diagnostics')).toMatchObject({ requireSuperuser: true })
   })
-
-  it('registers the hidden developer master board as a superuser-only route', () => {
-    expect(getRoute('/admin/developer/master-board')).toBeDefined()
-    expect(getProtectedRouteProps('/admin/developer/master-board')).toMatchObject({ requireSuperuser: true })
-  })
 })

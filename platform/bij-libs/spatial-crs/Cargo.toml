@@ -1,0 +1,36 @@
+[package]
+name = "bij-spatial-crs"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0 OR MIT"
+description = "Coordinate reference system representation and transformation for BijMantra"
+repository = "https://github.com/bijmantra/bij-libs"
+readme = "README.md"
+categories = ["gis", "science", "data-structures"]
+keywords = ["bijmantra", "crs", "coordinate-reference-system", "projection", "proj"]
+
+[dependencies]
+thiserror = "1.0"
+serde = { version = "1.0", features = ["derive"], optional = true }
+# PROJ ecosystem: evaluated first, adopted conditionally
+proj = { version = "0.31", optional = true }
+# geo-types = { version = "0.8", features = ["std"] }  # optional geometry interop
+
+[dev-dependencies]
+trybuild = { version = "1.0", features = ["diff"] }
+proptest = "1.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+[features]
+default = []
+serde = ["dep:serde"]
+proj = ["dep:proj"]
+# geo = ["dep:geo-types"]
+
+[package.metadata.docs.rs]
+features = ["serde"]
+
+[[example]]
+name = "basic"
+path = "examples/basic.rs"

@@ -2,8 +2,8 @@
  * Keycloak browser login regression.
  *
  * This test intentionally bypasses the legacy local-password global setup.
- * Run it with:
- *   E2E_KEYCLOAK_EMAIL=admin@bijmantra.org E2E_KEYCLOAK_PASSWORD='Admin123!' bun run test:auth:keycloak
+ * Set E2E_KEYCLOAK_EMAIL and E2E_KEYCLOAK_PASSWORD in an ignored local
+ * environment file, then run `bun run test:auth:keycloak`.
  */
 
 import { expect, test, type Page } from '@playwright/test'
@@ -11,13 +11,14 @@ import { expect, test, type Page } from '@playwright/test'
 const KEYCLOAK_EMAIL = process.env.E2E_KEYCLOAK_EMAIL || process.env.E2E_ADMIN_EMAIL
 const KEYCLOAK_PASSWORD = process.env.E2E_KEYCLOAK_PASSWORD || process.env.E2E_ADMIN_PASSWORD
 const KEYCLOAK_ISSUER =
-  process.env.E2E_KEYCLOAK_ISSUER || 'http://localhost:8084/realms/bijmantra'
+  process.env.E2E_KEYCLOAK_ISSUER || 'http://localhost:8090/realms/bijmantra'
 const KEYCLOAK_AUDIENCE = process.env.E2E_KEYCLOAK_AUDIENCE || 'bijmantra-api'
 
 type JwtPayload = {
   sub?: string
   aud?: string | string[]
   iss?: string
+  tenant_id?: string | string[]
 }
 
 function isTokenEndpoint(url: string) {
@@ -63,7 +64,7 @@ test.describe('Keycloak auth', () => {
     const consoleErrors: string[] = []
     const pageErrors: string[] = []
     let tokenRequestHeaders: Record<string, string> | null = null
-
+    const legacyMeRequests: string[] = []
     page.on('console', (message) => {
       if (message.type() === 'error') {
         consoleErrors.push(message.text())
@@ -74,14 +75,13 @@ test.describe('Keycloak auth', () => {
       if (isTokenEndpoint(request.url())) {
         tokenRequestHeaders = request.headers()
       }
+      if (request.url().includes('/api/auth/me')) {
+        legacyMeRequests.push(request.url())
+      }
     })
 
     const tokenResponsePromise = page.waitForResponse(
       (response) => isTokenEndpoint(response.url()) && response.request().method() === 'POST',
-      { timeout: 45_000 }
-    )
-    const meResponsePromise = page.waitForResponse(
-      (response) => response.url().includes('/api/auth/me') && response.status() === 200,
       { timeout: 45_000 }
     )
 
@@ -97,13 +97,9 @@ test.describe('Keycloak auth', () => {
       await completeKeycloakLogin(page)
     }
 
-    const [tokenResponse, meResponse] = await Promise.all([
-      tokenResponsePromise,
-      meResponsePromise,
-    ])
+    const tokenResponse = await tokenResponsePromise
 
     expect(tokenResponse.status()).toBe(200)
-    expect(meResponse.status()).toBe(200)
     expect(tokenRequestHeaders?.['x-trace-id']).toBeUndefined()
 
     const tokenBody = (await tokenResponse.json()) as { access_token?: string }
@@ -113,6 +109,43 @@ test.describe('Keycloak auth', () => {
     expect(jwtPayload.sub).toBeTruthy()
     expect(jwtPayload.iss).toBe(KEYCLOAK_ISSUER)
     expect(hasAudience(jwtPayload, KEYCLOAK_AUDIENCE)).toBe(true)
+    expect(typeof jwtPayload.tenant_id).toBe('string')
+    expect(jwtPayload.tenant_id?.trim()).not.toBe('')
+
+    const rustApiPath =
+      '/api/v2/seed-inventory/adjustments?seedLotDbId=lot.alpha&page=1&pageSize=1'
+    const headerOnlyStatus = await page.evaluate(async (path) => {
+      const response = await fetch(path, {
+        headers: { 'x-tenant-id': 'tenant.00', 'x-actor-id': 'actor.e2e-spoof' },
+      })
+      return response.status
+    }, rustApiPath)
+    expect(headerOnlyStatus).toBe(401)
+
+    const rustApiResponse = await page.evaluate(
+      async ({ accessToken, path }) => {
+        const response = await fetch(path, { headers: { Authorization: `Bearer ${accessToken}` } })
+        return { status: response.status, body: await response.text() }
+      },
+      { accessToken: tokenBody.access_token!, path: rustApiPath }
+    )
+    expect(rustApiResponse.status).toBe(200)
+
+    const spoofedHeaderResponse = await page.evaluate(
+      async ({ accessToken, path }) => {
+        const response = await fetch(path, {
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            'x-tenant-id': 'tenant.99',
+            'x-actor-id': 'actor.e2e-spoof',
+          },
+        })
+        return { status: response.status, body: await response.text() }
+      },
+      { accessToken: tokenBody.access_token!, path: rustApiPath }
+    )
+    expect(spoofedHeaderResponse.status).toBe(200)
+    expect(spoofedHeaderResponse.body).toBe(rustApiResponse.body)
 
     await expect(page).toHaveURL(/\/(gateway|dashboard)(\?|$)/, { timeout: 30_000 })
     await expect(
@@ -122,8 +155,17 @@ test.describe('Keycloak auth', () => {
         .first()
     ).toBeVisible({ timeout: 20_000 })
 
-    const storedToken = await page.evaluate(() => window.localStorage.getItem('auth_token'))
-    expect(storedToken).toBeTruthy()
+    const storedAuth = await page.evaluate(() => ({
+      token: window.localStorage.getItem('auth_token'),
+      persistedState: window.localStorage.getItem('bijmantra-auth'),
+    }))
+    expect(storedAuth.token).toBeNull()
+    expect(storedAuth.persistedState).not.toBeNull()
+    expect(JSON.parse(storedAuth.persistedState!).state).toMatchObject({
+      token: null,
+      user: null,
+    })
+    expect(legacyMeRequests).toEqual([])
 
     const authConsoleErrors = consoleErrors.filter((message) =>
       /cors|x-trace-id|openid-connect|keycloak|err_failed/i.test(message)
