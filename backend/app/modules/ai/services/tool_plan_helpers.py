@@ -239,7 +239,9 @@ def _build_cross_domain_plan_execution_summary(
                 [
                     "QTLMappingService.get_traits" if "genomics" in requested_domains else None,
                     "QTLMappingService.list_qtls" if "genomics" in requested_domains else None,
-                    "QTLMappingService.get_gwas_results" if "genomics" in requested_domains else None,
+                    "QTLMappingService.get_gwas_results"
+                    if "genomics" in requested_domains
+                    else None,
                 ]
             )
             add_output(
@@ -321,10 +323,16 @@ def _build_cross_domain_plan_execution_summary(
             if inventory_summary:
                 actual_outputs.append("inventory_levels")
                 output_counts["inventory_levels"] = int(inventory_summary.get("total_lots") or 0)
-                output_metadata["low_stock_entries"] = inventory_summary.get("low_stock_entries", [])
+                output_metadata["low_stock_entries"] = inventory_summary.get(
+                    "low_stock_entries", []
+                )
         elif step.domain == "protocols":
             services = _dedupe_string_values(
-                ["speed_breeding_service.get_protocols" if "protocols" in requested_domains else None]
+                [
+                    "speed_breeding_service.get_protocols"
+                    if "protocols" in requested_domains
+                    else None
+                ]
             )
             add_output(
                 actual_outputs=actual_outputs,
@@ -456,11 +464,7 @@ def _build_single_contract_plan_execution_summary(
     }
     if metadata:
         plan_metadata.update(
-            {
-                str(key): value
-                for key, value in metadata.items()
-                if value not in (None, [], {})
-            }
+            {str(key): value for key, value in metadata.items() if value not in (None, [], {})}
         )
     involved_domains = _dedupe_string_values(domains_involved or [domain])
     if not involved_domains:
@@ -469,10 +473,15 @@ def _build_single_contract_plan_execution_summary(
     step_summary: dict[str, Any] = {
         "step_id": "step-1",
         "domain": domain,
-        "description": description or TRUSTED_CONTRACT_PLAN_DESCRIPTIONS.get(function_name, f"Execute {function_name}"),
+        "description": description
+        or TRUSTED_CONTRACT_PLAN_DESCRIPTIONS.get(function_name, f"Execute {function_name}"),
         "prerequisites": [],
-        "expected_outputs": list(expected_outputs or TRUSTED_CONTRACT_EXPECTED_OUTPUTS.get(function_name, [])),
-        "deterministic": function_name.startswith(("calculate_", "analyze_", "predict_", "compute_", "estimate_")),
+        "expected_outputs": list(
+            expected_outputs or TRUSTED_CONTRACT_EXPECTED_OUTPUTS.get(function_name, [])
+        ),
+        "deterministic": function_name.startswith(
+            ("calculate_", "analyze_", "predict_", "compute_", "estimate_")
+        ),
         "completed": completed,
         "status": "completed" if completed else "missing",
         "actual_outputs": _dedupe_string_values(list(actual_outputs or [])),

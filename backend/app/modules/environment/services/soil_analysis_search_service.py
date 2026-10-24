@@ -52,7 +52,8 @@ class SoilAnalysisSearchService:
             stmt = stmt.where(SoilTest.field_id == location_id)
 
         if query:
-            from sqlalchemy import or_, func
+            from sqlalchemy import func, or_
+
             q = f"%{query.lower()}%"
             stmt = stmt.where(
                 or_(

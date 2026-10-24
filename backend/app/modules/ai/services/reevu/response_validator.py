@@ -124,7 +124,9 @@ def extract_numeric_citation_ids(content: str) -> list[str]:
 class ResponseValidator:
     """Reject claims that cannot be traced to evidence or computations."""
 
-    def validate_claims(self, claims: list[ClaimItem], evidence_pack: EvidencePack) -> ValidationResult:
+    def validate_claims(
+        self, claims: list[ClaimItem], evidence_pack: EvidencePack
+    ) -> ValidationResult:
         errors: list[str] = []
         normalized_evidence = {_normalize_ref(ref) for ref in evidence_pack.evidence_refs}
 
@@ -135,14 +137,20 @@ class ResponseValidator:
                     continue
 
                 missing_refs = [
-                    ref for ref in claim.evidence_refs if _normalize_ref(ref) not in normalized_evidence
+                    ref
+                    for ref in claim.evidence_refs
+                    if _normalize_ref(ref) not in normalized_evidence
                 ]
                 if missing_refs:
-                    errors.append(f"claim[{index}] has unmatched evidence refs: {', '.join(missing_refs)}")
+                    errors.append(
+                        f"claim[{index}] has unmatched evidence refs: {', '.join(missing_refs)}"
+                    )
 
             if claim.claim_type == "quantitative":
                 missing_calculations = [
-                    calc_id for calc_id in claim.calculation_ids if calc_id not in evidence_pack.calculation_ids
+                    calc_id
+                    for calc_id in claim.calculation_ids
+                    if calc_id not in evidence_pack.calculation_ids
                 ]
                 if missing_calculations:
                     errors.append(

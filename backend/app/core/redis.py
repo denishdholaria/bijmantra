@@ -381,12 +381,12 @@ class InMemoryFallback:
     """
     In-memory fallback when Redis is unavailable.
 
-    WARNING: This is NOT production-ready!
+    Prototype-only process-local fallback:
     - Data lost on restart
     - Not shared across instances
     - No automatic expiration
 
-    Use only for development/testing.
+    Use only for legacy-prototype development and tests.
     """
 
     def __init__(self):

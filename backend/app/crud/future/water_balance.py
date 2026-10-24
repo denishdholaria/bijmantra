@@ -6,7 +6,7 @@ CRUD operations for Water Balance
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.crud.base import CRUDBase
+from brain.shared import CRUDBase
 from app.models.future.water_balance import WaterBalance
 from app.schemas.future.water_irrigation import WaterBalanceBase, WaterBalanceCreate
 

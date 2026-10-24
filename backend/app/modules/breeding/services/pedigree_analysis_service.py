@@ -21,6 +21,7 @@ logger = logging.getLogger(__name__)
 @dataclass
 class Individual:
     """Individual in pedigree"""
+
     id: str
     sire_id: str | None = None
     dam_id: str | None = None
@@ -40,6 +41,7 @@ class Individual:
 @dataclass
 class PedigreeStats:
     """Pedigree statistics"""
+
     n_individuals: int
     n_founders: int
     n_generations: int
@@ -67,10 +69,7 @@ class PedigreeService:
         self.individuals: dict[str, Individual] = {}
         self.a_matrix: dict[tuple[str, str], float] = {}
 
-    def load_pedigree(
-        self,
-        pedigree_data: list[dict[str, Any]]
-    ) -> PedigreeStats:
+    def load_pedigree(self, pedigree_data: list[dict[str, Any]]) -> PedigreeStats:
         """
         Load pedigree data
 
@@ -113,8 +112,7 @@ class PedigreeService:
         self._calculate_inbreeding()
 
         # Calculate statistics
-        founders = [i for i in self.individuals.values()
-                   if i.sire_id is None and i.dam_id is None]
+        founders = [i for i in self.individuals.values() if i.sire_id is None and i.dam_id is None]
 
         inbreeding_values = [i.inbreeding for i in self.individuals.values()]
 
@@ -122,7 +120,9 @@ class PedigreeService:
             n_individuals=len(self.individuals),
             n_founders=len(founders),
             n_generations=max(i.generation for i in self.individuals.values()) + 1,
-            avg_inbreeding=sum(inbreeding_values) / len(inbreeding_values) if inbreeding_values else 0,
+            avg_inbreeding=sum(inbreeding_values) / len(inbreeding_values)
+            if inbreeding_values
+            else 0,
             max_inbreeding=max(inbreeding_values) if inbreeding_values else 0,
             completeness=self._calculate_completeness(),
         )
@@ -151,10 +151,7 @@ class PedigreeService:
         F(i) = 0.5 * A(sire, dam)
         """
         # Sort by generation
-        sorted_ids = sorted(
-            self.individuals.keys(),
-            key=lambda x: self.individuals[x].generation
-        )
+        sorted_ids = sorted(self.individuals.keys(), key=lambda x: self.individuals[x].generation)
 
         # Initialize A-matrix diagonal for founders
         for ind_id in sorted_ids:
@@ -231,10 +228,7 @@ class PedigreeService:
 
         return (total_completeness / n_non_founders * 100) if n_non_founders > 0 else 100.0
 
-    def get_relationship_matrix(
-        self,
-        individual_ids: list[str] | None = None
-    ) -> dict[str, Any]:
+    def get_relationship_matrix(self, individual_ids: list[str] | None = None) -> dict[str, Any]:
         """
         Get additive relationship matrix (A-matrix)
 
@@ -259,11 +253,7 @@ class PedigreeService:
             "n_individuals": len(ids),
         }
 
-    def get_ancestors(
-        self,
-        individual_id: str,
-        max_generations: int = 5
-    ) -> dict[str, Any]:
+    def get_ancestors(self, individual_id: str, max_generations: int = 5) -> dict[str, Any]:
         """
         Trace ancestors of an individual
 
@@ -301,11 +291,7 @@ class PedigreeService:
             "tree": trace(individual_id, 0),
         }
 
-    def get_descendants(
-        self,
-        individual_id: str,
-        max_generations: int = 3
-    ) -> dict[str, Any]:
+    def get_descendants(self, individual_id: str, max_generations: int = 3) -> dict[str, Any]:
         """
         Find descendants of an individual
 
@@ -338,17 +324,11 @@ class PedigreeService:
 
         return {
             "individual": individual_id,
-            "descendants_by_generation": {
-                f"gen_{k}": v for k, v in descendants.items() if k > 0
-            },
+            "descendants_by_generation": {f"gen_{k}": v for k, v in descendants.items() if k > 0},
             "total_descendants": sum(len(v) for k, v in descendants.items() if k > 0),
         }
 
-    def calculate_coancestry(
-        self,
-        id1: str,
-        id2: str
-    ) -> dict[str, Any]:
+    def calculate_coancestry(self, id1: str, id2: str) -> dict[str, Any]:
         """
         Calculate coefficient of coancestry between two individuals
 
@@ -391,10 +371,7 @@ class PedigreeService:
             return None
         return self.individuals[individual_id].to_dict()
 
-    def list_individuals(
-        self,
-        generation: int | None = None
-    ) -> list[dict[str, Any]]:
+    def list_individuals(self, generation: int | None = None) -> list[dict[str, Any]]:
         """List all individuals, optionally filtered by generation"""
         result = []
         for ind in self.individuals.values():

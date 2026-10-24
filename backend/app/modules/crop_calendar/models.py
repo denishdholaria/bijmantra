@@ -1,17 +1,18 @@
 from sqlalchemy import Column, Date, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import relationship
 
-from app.models.base import BaseModel
+from brain.shared import BaseModel
 
 
 class ActivityType(BaseModel):
     """Reference table for types of farming activities"""
+
     __tablename__ = "activity_types"
 
     organization_id = Column(Integer, ForeignKey("organizations.id"), nullable=False, index=True)
     name = Column(String(255), nullable=False)
     description = Column(Text)
-    category = Column(String(100)) # e.g., "Field Prep", "Planting", "Harvest"
+    category = Column(String(100))  # e.g., "Field Prep", "Planting", "Harvest"
 
     # Relationships
     organization = relationship("Organization")
@@ -19,10 +20,13 @@ class ActivityType(BaseModel):
 
 class GrowthStage(BaseModel):
     """Growth stages defined for a crop"""
+
     __tablename__ = "growth_stages"
 
     organization_id = Column(Integer, ForeignKey("organizations.id"), nullable=False, index=True)
-    crop_id = Column(String(255), nullable=False, index=True) # Linking to crop identifier (string based for now to match service)
+    crop_id = Column(
+        String(255), nullable=False, index=True
+    )  # Linking to crop identifier (string based for now to match service)
     stage_name = Column(String(255), nullable=False)
     days_from_sowing = Column(Integer, nullable=False)
     description = Column(Text)
@@ -33,10 +37,11 @@ class GrowthStage(BaseModel):
 
 class CropCalendar(BaseModel):
     """Represents a planting event or crop cycle"""
+
     __tablename__ = "crop_calendars"
 
     organization_id = Column(Integer, ForeignKey("organizations.id"), nullable=False, index=True)
-    crop_id = Column(String(255), nullable=False, index=True) # crop type identifier
+    crop_id = Column(String(255), nullable=False, index=True)  # crop type identifier
     trial_id = Column(String(255), index=True)
 
     planting_date = Column(Date, nullable=False)
@@ -47,7 +52,7 @@ class CropCalendar(BaseModel):
     location_name = Column(String(255))
 
     area_hectares = Column(Float)
-    status = Column(String(50), default="planned") # planned, active, completed, cancelled
+    status = Column(String(50), default="planned")  # planned, active, completed, cancelled
 
     notes = Column(Text)
 
@@ -55,11 +60,14 @@ class CropCalendar(BaseModel):
     organization = relationship("Organization")
     location = relationship("Location")
     events = relationship("ScheduleEvent", back_populates="calendar", cascade="all, delete-orphan")
-    harvest_windows = relationship("HarvestWindow", back_populates="calendar", cascade="all, delete-orphan")
+    harvest_windows = relationship(
+        "HarvestWindow", back_populates="calendar", cascade="all, delete-orphan"
+    )
 
 
 class ScheduleEvent(BaseModel):
     """Specific event scheduled on the calendar"""
+
     __tablename__ = "schedule_events"
 
     organization_id = Column(Integer, ForeignKey("organizations.id"), nullable=False, index=True)
@@ -69,18 +77,23 @@ class ScheduleEvent(BaseModel):
     activity_name = Column(String(255), nullable=False)
     scheduled_date = Column(Date, nullable=False)
     completed_date = Column(Date)
-    status = Column(String(50), default="pending") # pending, completed, overdue, skipped, in_progress
+    status = Column(
+        String(50), default="pending"
+    )  # pending, completed, overdue, skipped, in_progress
     notes = Column(Text)
 
     # Relationships
     organization = relationship("Organization")
     calendar = relationship("CropCalendar", back_populates="events")
     activity_type = relationship("ActivityType")
-    resource_requirements = relationship("ResourceRequirement", back_populates="event", cascade="all, delete-orphan")
+    resource_requirements = relationship(
+        "ResourceRequirement", back_populates="event", cascade="all, delete-orphan"
+    )
 
 
 class ResourceRequirement(BaseModel):
     """Resources required for a schedule event"""
+
     __tablename__ = "resource_requirements"
 
     organization_id = Column(Integer, ForeignKey("organizations.id"), nullable=False, index=True)
@@ -99,6 +112,7 @@ class ResourceRequirement(BaseModel):
 
 class HarvestWindow(BaseModel):
     """Predicted harvest window"""
+
     __tablename__ = "harvest_windows"
 
     organization_id = Column(Integer, ForeignKey("organizations.id"), nullable=False, index=True)
@@ -108,7 +122,7 @@ class HarvestWindow(BaseModel):
     window_end = Column(Date, nullable=False)
     predicted_yield = Column(Float)
     unit = Column(String(50))
-    confidence_level = Column(Float) # 0.0 to 1.0
+    confidence_level = Column(Float)  # 0.0 to 1.0
 
     # Relationships
     organization = relationship("Organization")

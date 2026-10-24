@@ -4,7 +4,6 @@ Revision ID: 025
 Revises: 024
 Create Date: 2026-01-05
 
-Jules Session: germplasm-progeny-impl-15629767980660815179
 """
 from alembic import op
 import sqlalchemy as sa

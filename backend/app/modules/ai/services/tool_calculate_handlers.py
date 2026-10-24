@@ -185,8 +185,8 @@ async def _resolve_database_backed_gblup_inputs(
     study_id: str | None,
 ) -> dict[str, Any]:
     from app.models.core import Study, Trial
-    from app.models.germplasm import Germplasm
     from app.models.genotyping import Call, CallSet, Variant
+    from app.models.germplasm import Germplasm
     from app.models.phenotyping import Observation, ObservationVariable
 
     normalized_trait = " ".join(trait.lower().split())
@@ -220,7 +220,9 @@ async def _resolve_database_backed_gblup_inputs(
         .where(Observation.organization_id == organization_id)
         .where(
             or_(
-                func.lower(ObservationVariable.observation_variable_name).like(f"%{normalized_trait}%"),
+                func.lower(ObservationVariable.observation_variable_name).like(
+                    f"%{normalized_trait}%"
+                ),
                 func.lower(ObservationVariable.trait_name).like(f"%{normalized_trait}%"),
             )
         )
@@ -412,7 +414,8 @@ async def _resolve_database_backed_gblup_inputs(
             ],
             "entities": {
                 "resolved_germplasm_ids": [
-                    phenotype_entries[normalized_label]["label"] for normalized_label in resolved_labels
+                    phenotype_entries[normalized_label]["label"]
+                    for normalized_label in resolved_labels
                 ],
                 "resolved_study_ids": resolved_study_ids,
                 "resolved_trial_ids": resolved_trial_ids,
@@ -430,8 +433,16 @@ async def _resolve_database_backed_gblup_inputs(
 
     ordered_variant_keys = [
         variant_key
-        for variant_key in sorted(shared_variant_keys, key=lambda key: variant_rank.get(key, (float("inf"), key)))
-        if len({genotype_rows_by_label[normalized_label][variant_key] for normalized_label in resolved_labels}) > 1
+        for variant_key in sorted(
+            shared_variant_keys, key=lambda key: variant_rank.get(key, (float("inf"), key))
+        )
+        if len(
+            {
+                genotype_rows_by_label[normalized_label][variant_key]
+                for normalized_label in resolved_labels
+            }
+        )
+        > 1
     ]
 
     if not ordered_variant_keys:
@@ -458,7 +469,8 @@ async def _resolve_database_backed_gblup_inputs(
             ],
             "entities": {
                 "resolved_germplasm_ids": [
-                    phenotype_entries[normalized_label]["label"] for normalized_label in resolved_labels
+                    phenotype_entries[normalized_label]["label"]
+                    for normalized_label in resolved_labels
                 ],
                 "resolved_study_ids": resolved_study_ids,
                 "resolved_trial_ids": resolved_trial_ids,
@@ -471,11 +483,17 @@ async def _resolve_database_backed_gblup_inputs(
         }
 
     phenotype_values = [
-        float(sum(phenotype_entries[normalized_label]["values"]) / len(phenotype_entries[normalized_label]["values"]))
+        float(
+            sum(phenotype_entries[normalized_label]["values"])
+            / len(phenotype_entries[normalized_label]["values"])
+        )
         for normalized_label in resolved_labels
     ]
     genotype_matrix = [
-        [genotype_rows_by_label[normalized_label][variant_key] for variant_key in ordered_variant_keys]
+        [
+            genotype_rows_by_label[normalized_label][variant_key]
+            for variant_key in ordered_variant_keys
+        ]
         for normalized_label in resolved_labels
     ]
 
@@ -483,7 +501,9 @@ async def _resolve_database_backed_gblup_inputs(
         "success": True,
         "phenotype_values": phenotype_values,
         "genotype_matrix": genotype_matrix,
-        "germplasm_labels": [phenotype_entries[normalized_label]["label"] for normalized_label in resolved_labels],
+        "germplasm_labels": [
+            phenotype_entries[normalized_label]["label"] for normalized_label in resolved_labels
+        ],
         "retrieval_audit": {
             "services": [
                 "calculate_breeding_value.database_training_population.observations",
@@ -509,7 +529,8 @@ async def _resolve_database_backed_gblup_inputs(
                     if isinstance(germplasm_id, str) and germplasm_id.strip()
                 ],
                 "resolved_germplasm_ids": [
-                    phenotype_entries[normalized_label]["label"] for normalized_label in resolved_labels
+                    phenotype_entries[normalized_label]["label"]
+                    for normalized_label in resolved_labels
                 ],
                 "resolved_study_ids": resolved_study_ids,
                 "resolved_trial_ids": resolved_trial_ids,
@@ -621,7 +642,9 @@ async def _build_gblup_compute_response(
                 "candidate": label,
                 "score": breeding_value,
                 "reliability": reliabilities[idx],
-                "evidence_refs": [ref["entity_id"] for ref in success_response["provenance"]["evidence_refs"]],
+                "evidence_refs": [
+                    ref["entity_id"] for ref in success_response["provenance"]["evidence_refs"]
+                ],
                 "calculation_method_refs": [
                     ref["entity_id"]
                     for ref in success_response["provenance"]["evidence_refs"]
@@ -632,13 +655,17 @@ async def _build_gblup_compute_response(
                     f"with reliability {reliabilities[idx]:.2f}"
                 ),
             }
-            for idx, (label, breeding_value) in enumerate(zip(labels, breeding_values, strict=False))
+            for idx, (label, breeding_value) in enumerate(
+                zip(labels, breeding_values, strict=False)
+            )
         ],
         key=lambda item: item["score"],
         reverse=True,
     )
     evidence_refs = [ref["entity_id"] for ref in success_response["provenance"]["evidence_refs"]]
-    calculation_ids = [step["step_id"] for step in success_response["provenance"]["calculation_steps"]]
+    calculation_ids = [
+        step["step_id"] for step in success_response["provenance"]["calculation_steps"]
+    ]
     confidence_score = round(sum(reliabilities) / len(reliabilities), 2) if reliabilities else 0.0
     evidence_envelope = shared.build_compute_evidence_envelope(
         routine="gblup",
@@ -682,7 +709,9 @@ async def _build_gblup_compute_response(
     retrieval_audit_payload["entities"].setdefault("method", "GBLUP")
     retrieval_audit_payload["entities"]["n_individuals"] = len(labels)
     if g_matrix is not None:
-        retrieval_audit_payload["entities"]["relationship_matrix_shape"] = input_summary.relationship_matrix_shape
+        retrieval_audit_payload["entities"]["relationship_matrix_shape"] = (
+            input_summary.relationship_matrix_shape
+        )
     else:
         retrieval_audit_payload["entities"]["n_markers"] = input_summary.n_markers
 
@@ -735,7 +764,9 @@ async def _build_gblup_compute_response(
                 "converged": output.converged,
             },
             "gebv_result": _serialize_gebv_result(genomic_prediction),
-            "calculation_method_refs": [ref for ref in evidence_refs if str(ref).startswith("fn:compute.")],
+            "calculation_method_refs": [
+                ref for ref in evidence_refs if str(ref).startswith("fn:compute.")
+            ],
             "evidence_refs": evidence_refs,
             "calculation_ids": calculation_ids,
             "response_contract_version": COMPUTE_CONTRACT_VERSION,
@@ -828,7 +859,9 @@ async def handle_calculate(
                             shared,
                             organization_id=org_id,
                             trait=trait,
-                            germplasm_ids=germplasm_ids if isinstance(germplasm_ids, list) else None,
+                            germplasm_ids=germplasm_ids
+                            if isinstance(germplasm_ids, list)
+                            else None,
                             crop=crop,
                             study_id=study_id,
                             missing_inputs=["phenotypes", "genotype_matrix or g_matrix"],
@@ -850,25 +883,33 @@ async def handle_calculate(
                             shared,
                             organization_id=org_id,
                             trait=trait,
-                            germplasm_ids=germplasm_ids if isinstance(germplasm_ids, list) else None,
+                            germplasm_ids=germplasm_ids
+                            if isinstance(germplasm_ids, list)
+                            else None,
                             crop=crop,
                             study_id=study_id,
                             missing_inputs=list(
-                                resolved_inputs.get("missing_inputs") or ["phenotypes", "genotype_matrix or g_matrix"]
+                                resolved_inputs.get("missing_inputs")
+                                or ["phenotypes", "genotype_matrix or g_matrix"]
                             ),
                             message=str(
                                 resolved_inputs.get("message")
                                 or "Matrix-backed deterministic GBLUP inputs are required; REEVU will not silently substitute BLUP."
                             ),
                             services=list(
-                                resolved_inputs.get("services") or ["calculate_breeding_value.input_validation"]
+                                resolved_inputs.get("services")
+                                or ["calculate_breeding_value.input_validation"]
                             ),
                             tables=list(resolved_inputs.get("tables") or []),
                             extra_entities=(
-                                resolved_inputs.get("entities") if isinstance(resolved_inputs.get("entities"), dict) else None
+                                resolved_inputs.get("entities")
+                                if isinstance(resolved_inputs.get("entities"), dict)
+                                else None
                             ),
                             extra_scope=(
-                                resolved_inputs.get("scope") if isinstance(resolved_inputs.get("scope"), dict) else None
+                                resolved_inputs.get("scope")
+                                if isinstance(resolved_inputs.get("scope"), dict)
+                                else None
                             ),
                         )
 
@@ -1044,7 +1085,11 @@ async def handle_calculate(
                 for item in result.get("breeding_values") or result.get("top_10") or []
                 if isinstance(item, dict) and isinstance(item.get("reliability"), (int, float))
             ]
-            confidence_score = round(sum(reliability_values) / len(reliability_values), 2) if reliability_values else 0.0
+            confidence_score = (
+                round(sum(reliability_values) / len(reliability_values), 2)
+                if reliability_values
+                else 0.0
+            )
             calculation_step = {
                 "step_id": blup_method_ref,
                 "formula": "EBV = h^2 x (phenotype - mean)",
@@ -1163,7 +1208,9 @@ async def handle_calculate(
             }
 
     if function_name == "calculate_genetic_diversity":
-        from app.modules.genomics.services.genetic_diversity_service import genetic_diversity_service
+        from app.modules.genomics.services.genetic_diversity_service import (
+            genetic_diversity_service,
+        )
 
         org_id = params.get("organization_id", 1)
         population_id = params.get("population_id")

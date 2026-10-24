@@ -9,8 +9,8 @@ Reference data includes:
 - Observation scales (standard measurement scales)
 - Standard traits (common traits used in plant breeding)
 
-This data is NOT demo data - it's foundational reference data that
-any production deployment needs.
+This data is NOT demo data; it is foundational reference data used by the
+legacy prototype runtime.
 """
 
 import logging
@@ -81,7 +81,7 @@ class ReferenceDataSeeder(BaseSeeder):
 
     def should_run(self, env: str = "dev") -> bool:
         """
-        Reference data should ALWAYS run, even in production.
+        Reference data should run in every legacy-prototype environment.
         Override base class to ignore SEED_DEMO_DATA setting.
         """
         # Reference data is needed in all environments

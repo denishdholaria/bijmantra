@@ -67,7 +67,7 @@ def upgrade() -> None:
     """)
 
     # Step 4: Add retention policy — drop data older than 90 days
-    # In production, override with TIMESCALE_RETENTION_DAYS env var via a separate config
+    # Any promoted deployment must own retention configuration explicitly.
     op.execute("""
         SELECT add_retention_policy('iot_telemetry', INTERVAL '90 days', if_not_exists => true)
     """)

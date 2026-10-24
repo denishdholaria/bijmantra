@@ -147,7 +147,7 @@ class NimClient:
         model: str | None = None,
         max_tokens: int = 1024,
         temperature: float = 0.7,
-    ) -> AsyncGenerator[str, None]:
+    ) -> AsyncGenerator[str]:
         """Yield token chunks from a streaming NIM chat request."""
         target_model = model or self.model
         client = await self._get_http_client()
@@ -169,7 +169,9 @@ class NimClient:
             ) as response:
                 if response.status_code == 429 and attempt < _MAX_RETRIES:
                     attempt += 1
-                    logger.warning("[NIM] 429 rate-limited (stream); retrying in %.1fs", _RETRY_BACKOFF_SECONDS)
+                    logger.warning(
+                        "[NIM] 429 rate-limited (stream); retrying in %.1fs", _RETRY_BACKOFF_SECONDS
+                    )
                     await asyncio.sleep(_RETRY_BACKOFF_SECONDS)
                     continue
 
@@ -200,7 +202,7 @@ class NimClient:
         if self._client and not self._client.is_closed:
             await self._client.aclose()
 
-    async def __aenter__(self) -> "NimClient":
+    async def __aenter__(self) -> NimClient:
         return self
 
     async def __aexit__(self, *_: object) -> None:

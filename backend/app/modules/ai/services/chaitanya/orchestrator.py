@@ -36,6 +36,7 @@ _CHAITANYA_ACTION_SUMMARY_RE = re.compile(
 
 class PostureLevel(StrEnum):
     """System security posture levels."""
+
     NORMAL = "normal"  # Business as usual
     ELEVATED = "elevated"  # Increased monitoring
     HIGH = "high"  # Active threats detected
@@ -46,6 +47,7 @@ class PostureLevel(StrEnum):
 @dataclass
 class SystemPosture:
     """Current system security and health posture."""
+
     level: PostureLevel
     health_score: float  # 0-100
     security_score: float  # 0-100
@@ -73,6 +75,7 @@ class SystemPosture:
 @dataclass
 class OrchestratedAction:
     """Record of an orchestrated action across systems."""
+
     id: str
     timestamp: datetime
     trigger: str  # What triggered this action
@@ -120,7 +123,9 @@ class Chaitanya:
         return priorities[level]
 
     @staticmethod
-    def _posture_source_request(old: PostureLevel, new: PostureLevel, *, reason: str, manual: bool) -> str:
+    def _posture_source_request(
+        old: PostureLevel, new: PostureLevel, *, reason: str, manual: bool
+    ) -> str:
         prefix = "Manual posture override" if manual else "Automatic posture transition"
         return f"{prefix}: {old.value} -> {new.value}. {reason}".strip()
 
@@ -132,7 +137,7 @@ class Chaitanya:
         reason: str,
         manual: bool,
         actions_taken: list[dict[str, Any]],
-        mission_state: "OrchestratorMissionStateService" | None,
+        mission_state: OrchestratorMissionStateService | None,
     ) -> None:
         if mission_state is None:
             return
@@ -142,7 +147,7 @@ class Chaitanya:
         try:
             mission = await mission_state.register_mission(
                 objective=f"CHAITANYA posture transition: {old.value} -> {new.value}",
-                owner="OmShriMaatreNamaha",
+                owner="chaitanya",
                 priority=self._priority_for_posture(new),
                 producer_key=_CHAITANYA_PRODUCER_KEY,
                 source_request=self._posture_source_request(old, new, reason=reason, manual=manual),
@@ -241,7 +246,7 @@ class Chaitanya:
 
     async def _list_chaitanya_snapshots(
         self,
-        mission_state: "OrchestratorMissionStateService",
+        mission_state: OrchestratorMissionStateService,
     ) -> list[Any]:
         missions = await mission_state.repository.list_missions()
         relevant = [mission for mission in missions if self._is_chaitanya_mission(mission)]
@@ -253,7 +258,7 @@ class Chaitanya:
 
     async def _get_chaitanya_snapshot(
         self,
-        mission_state: "OrchestratorMissionStateService",
+        mission_state: OrchestratorMissionStateService,
         mission_id: str,
     ) -> Any | None:
         try:
@@ -271,7 +276,9 @@ class Chaitanya:
         passed = sum(1 for item in snapshot.verification_runs if item.result.value == "passed")
         warned = sum(1 for item in snapshot.verification_runs if item.result.value == "warned")
         failed = sum(1 for item in snapshot.verification_runs if item.result.value == "failed")
-        last_verified_at = max((item.executed_at for item in snapshot.verification_runs), default=None)
+        last_verified_at = max(
+            (item.executed_at for item in snapshot.verification_runs), default=None
+        )
         return {
             "passed": passed,
             "warned": warned,
@@ -287,7 +294,9 @@ class Chaitanya:
         verification = self._verification_summary(snapshot)
         blocker_count = len(snapshot.blockers)
         escalation_needed = any(item.escalation_needed for item in snapshot.blockers)
-        completed_subtasks = sum(1 for item in snapshot.subtasks if item.status.value == "completed")
+        completed_subtasks = sum(
+            1 for item in snapshot.subtasks if item.status.value == "completed"
+        )
         action_items = self._project_durable_actions([snapshot], limit=100)
         systems_involved = action_items[0]["systems_involved"] if action_items else []
 
@@ -304,7 +313,9 @@ class Chaitanya:
             "manual": parsed["manual"] == "true",
             "subtask_total": len(snapshot.subtasks),
             "subtask_completed": completed_subtasks,
-            "action_count": sum(1 for item in snapshot.evidence_items if item.kind == "orchestrated_action"),
+            "action_count": sum(
+                1 for item in snapshot.evidence_items if item.kind == "orchestrated_action"
+            ),
             "systems_involved": systems_involved,
             "blocker_count": blocker_count,
             "escalation_needed": escalation_needed,
@@ -341,14 +352,16 @@ class Chaitanya:
             ],
             "actions": action_items[0]["actions_taken"] if action_items else [],
             "decision_classes": sorted({item.decision_class for item in snapshot.decision_notes}),
-            "verification_types": sorted({item.verification_type for item in snapshot.verification_runs}),
+            "verification_types": sorted(
+                {item.verification_type for item in snapshot.verification_runs}
+            ),
             "blocker_types": sorted({item.blocker_type for item in snapshot.blockers}),
             "verification": verification,
         }
 
     async def list_mission_inspection(
         self,
-        mission_state: "OrchestratorMissionStateService",
+        mission_state: OrchestratorMissionStateService,
         *,
         limit: int = 50,
     ) -> list[dict[str, Any]]:
@@ -358,7 +371,7 @@ class Chaitanya:
 
     async def get_mission_inspection_detail(
         self,
-        mission_state: "OrchestratorMissionStateService",
+        mission_state: OrchestratorMissionStateService,
         mission_id: str,
     ) -> dict[str, Any] | None:
         snapshot = await self._get_chaitanya_snapshot(mission_state, mission_id)
@@ -366,7 +379,9 @@ class Chaitanya:
             return None
         return self._mission_detail_projection(snapshot)
 
-    def _project_durable_posture_history(self, snapshots: list[Any], limit: int) -> list[dict[str, Any]]:
+    def _project_durable_posture_history(
+        self, snapshots: list[Any], limit: int
+    ) -> list[dict[str, Any]]:
         history: list[dict[str, Any]] = []
         for snapshot in snapshots:
             parsed = self._parse_chaitanya_transition(snapshot.mission.source_request)
@@ -410,10 +425,7 @@ class Chaitanya:
                 )
 
             systems_involved = sorted(
-                {
-                    assignment.assigned_role.lower()
-                    for assignment in snapshot.assignments
-                }
+                {assignment.assigned_role.lower() for assignment in snapshot.assignments}
                 or {item["system"] for item in actions_taken}
             )
             actions.append(
@@ -425,7 +437,9 @@ class Chaitanya:
                     "actions_taken": actions_taken,
                     "posture_before": parsed["from"],
                     "posture_after": parsed["to"],
-                    "success": all(item.result.value == "passed" for item in snapshot.verification_runs)
+                    "success": all(
+                        item.result.value == "passed" for item in snapshot.verification_runs
+                    )
                     if snapshot.verification_runs
                     else snapshot.mission.status.value == "completed",
                     "notes": snapshot.mission.final_summary or "",
@@ -435,12 +449,16 @@ class Chaitanya:
 
     async def assess_posture(
         self,
-        mission_state: "OrchestratorMissionStateService" | None = None,
+        mission_state: OrchestratorMissionStateService | None = None,
     ) -> SystemPosture:
         """Assess current system posture by querying RAKSHAKA and PRAHARI."""
 
         # Import here to avoid circular imports
-        from app.modules.core.services.prahari import security_observer, threat_analyzer, threat_responder
+        from app.modules.core.services.prahari import (
+            security_observer,
+            threat_analyzer,
+            threat_responder,
+        )
         from app.modules.core.services.rakshaka import anomaly_detector, health_monitor
 
         # Get health metrics from RAKSHAKA
@@ -455,7 +473,7 @@ class Chaitanya:
         # Calculate scores
         health_score = self._calculate_health_score(health)
         security_score = self._calculate_security_score(security_stats, threat_stats)
-        overall_score = (health_score * 0.4 + security_score * 0.6)
+        overall_score = health_score * 0.4 + security_score * 0.6
 
         # Count active issues
         active_threats = threat_stats.get("assessments_24h", 0)
@@ -566,33 +584,43 @@ class Chaitanya:
 
         return max(0, score)
 
-    def _determine_posture_level(self, threats: int, anomalies: int,
-                                 security_score: float) -> PostureLevel:
+    def _determine_posture_level(
+        self, threats: int, anomalies: int, security_score: float
+    ) -> PostureLevel:
         """Determine appropriate posture level based on metrics."""
 
-        if (threats >= self._thresholds["lockdown"]["threats"] or
-            security_score <= self._thresholds["lockdown"]["security_score"]):
+        if (
+            threats >= self._thresholds["lockdown"]["threats"]
+            or security_score <= self._thresholds["lockdown"]["security_score"]
+        ):
             return PostureLevel.LOCKDOWN
 
-        if (threats >= self._thresholds["severe"]["threats"] or
-            anomalies >= self._thresholds["severe"]["anomalies"] or
-            security_score <= self._thresholds["severe"]["security_score"]):
+        if (
+            threats >= self._thresholds["severe"]["threats"]
+            or anomalies >= self._thresholds["severe"]["anomalies"]
+            or security_score <= self._thresholds["severe"]["security_score"]
+        ):
             return PostureLevel.SEVERE
 
-        if (threats >= self._thresholds["high"]["threats"] or
-            anomalies >= self._thresholds["high"]["anomalies"] or
-            security_score <= self._thresholds["high"]["security_score"]):
+        if (
+            threats >= self._thresholds["high"]["threats"]
+            or anomalies >= self._thresholds["high"]["anomalies"]
+            or security_score <= self._thresholds["high"]["security_score"]
+        ):
             return PostureLevel.HIGH
 
-        if (threats >= self._thresholds["elevated"]["threats"] or
-            anomalies >= self._thresholds["elevated"]["anomalies"] or
-            security_score <= self._thresholds["elevated"]["security_score"]):
+        if (
+            threats >= self._thresholds["elevated"]["threats"]
+            or anomalies >= self._thresholds["elevated"]["anomalies"]
+            or security_score <= self._thresholds["elevated"]["security_score"]
+        ):
             return PostureLevel.ELEVATED
 
         return PostureLevel.NORMAL
 
-    def _generate_recommendations(self, health: dict, security_stats: dict,
-                                  threat_stats: dict, posture: PostureLevel) -> list[str]:
+    def _generate_recommendations(
+        self, health: dict, security_stats: dict, threat_stats: dict, posture: PostureLevel
+    ) -> list[str]:
         """Generate actionable recommendations."""
         recommendations = []
 
@@ -631,17 +659,19 @@ class Chaitanya:
         old: PostureLevel,
         new: PostureLevel,
         *,
-        mission_state: "OrchestratorMissionStateService" | None = None,
+        mission_state: OrchestratorMissionStateService | None = None,
     ):
         """Handle posture level change with appropriate actions."""
 
         logger.warning(f"Posture change: {old.value} -> {new.value}")
 
-        self._posture_history.append({
-            "timestamp": datetime.now(UTC).isoformat(),
-            "from": old.value,
-            "to": new.value,
-        })
+        self._posture_history.append(
+            {
+                "timestamp": datetime.now(UTC).isoformat(),
+                "from": old.value,
+                "to": new.value,
+            }
+        )
 
         # Auto-response based on posture escalation
         if not self._auto_response_enabled:
@@ -654,29 +684,38 @@ class Chaitanya:
             from app.modules.core.services.rakshaka import healer
             from app.modules.core.services.rakshaka.healer import HealingStrategy
 
-            action = await healer.heal(HealingStrategy.RATE_LIMIT, params={
-                "duration_seconds": 300,
-                "requests_per_second": 5,
-            })
-            actions_taken.append({"system": "rakshaka", "action": "rate_limit", "result": action.result})
+            action = await healer.heal(
+                HealingStrategy.RATE_LIMIT,
+                params={
+                    "duration_seconds": 300,
+                    "requests_per_second": 5,
+                },
+            )
+            actions_taken.append(
+                {"system": "rakshaka", "action": "rate_limit", "result": action.result}
+            )
 
         if new == PostureLevel.LOCKDOWN:
             # Additional lockdown measures
             logger.critical("LOCKDOWN MODE ACTIVATED")
-            actions_taken.append({"system": "chaitanya", "action": "lockdown_alert", "result": "Alert sent"})
+            actions_taken.append(
+                {"system": "chaitanya", "action": "lockdown_alert", "result": "Alert sent"}
+            )
 
         # Record orchestrated action
         if actions_taken:
-            self._orchestrated_actions.append(OrchestratedAction(
-                id=self._generate_action_id(),
-                timestamp=datetime.now(UTC),
-                trigger=f"posture_change_{old.value}_to_{new.value}",
-                systems_involved=list({a["system"] for a in actions_taken}),
-                actions_taken=actions_taken,
-                posture_before=old,
-                posture_after=new,
-                success=True,
-            ))
+            self._orchestrated_actions.append(
+                OrchestratedAction(
+                    id=self._generate_action_id(),
+                    timestamp=datetime.now(UTC),
+                    trigger=f"posture_change_{old.value}_to_{new.value}",
+                    systems_involved=list({a["system"] for a in actions_taken}),
+                    actions_taken=actions_taken,
+                    posture_before=old,
+                    posture_after=new,
+                    success=True,
+                )
+            )
 
         await self._record_mission_state(
             old=old,
@@ -690,7 +729,7 @@ class Chaitanya:
     async def handle_security_event(
         self,
         event_data: dict,
-        mission_state: "OrchestratorMissionStateService" | None = None,
+        mission_state: OrchestratorMissionStateService | None = None,
     ) -> dict[str, Any]:
         """
         Handle a security event by coordinating PRAHARI analysis and response.
@@ -739,7 +778,7 @@ class Chaitanya:
     async def handle_health_anomaly(
         self,
         anomaly_data: dict,
-        mission_state: "OrchestratorMissionStateService" | None = None,
+        mission_state: OrchestratorMissionStateService | None = None,
     ) -> dict[str, Any]:
         """
         Handle a health anomaly by coordinating RAKSHAKA healing.
@@ -772,19 +811,21 @@ class Chaitanya:
         self,
         level: PostureLevel,
         reason: str = "",
-        mission_state: "OrchestratorMissionStateService" | None = None,
+        mission_state: OrchestratorMissionStateService | None = None,
     ) -> dict[str, Any]:
         """Manually set system posture level."""
         old = self._current_posture
         self._current_posture = level
 
-        self._posture_history.append({
-            "timestamp": datetime.now(UTC).isoformat(),
-            "from": old.value,
-            "to": level.value,
-            "manual": True,
-            "reason": reason,
-        })
+        self._posture_history.append(
+            {
+                "timestamp": datetime.now(UTC).isoformat(),
+                "from": old.value,
+                "to": level.value,
+                "manual": True,
+                "reason": reason,
+            }
+        )
 
         logger.warning(f"Manual posture change: {old.value} -> {level.value}. Reason: {reason}")
 
@@ -815,7 +856,7 @@ class Chaitanya:
     async def get_posture_history(
         self,
         limit: int = 50,
-        mission_state: "OrchestratorMissionStateService" | None = None,
+        mission_state: OrchestratorMissionStateService | None = None,
     ) -> list[dict]:
         """Get posture change history."""
         if mission_state is not None:
@@ -828,7 +869,7 @@ class Chaitanya:
     async def get_orchestrated_actions(
         self,
         limit: int = 50,
-        mission_state: "OrchestratorMissionStateService" | None = None,
+        mission_state: OrchestratorMissionStateService | None = None,
     ) -> list[dict]:
         """Get history of orchestrated actions."""
         if mission_state is not None:
@@ -869,10 +910,14 @@ class Chaitanya:
 
     async def get_unified_dashboard(
         self,
-        mission_state: "OrchestratorMissionStateService" | None = None,
+        mission_state: OrchestratorMissionStateService | None = None,
     ) -> dict[str, Any]:
         """Get unified dashboard data from all systems."""
-        from app.modules.core.services.prahari import security_observer, threat_analyzer, threat_responder
+        from app.modules.core.services.prahari import (
+            security_observer,
+            threat_analyzer,
+            threat_responder,
+        )
         from app.modules.core.services.rakshaka import anomaly_detector, healer, health_monitor
 
         posture = await self.assess_posture(mission_state=mission_state)
@@ -891,8 +936,12 @@ class Chaitanya:
                 "blocked_ips": threat_responder.get_blocked_ips()[:5],
             },
             "orchestration": {
-                "recent_actions": await self.get_orchestrated_actions(limit=5, mission_state=mission_state),
-                "posture_history": await self.get_posture_history(limit=5, mission_state=mission_state),
+                "recent_actions": await self.get_orchestrated_actions(
+                    limit=5, mission_state=mission_state
+                ),
+                "posture_history": await self.get_posture_history(
+                    limit=5, mission_state=mission_state
+                ),
                 "config": self.get_config(),
             },
         }

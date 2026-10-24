@@ -12,12 +12,13 @@ import math
 import statistics as _stats
 from collections import defaultdict
 from dataclasses import asdict, dataclass, field
-from typing import Any, Literal, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, Literal
 
 from scipy import stats as scipy_stats
 
 from app.modules.ai.services.statistics_calculator_service import ObservationData, TrialStatistics
 from app.schemas.reevu_envelope import CalculationStep, EvidenceRef, UncertaintyInfo
+
 
 if TYPE_CHECKING:
     from app.modules.ai.services.reevu.step_executor import IntermediateResultContext
@@ -146,26 +147,27 @@ class AnalyticsResult:
 
 # ── Temporal Reasoning Data Models ────────────────────────────────────────────
 
+
 @dataclass(slots=True)
 class TimePoint:
     """A single period in a time series with mean and 95% confidence interval."""
 
-    period: str         # e.g. "2023", "kharif-2024", "cycle-5"
+    period: str  # e.g. "2023", "kharif-2024", "cycle-5"
     mean: float
     n: int
-    ci_lower: float     # mean - 1.96 * std / sqrt(n)
-    ci_upper: float     # mean + 1.96 * std / sqrt(n)
+    ci_lower: float  # mean - 1.96 * std / sqrt(n)
+    ci_upper: float  # mean + 1.96 * std / sqrt(n)
 
 
 @dataclass(slots=True)
 class GeneticGainResult:
     """Genetic gain estimation across breeding cycles."""
 
-    gain_per_cycle: float           # absolute gain per cycle
-    gain_percent_per_cycle: float   # percentage gain per cycle
+    gain_per_cycle: float  # absolute gain per cycle
+    gain_percent_per_cycle: float  # percentage gain per cycle
     n_cycles: int
-    base_mean: float                # mean of first cycle
-    current_mean: float             # mean of last cycle
+    base_mean: float  # mean of first cycle
+    current_mean: float  # mean of last cycle
 
 
 @dataclass(slots=True)
@@ -175,8 +177,8 @@ class TemporalTrendResult:
     trait_name: str
     time_series: list[TimePoint]
     trend_direction: Literal["increasing", "decreasing", "stable", "insufficient_data"]
-    rate_of_change: float | None    # units per period
-    r_squared: float | None         # linear fit quality
+    rate_of_change: float | None  # units per period
+    r_squared: float | None  # linear fit quality
     genetic_gain: GeneticGainResult | None
     evidence_refs: list[EvidenceRef] = field(default_factory=list)
     calculation_steps: list[CalculationStep] = field(default_factory=list)
@@ -333,9 +335,7 @@ class AnalyticsEngine:
             insufficient_data = count < self.MIN_OBSERVATIONS_FOR_STATS
             flag = "low_sample_size" if insufficient_data else None
             if insufficient_data:
-                warnings.append(
-                    f"{germplasm_id} has only {count} observations for {trait_name}"
-                )
+                warnings.append(f"{germplasm_id} has only {count} observations for {trait_name}")
             first = germplasm_observations[0]
             entries.append(
                 RankedEntry(
@@ -419,8 +419,7 @@ class AnalyticsEngine:
             return self._safe_failure_result(
                 reason="insufficient_comparison_groups",
                 explanation=(
-                    "At least two germplasm groups need three or more observations "
-                    "for comparison."
+                    "At least two germplasm groups need three or more observations for comparison."
                 ),
                 data_available={
                     "observations": len(trait_observations),
@@ -631,9 +630,7 @@ class AnalyticsEngine:
             count = int(stats["count"])
             insufficient_data = count < self.MIN_OBSERVATIONS_FOR_STATS
             if insufficient_data:
-                warnings.append(
-                    f"{germplasm_id} has only {count} observations for {trait_name}"
-                )
+                warnings.append(f"{germplasm_id} has only {count} observations for {trait_name}")
 
             first = germplasm_observations[0]
             result.append(
@@ -717,7 +714,8 @@ class AnalyticsEngine:
         """
         # Filter by trait
         filtered = [
-            o for o in observations
+            o
+            for o in observations
             if (o.get("observation_variable_name") or "").lower() == trait_name.lower()
         ]
 
@@ -736,7 +734,7 @@ class AnalyticsEngine:
                     CalculationStep(
                         step_id="temporal_grouping",
                         description=f"No temporal grouping possible for trait '{trait_name}' "
-                                    f"using time_field='{time_field}'",
+                        f"using time_field='{time_field}'",
                         inputs={"n_observations": len(filtered)},
                         outputs={},
                     )
@@ -763,7 +761,7 @@ class AnalyticsEngine:
             CalculationStep(
                 step_id="temporal_grouping",
                 description=f"Grouped {len(filtered)} observations into {len(time_points)} "
-                            f"time periods by {time_field}",
+                f"time periods by {time_field}",
                 inputs={"n_observations": len(filtered), "time_field": time_field},
                 outputs={"n_periods": len(time_points)},
             ),
@@ -826,13 +824,15 @@ class AnalyticsEngine:
                 margin = 1.96 * std / math.sqrt(n)
             else:
                 margin = 0.0
-            time_points.append(TimePoint(
-                period=period,
-                mean=mean,
-                n=n,
-                ci_lower=mean - margin,
-                ci_upper=mean + margin,
-            ))
+            time_points.append(
+                TimePoint(
+                    period=period,
+                    mean=mean,
+                    n=n,
+                    ci_lower=mean - margin,
+                    ci_upper=mean + margin,
+                )
+            )
 
         # Sort chronologically — numeric periods sort numerically, strings lexicographically
         def _sort_key(tp: TimePoint) -> tuple[int, str]:
@@ -963,10 +963,18 @@ def extract_observations(context: IntermediateResultContext) -> list[dict[str, A
             if not isinstance(observation, dict):
                 continue
 
-            value = _parse_numeric_value(_first_present(
-                observation,
-                ("value", "observation_value", "observationValue", "value_numeric", "valueNumeric"),
-            ))
+            value = _parse_numeric_value(
+                _first_present(
+                    observation,
+                    (
+                        "value",
+                        "observation_value",
+                        "observationValue",
+                        "value_numeric",
+                        "valueNumeric",
+                    ),
+                )
+            )
             if value is None:
                 dropped_non_numeric += 1
                 continue
@@ -1013,18 +1021,26 @@ def extract_observations(context: IntermediateResultContext) -> list[dict[str, A
             observation_db_id = _string_or_none(
                 _first_present(
                     observation,
-                    ("observation_db_id", "observationDbId", "observation_id", "observationId", "id"),
+                    (
+                        "observation_db_id",
+                        "observationDbId",
+                        "observation_id",
+                        "observationId",
+                        "id",
+                    ),
                 )
             )
 
-            normalized.append({
-                "value": value,
-                "germplasm_id": germplasm_id or "unknown",
-                "germplasm_name": germplasm_name or germplasm_id or "Unknown germplasm",
-                "trait_name": trait_name or "unknown_trait",
-                "observation_db_id": observation_db_id,
-                "source_step_id": result.step_id,
-            })
+            normalized.append(
+                {
+                    "value": value,
+                    "germplasm_id": germplasm_id or "unknown",
+                    "germplasm_name": germplasm_name or germplasm_id or "Unknown germplasm",
+                    "trait_name": trait_name or "unknown_trait",
+                    "observation_db_id": observation_db_id,
+                    "source_step_id": result.step_id,
+                }
+            )
 
     if dropped_non_numeric:
         logger.warning(

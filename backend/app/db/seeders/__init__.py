@@ -82,17 +82,6 @@ from .demo_bio_analytics import DemoBioAnalyticsSeeder
 #    Run with: uv run python -m app.db.seed --only=org1_benchmark --scope=system
 from .org1_benchmark_seeder import Org1BenchmarkSeeder
 
-# 4. DATA PIPELINE — generated hybrid real/synthetic records for org 1 + Demo Org
-#    Generate first: cd backend && PYTHONPATH=.. uv run python -m data_pipeline run
-from .pipeline_trials import PipelineTrialsSeeder
-from .pipeline_germplasm import PipelineGermplasmSeeder
-from .pipeline_phenotyping import PipelinePhenotypingSeeder
-from .pipeline_observations import PipelineObservationsSeeder
-from .pipeline_genotyping import PipelineGenotypingSeeder
-from .pipeline_gwas import PipelineGWASSeeder
-from .pipeline_qtls import PipelineQTLSeeder
-
-
 __all__ = [
     # Base
     "BaseSeeder",
@@ -122,12 +111,4 @@ __all__ = [
     "DemoBioAnalyticsSeeder",
     # Org-1 benchmark (system scope)
     "Org1BenchmarkSeeder",
-    # Pipeline seeders (system scope, non-production only)
-    "PipelineTrialsSeeder",
-    "PipelineGermplasmSeeder",
-    "PipelinePhenotypingSeeder",
-    "PipelineObservationsSeeder",
-    "PipelineGenotypingSeeder",
-    "PipelineGWASSeeder",
-    "PipelineQTLSeeder",
 ]

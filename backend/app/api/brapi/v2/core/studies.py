@@ -5,11 +5,11 @@ BrAPI Core - Studies endpoints
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_active_user, get_organization_id
+from brain.shared import get_current_active_user, get_organization_id
 from app.core.config import settings
 from app.core.rls import set_tenant_context
 from app.crud.core import study as study_crud
-from app.middleware.tenant_context import get_tenant_db
+from brain.shared import get_tenant_db
 from app.models.core import User
 from app.schemas.brapi import BrAPIResponse, Metadata, Pagination, Status
 from app.schemas.core import Study, StudyCreate, StudyUpdate

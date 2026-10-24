@@ -11,7 +11,7 @@ from app.models.social import Report, ReportStatus, Reputation
 from app.schemas.social import ReportCreate
 
 
-# Simple bad words list (would use a library or external service in production)
+# Prototype word list; moderation ownership and abuse policy remain undecided.
 BAD_WORDS = {"badword", "spam", "fake"}
 
 class ModerationService:

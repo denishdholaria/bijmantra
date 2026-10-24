@@ -1,7 +1,7 @@
 import pytest
 from httpx import AsyncClient, ASGITransport
 
-from app.api.bijmantra.system import pwa_notifications
+from app.modules.system.api import pwa_notifications
 from app.main import app
 
 

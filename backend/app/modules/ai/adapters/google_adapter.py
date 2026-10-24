@@ -37,10 +37,12 @@ class GoogleAdapter(IProviderAdapter):
                     system_instruction = msg["content"]
                 else:
                     role = "user" if msg["role"] == "user" else "model"
-                    contents.append({
-                        "role": role,
-                        "parts": [{"text": msg["content"]}],
-                    })
+                    contents.append(
+                        {
+                            "role": role,
+                            "parts": [{"text": msg["content"]}],
+                        }
+                    )
 
             body: dict[str, object] = {
                 "contents": contents,
@@ -84,7 +86,7 @@ class GoogleAdapter(IProviderAdapter):
                     error_msg = error_json.get("error", {}).get("message", error_text)
                 except Exception:
                     error_msg = error_text
-                
+
                 raise RuntimeError(f"Google API Error {response.status_code}: {error_msg}")
         except Exception as e:
             logger.error("[REEVU] Google AI error: %s", e)
@@ -94,7 +96,7 @@ class GoogleAdapter(IProviderAdapter):
         self,
         messages: list[dict[str, str]],
         config: LLMConfig,
-    ) -> AsyncGenerator[str, None]:
+    ) -> AsyncGenerator[str]:
         try:
             client = await self._get_client()
             contents: list[dict[str, object]] = []
@@ -105,10 +107,12 @@ class GoogleAdapter(IProviderAdapter):
                     system_instruction = msg["content"]
                 else:
                     role = "user" if msg["role"] == "user" else "model"
-                    contents.append({
-                        "role": role,
-                        "parts": [{"text": msg["content"]}],
-                    })
+                    contents.append(
+                        {
+                            "role": role,
+                            "parts": [{"text": msg["content"]}],
+                        }
+                    )
 
             body: dict[str, object] = {
                 "contents": contents,
@@ -131,9 +135,18 @@ class GoogleAdapter(IProviderAdapter):
                     error_text = await response.aread()
                     try:
                         error_json = json.loads(error_text)
-                        error_msg = error_json.get("error", {}).get("message", error_text.decode("utf-8") if isinstance(error_text, bytes) else error_text)
+                        error_msg = error_json.get("error", {}).get(
+                            "message",
+                            error_text.decode("utf-8")
+                            if isinstance(error_text, bytes)
+                            else error_text,
+                        )
                     except Exception:
-                        error_msg = error_text.decode("utf-8") if isinstance(error_text, bytes) else error_text
+                        error_msg = (
+                            error_text.decode("utf-8")
+                            if isinstance(error_text, bytes)
+                            else error_text
+                        )
 
                     logger.error("[REEVU] Google API error %s: %s", response.status_code, error_msg)
                     yield f"[API Error {response.status_code}: {error_msg}]"
@@ -143,7 +156,7 @@ class GoogleAdapter(IProviderAdapter):
                     if line:
                         try:
                             line = line.strip()
-                            if line.startswith('data: '):
+                            if line.startswith("data: "):
                                 line = line[6:]
 
                             if not line:

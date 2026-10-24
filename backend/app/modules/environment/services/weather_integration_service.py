@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 
 from app.core.http_tracing import create_traced_async_client
 
+
 # ============================================
 # ENUMS & TYPES
 # ============================================
@@ -13,6 +14,7 @@ from app.core.http_tracing import create_traced_async_client
 
 class WeatherProvider(StrEnum):
     """Weather API providers"""
+
     OPENWEATHERMAP = "openweathermap"
     VISUAL_CROSSING = "visualcrossing"
     CACHED = "cached"
@@ -21,6 +23,7 @@ class WeatherProvider(StrEnum):
 
 class DataQuality(StrEnum):
     """Data quality levels"""
+
     EXCELLENT = "excellent"
     GOOD = "good"
     FAIR = "fair"
@@ -35,6 +38,7 @@ class DataQuality(StrEnum):
 
 class TemperatureData(BaseModel):
     """Daily temperature data for GDD calculation"""
+
     date: date
     temp_max: float
     temp_min: float
@@ -52,6 +56,7 @@ class TemperatureData(BaseModel):
 
 class WeatherDataRequest(BaseModel):
     """Request for weather data"""
+
     location_id: str
     latitude: float = Field(..., ge=-90, le=90)
     longitude: float = Field(..., ge=-180, le=180)
@@ -62,6 +67,7 @@ class WeatherDataRequest(BaseModel):
 
 class WeatherDataResponse(BaseModel):
     """Response with temperature data and metadata"""
+
     location_id: str
     data: list[TemperatureData]
     provider_used: WeatherProvider
@@ -90,20 +96,22 @@ class OpenMeteoClient:
         params = {
             "latitude": lat,
             "longitude": lon,
-            "daily": ",".join([
-                "temperature_2m_max",
-                "temperature_2m_min",
-                "precipitation_sum",
-                "et0_fao_evapotranspiration",
-                "shortwave_radiation_sum",
-                "soil_moisture_0_to_7cm_mean",
-                "wind_speed_10m_max",
-                "relative_humidity_2m_mean",
-                "soil_temperature_0_to_7cm_mean",
-                "vapor_pressure_deficit_max"
-            ]),
+            "daily": ",".join(
+                [
+                    "temperature_2m_max",
+                    "temperature_2m_min",
+                    "precipitation_sum",
+                    "et0_fao_evapotranspiration",
+                    "shortwave_radiation_sum",
+                    "soil_moisture_0_to_7cm_mean",
+                    "wind_speed_10m_max",
+                    "relative_humidity_2m_mean",
+                    "soil_temperature_0_to_7cm_mean",
+                    "vapor_pressure_deficit_max",
+                ]
+            ),
             "timezone": "auto",
-            "forecast_days": days
+            "forecast_days": days,
         }
 
         async with create_traced_async_client() as client:
@@ -112,11 +120,7 @@ class OpenMeteoClient:
             return response.json()
 
     async def get_historical_weather(
-        self,
-        lat: float,
-        lon: float,
-        start_date: date,
-        end_date: date
+        self, lat: float, lon: float, start_date: date, end_date: date
     ) -> dict[str, Any]:
         """
         Fetch historical weather for a date range.
@@ -128,21 +132,23 @@ class OpenMeteoClient:
             "start_date": start_date.isoformat(),
             "end_date": end_date.isoformat(),
             # Debugging: Starting with basic variables only
-            "daily": ",".join([
-                "temperature_2m_max",
-                "temperature_2m_min",
-                "precipitation_sum",
-                "et0_fao_evapotranspiration",
-                "shortwave_radiation_sum",
-                "soil_moisture_0_to_7cm_mean",
-                "soil_moisture_7_to_28cm_mean",
-                # Extended Ag Variables via User Request:
-                "wind_speed_10m_max",
-                "relative_humidity_2m_mean",
-                "soil_temperature_0_to_7cm_mean",
-                "vapor_pressure_deficit_max"
-            ]),
-            "timezone": "auto"
+            "daily": ",".join(
+                [
+                    "temperature_2m_max",
+                    "temperature_2m_min",
+                    "precipitation_sum",
+                    "et0_fao_evapotranspiration",
+                    "shortwave_radiation_sum",
+                    "soil_moisture_0_to_7cm_mean",
+                    "soil_moisture_7_to_28cm_mean",
+                    # Extended Ag Variables via User Request:
+                    "wind_speed_10m_max",
+                    "relative_humidity_2m_mean",
+                    "soil_temperature_0_to_7cm_mean",
+                    "vapor_pressure_deficit_max",
+                ]
+            ),
+            "timezone": "auto",
         }
 
         async with create_traced_async_client() as client:
@@ -150,29 +156,27 @@ class OpenMeteoClient:
             response.raise_for_status()
             return response.json()
 
+
 weather_client = OpenMeteoClient()
 
 
 # Service instance for backward compatibility
 class WeatherIntegrationService:
     """Wrapper service for weather integration"""
-    
+
     def __init__(self):
         self.client = weather_client
-    
-    async def get_temperature_data(
-        self,
-        request: WeatherDataRequest
-    ) -> WeatherDataResponse:
+
+    async def get_temperature_data(self, request: WeatherDataRequest) -> WeatherDataResponse:
         """Get temperature data for a location and date range"""
         # Fetch historical data
         data = await self.client.get_historical_weather(
             lat=request.latitude,
             lon=request.longitude,
             start_date=request.start_date,
-            end_date=request.end_date
+            end_date=request.end_date,
         )
-        
+
         # Parse response into TemperatureData objects
         temp_data = []
         if "daily" in data:
@@ -180,18 +184,22 @@ class WeatherIntegrationService:
             temp_max = data["daily"].get("temperature_2m_max", [])
             temp_min = data["daily"].get("temperature_2m_min", [])
             precip = data["daily"].get("precipitation_sum", [])
-            
+
             for i, date_str in enumerate(dates):
-                temp_data.append(TemperatureData(
-                    date=date.fromisoformat(date_str),
-                    temp_max=temp_max[i] if i < len(temp_max) else 0.0,
-                    temp_min=temp_min[i] if i < len(temp_min) else 0.0,
-                    temp_avg=(temp_max[i] + temp_min[i]) / 2 if i < len(temp_max) and i < len(temp_min) else None,
-                    source=WeatherProvider.OPENWEATHERMAP,
-                    quality=DataQuality.GOOD,
-                    precipitation=precip[i] if i < len(precip) else None
-                ))
-        
+                temp_data.append(
+                    TemperatureData(
+                        date=date.fromisoformat(date_str),
+                        temp_max=temp_max[i] if i < len(temp_max) else 0.0,
+                        temp_min=temp_min[i] if i < len(temp_min) else 0.0,
+                        temp_avg=(temp_max[i] + temp_min[i]) / 2
+                        if i < len(temp_max) and i < len(temp_min)
+                        else None,
+                        source=WeatherProvider.OPENWEATHERMAP,
+                        quality=DataQuality.GOOD,
+                        precipitation=precip[i] if i < len(precip) else None,
+                    )
+                )
+
         return WeatherDataResponse(
             location_id=request.location_id,
             data=temp_data,
@@ -201,7 +209,8 @@ class WeatherIntegrationService:
             quality_score=0.8,
             confidence={"level": "good"},
             validity_conditions=["historical_data"],
-            provenance={"source": "open-meteo"}
+            provenance={"source": "open-meteo"},
         )
+
 
 weather_integration_service = WeatherIntegrationService()

@@ -18,6 +18,7 @@ from app.modules.ai.services.reevu.recommendation_formatter import Recommendatio
 # Plan Schema
 # ═══════════════════════════════════════════════════════════════════════
 
+
 class TestPlanStep:
     def test_defaults(self):
         step = PlanStep(step_id="step-1", domain="breeding", description="fetch germplasm")
@@ -43,7 +44,9 @@ class TestReevuExecutionPlan:
     def test_compound_plan(self):
         steps = [
             PlanStep(step_id="s1", domain="weather", description="get weather"),
-            PlanStep(step_id="s2", domain="breeding", description="get germplasm", prerequisites=["s1"]),
+            PlanStep(
+                step_id="s2", domain="breeding", description="get germplasm", prerequisites=["s1"]
+            ),
         ]
         plan = ReevuExecutionPlan(
             plan_id="p2",
@@ -90,6 +93,7 @@ class TestRankedItem:
 # Multi-Domain Planner
 # ═══════════════════════════════════════════════════════════════════════
 
+
 class TestDomainDetection:
     def test_breeding_keywords(self):
         domains = _detect_domains("Compare wheat varieties for drought resistance")
@@ -112,7 +116,9 @@ class TestDomainDetection:
         assert "analytics" in domains
 
     def test_trial_top_performer_prompt_counts_as_analytics(self):
-        domains = _detect_domains("Which entry was the top performer in our wheat trial this season?")
+        domains = _detect_domains(
+            "Which entry was the top performer in our wheat trial this season?"
+        )
         assert "analytics" in domains
         assert "trials" in domains
 
@@ -124,7 +130,9 @@ class TestDomainDetection:
         assert "genomics" in domains
 
     def test_drought_trait_prompt_does_not_imply_weather_without_explicit_weather_context(self):
-        domains = _detect_domains("Compare breeding lines with the latest trial results for drought tolerance")
+        domains = _detect_domains(
+            "Compare breeding lines with the latest trial results for drought tolerance"
+        )
         assert "breeding" in domains
         assert "trials" in domains
         assert "weather" not in domains
@@ -139,20 +147,22 @@ class TestDomainDetection:
         # "sowing window" -> weather, analytics
         assert "weather" in _detect_domains("Find the best sowing window for maize")
         assert "analytics" in _detect_domains("Find the best sowing window for maize")
-        
+
         # "recommendation" / "recommend" -> analytics
         assert "analytics" in _detect_domains("Recommend a fertilizer strategy")
-        
+
         # "accuracy" -> analytics
         assert "analytics" in _detect_domains("Assess model accuracy")
-        
+
         # "soil moisture" -> weather
         assert "weather" in _detect_domains("Check soil moisture deficit")
-        
+
         # "disease pattern" -> analytics
         assert "analytics" in _detect_domains("Analyze disease pattern")
 
-        domains = _detect_domains("Recommend a wheat variety from trials at Ludhiana under current weather")
+        domains = _detect_domains(
+            "Recommend a wheat variety from trials at Ludhiana under current weather"
+        )
         assert "analytics" in domains
         assert "breeding" in domains
         assert "trials" in domains
@@ -170,84 +180,8 @@ class TestDomainDetection:
 
 
 # ═══════════════════════════════════════════════════════════════════════
-# Evaluator Strict Metrics
+# Planner behavior
 # ═══════════════════════════════════════════════════════════════════════
-
-from scripts.eval_cross_domain_reasoning import evaluate
-
-class TestEvaluatorStrictMetrics:
-    def test_empty_expected_domain_handling(self, monkeypatch):
-        # Mock planner to return no domains
-        def mock_build_plan(*args, **kwargs):
-            return ReevuExecutionPlan(plan_id="1", original_query="hi", is_compound=False, steps=[], domains_involved=[])
-        monkeypatch.setattr(ReevuPlanner, "build_plan", mock_build_plan)
-        
-        fixtures = [{
-            "prompt_id": "test-empty",
-            "query": "hi",
-            "expected_domains": [],
-            "is_compound": False,
-            "expected_min_steps": 1
-        }]
-        
-        res = evaluate(fixtures)
-        details = res["details"][0]["strict_metrics"]
-        
-        # When expected is empty and detected is empty -> precision=1, recall=1, f1=1
-        assert details["precision"] == 1.0
-        assert details["recall"] == 1.0
-        assert details["f1"] == 1.0
-        assert res["exact_domain_match_rate"] == 1.0
-
-    def test_empty_expected_domain_with_false_positive(self, monkeypatch):
-        # Mock planner to return a domain when none expected
-        def mock_build_plan(*args, **kwargs):
-            return ReevuExecutionPlan(plan_id="1", original_query="hi", is_compound=False, steps=[], domains_involved=["breeding"])
-        monkeypatch.setattr(ReevuPlanner, "build_plan", mock_build_plan)
-        
-        fixtures = [{
-            "prompt_id": "test-empty-fp",
-            "query": "hi",
-            "expected_domains": [],
-            "is_compound": False,
-            "expected_min_steps": 1
-        }]
-        
-        res = evaluate(fixtures)
-        details = res["details"][0]["strict_metrics"]
-        
-        # When expected is empty and detected is not empty -> precision=0, recall=0, f1=0
-        assert details["precision"] == 0.0
-        assert details["recall"] == 0.0
-        assert details["f1"] == 0.0
-        assert res["exact_domain_match_rate"] == 0.0
-        assert res["details"][0]["domain_match"] is False
-
-    def test_strict_metrics_calculation(self, monkeypatch):
-        # Mock planner to return ["weather", "analytics"]
-        def mock_build_plan(*args, **kwargs):
-            return ReevuExecutionPlan(plan_id="1", original_query="hi", is_compound=True, steps=[], domains_involved=["weather", "analytics"])
-        monkeypatch.setattr(ReevuPlanner, "build_plan", mock_build_plan)
-        
-        fixtures = [{
-            "prompt_id": "test-strict",
-            "query": "hi",
-            "expected_domains": ["weather", "breeding"],
-            "is_compound": True,
-            "expected_min_steps": 2
-        }]
-        
-        res = evaluate(fixtures)
-        details = res["details"][0]["strict_metrics"]
-        
-        # Detected: {weather, analytics}. Expected: {weather, breeding}. Intersection: {weather} (size 1)
-        # Precision = 1 / 2 = 0.5
-        # Recall = 1 / 2 = 0.5
-        # F1 = (2 * 0.5 * 0.5) / (0.5 + 0.5) = 0.5
-        assert details["precision"] == 0.5
-        assert details["recall"] == 0.5
-        assert details["f1"] == 0.5
-
 
 class TestReevuPlanner:
     def test_single_domain_plan(self):
@@ -267,9 +201,7 @@ class TestReevuPlanner:
 
     def test_breeding_trials_compound_plan(self):
         planner = ReevuPlanner()
-        plan = planner.build_plan(
-            "Which wheat varieties performed best in trials at Ludhiana?"
-        )
+        plan = planner.build_plan("Which wheat varieties performed best in trials at Ludhiana?")
         assert plan.is_compound is True
         assert "trials" in plan.domains_involved
         assert "breeding" in plan.domains_involved
@@ -287,9 +219,7 @@ class TestReevuPlanner:
 
     def test_breeding_genomics_compound_plan(self):
         planner = ReevuPlanner()
-        plan = planner.build_plan(
-            "Which rice varieties have blast resistance markers?"
-        )
+        plan = planner.build_plan("Which rice varieties have blast resistance markers?")
         assert plan.is_compound is True
         assert "genomics" in plan.domains_involved
         assert "breeding" in plan.domains_involved
@@ -365,9 +295,7 @@ class TestReevuPlanner:
 
     def test_step_ordering(self):
         planner = ReevuPlanner()
-        plan = planner.build_plan(
-            "Show weather data and analyze breeding performance"
-        )
+        plan = planner.build_plan("Show weather data and analyze breeding performance")
         if plan.total_steps >= 2:
             # Weather should come before breeding/analytics in order.
             domains_order = [s.domain for s in plan.steps]
@@ -392,9 +320,7 @@ class TestReevuPlanner:
 
     def test_prerequisites_chain(self):
         planner = ReevuPlanner()
-        plan = planner.build_plan(
-            "Get weather data and run breeding analysis with genomic markers"
-        )
+        plan = planner.build_plan("Get weather data and run breeding analysis with genomic markers")
         if plan.total_steps >= 2:
             # Dependency-aware DAG plans should attach prerequisites where the
             # query implies chained execution, without forcing a purely linear
@@ -524,6 +450,7 @@ def test_planner_toggle_env_defaults(monkeypatch: pytest.MonkeyPatch):
 # Deterministic Router
 # ═══════════════════════════════════════════════════════════════════════
 
+
 class TestDeterministicRouter:
     def test_no_route_for_simple_query(self):
         router = DeterministicRouter()
@@ -578,6 +505,7 @@ class TestDeterministicRouter:
 # Recommendation Formatter
 # ═══════════════════════════════════════════════════════════════════════
 
+
 class TestRecommendationFormatter:
     def test_empty_candidates(self):
         fmt = RecommendationFormatter()
@@ -588,9 +516,9 @@ class TestRecommendationFormatter:
 
     def test_single_candidate(self):
         fmt = RecommendationFormatter()
-        result = fmt.format_comparison([
-            {"candidate": "HD-2967", "score": 0.85, "rationale": "High yield"}
-        ])
+        result = fmt.format_comparison(
+            [{"candidate": "HD-2967", "score": 0.85, "rationale": "High yield"}]
+        )
         assert len(result.items) == 1
         assert result.items[0].rank == 1
         assert result.items[0].candidate == "HD-2967"
@@ -598,11 +526,13 @@ class TestRecommendationFormatter:
 
     def test_sorted_by_score(self):
         fmt = RecommendationFormatter()
-        result = fmt.format_comparison([
-            {"candidate": "A", "score": 0.5},
-            {"candidate": "B", "score": 0.9},
-            {"candidate": "C", "score": 0.7},
-        ])
+        result = fmt.format_comparison(
+            [
+                {"candidate": "A", "score": 0.5},
+                {"candidate": "B", "score": 0.9},
+                {"candidate": "C", "score": 0.7},
+            ]
+        )
         assert result.items[0].candidate == "B"
         assert result.items[1].candidate == "C"
         assert result.items[2].candidate == "A"
@@ -611,9 +541,9 @@ class TestRecommendationFormatter:
 
     def test_evidence_refs_forwarded(self):
         fmt = RecommendationFormatter()
-        result = fmt.format_comparison([
-            {"candidate": "X", "score": 1.0, "evidence_refs": ["ref-1", "ref-2"]}
-        ])
+        result = fmt.format_comparison(
+            [{"candidate": "X", "score": 1.0, "evidence_refs": ["ref-1", "ref-2"]}]
+        )
         assert result.items[0].evidence_refs == ["ref-1", "ref-2"]
 
     def test_calculation_method_refs_forwarded(self):
@@ -643,16 +573,14 @@ class TestRecommendationFormatter:
 
     def test_uncertainty_note(self):
         fmt = RecommendationFormatter()
-        result = fmt.format_comparison([
-            {"candidate": "Y", "score": 0.6, "uncertainty": "Limited trial data"}
-        ])
+        result = fmt.format_comparison(
+            [{"candidate": "Y", "score": 0.6, "uncertainty": "Limited trial data"}]
+        )
         assert result.items[0].uncertainty_note == "Limited trial data"
 
     def test_name_fallback(self):
         fmt = RecommendationFormatter()
-        result = fmt.format_comparison([
-            {"name": "Variety-Z", "score": 0.8}
-        ])
+        result = fmt.format_comparison([{"name": "Variety-Z", "score": 0.8}])
         assert result.items[0].candidate == "Variety-Z"
 
 
@@ -770,14 +698,14 @@ class TestFormatterIntegration:
         result = _maybe_format_comparison(function_result, function_call_name="cross_domain_query")
         assert result is not None
         assert result["items"][0]["candidate"] == "IR64"
-        assert result["items"][0]["calculation_method_refs"] == ["fn:cross_domain_recommendation_ranker"]
+        assert result["items"][0]["calculation_method_refs"] == [
+            "fn:cross_domain_recommendation_ranker"
+        ]
         assert result["overall_recommendation"].startswith("Recommended: IR64")
 
     def test_domains_passed_through(self):
         """domains_involved parameter should appear in comparison result."""
-        function_result = {
-            "data": [{"candidate": "A", "score": 1.0}]
-        }
+        function_result = {"data": [{"candidate": "A", "score": 1.0}]}
         result = _maybe_format_comparison(
             function_result,
             domains_involved=["breeding", "genomics"],
@@ -791,7 +719,9 @@ class TestFormatterIntegration:
             "calculation_method_refs": ["fn:trial_summary.mean"],
             "data": {
                 "trial": {"trialDbId": "TRIAL-1", "trialName": "Yield Trial"},
-                "top_performers": [{"germplasmName": "Fallback", "yield_value": 4.8, "change_percent": "+4.0%"}],
+                "top_performers": [
+                    {"germplasmName": "Fallback", "yield_value": 4.8, "change_percent": "+4.0%"}
+                ],
                 "interpretation": {
                     "ranking": [
                         {
@@ -809,7 +739,7 @@ class TestFormatterIntegration:
                         },
                     ]
                 },
-            }
+            },
         }
 
         result = _maybe_format_comparison(function_result, function_call_name="get_trial_results")

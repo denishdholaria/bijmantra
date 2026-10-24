@@ -6,7 +6,9 @@ adequacy checks or execution.
 """
 
 from collections import deque
-from typing import Generic, Hashable, TypeVar, Callable
+from collections.abc import Callable, Hashable
+from typing import Generic, TypeVar
+
 
 T = TypeVar("T", bound=Hashable)
 
@@ -27,10 +29,7 @@ class FallbackPathFinder(Generic[T]):
         self._graph = graph
 
     def find_shortest_path(
-        self,
-        start_node: T,
-        end_node: T,
-        avoid_nodes: set[T] | None = None
+        self, start_node: T, end_node: T, avoid_nodes: set[T] | None = None
     ) -> list[T] | None:
         """
         Find the shortest path from start_node to end_node avoiding avoid_nodes using BFS.
@@ -64,10 +63,7 @@ class FallbackPathFinder(Generic[T]):
         return None
 
     def find_all_paths(
-        self,
-        start_node: T,
-        end_node: T,
-        avoid_nodes: set[T] | None = None
+        self, start_node: T, end_node: T, avoid_nodes: set[T] | None = None
     ) -> list[list[T]]:
         """
         Find all simple paths from start to end avoiding specified nodes.
@@ -94,9 +90,7 @@ class FallbackPathFinder(Generic[T]):
         return paths
 
     def suggest_alternatives(
-        self,
-        failed_node: T,
-        adequacy_check: Callable[[T], bool] | None = None
+        self, failed_node: T, adequacy_check: Callable[[T], bool] | None = None
     ) -> list[T]:
         """
         Suggest alternative nodes that share the same predecessors as the failed node.
@@ -117,7 +111,7 @@ class FallbackPathFinder(Generic[T]):
             # Check siblings
             for sibling in self._graph.get(p, []):
                 if sibling != failed_node:
-                     if adequacy_check is None or adequacy_check(sibling):
+                    if adequacy_check is None or adequacy_check(sibling):
                         alternatives.add(sibling)
 
         return list(alternatives)

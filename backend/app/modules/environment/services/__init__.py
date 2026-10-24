@@ -28,6 +28,7 @@ from .weather_service import (
     weather_service,
 )
 
+
 __all__ = [
     "EnvironmentalPhysicsService",
     "environmental_service",

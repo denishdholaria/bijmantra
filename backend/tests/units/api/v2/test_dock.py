@@ -10,7 +10,7 @@ from unittest.mock import AsyncMock, MagicMock
 from datetime import datetime, timezone
 
 from fastapi import HTTPException
-from app.api.bijmantra.operations.dock import (
+from app.modules.operations.api.dock import (
     get_dock_state,
     update_dock_state,
     pin_item,

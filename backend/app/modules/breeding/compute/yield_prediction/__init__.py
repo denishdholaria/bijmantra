@@ -12,6 +12,7 @@ from app.modules.breeding.compute.yield_prediction.process import ProcessBasedPr
 from app.modules.breeding.compute.yield_prediction.statistical import StatisticalPredictor
 from app.modules.breeding.compute.yield_prediction.yield_matrix_math import YieldMatrixMath
 
+
 __all__ = [
     "FactorAttribution",
     "EnsemblePredictor",

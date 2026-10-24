@@ -28,8 +28,8 @@ logger = logging.getLogger(__name__)
 class ComputeBackend(Enum):
     """Available compute backends"""
 
-    FORTRAN = "fortran"  # Production: Fortran via Rust FFI
-    NUMPY = "numpy"  # Development: Pure NumPy/SciPy
+    FORTRAN = "fortran"  # Native Fortran via Rust FFI
+    NUMPY = "numpy"  # Pure NumPy/SciPy
     AUTO = "auto"  # Auto-select based on availability
 
 
@@ -107,8 +107,7 @@ class ComputeEngine:
                 return True
             raise ImportError
         except ImportError:
-            # CRITICAL: Fail loudly if native compute is missing in production contexts
-            # We log as ERROR to ensure visibility in logs ("The Missing Link")
+            # Keep missing native compute visible while retaining the verified NumPy path.
             logger.error(
                 "SYSTEM COMPUTE MISSING: Could not import bijmantra_compute. Falling back to NumPy (slower but correct)."
             )
@@ -466,7 +465,7 @@ class ComputeEngine:
         )
 
     # =========================================================================
-    # Fortran Implementations (Production)
+    # Native Fortran implementations
     # =========================================================================
 
     def _blup_fortran(

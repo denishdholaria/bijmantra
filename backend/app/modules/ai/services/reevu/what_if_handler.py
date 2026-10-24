@@ -21,27 +21,57 @@ from typing import Any
 
 from app.schemas.reevu_envelope import EvidenceRef
 
+
 logger = logging.getLogger(__name__)
 
 # ── What-if phrase sets ───────────────────────────────────────────────────────
 
 WHAT_IF_PHRASES: tuple[str, ...] = (
-    "what if", "what would happen", "what happens when",
-    "simulate", "predict", "scenario", "hypothetical",
-    "if i cross", "if i select", "if drought", "if rainfall",
-    "if temperature", "if i advance",
+    "what if",
+    "what would happen",
+    "what happens when",
+    "simulate",
+    "predict",
+    "scenario",
+    "hypothetical",
+    "if i cross",
+    "if i select",
+    "if drought",
+    "if rainfall",
+    "if temperature",
+    "if i advance",
 )
 
 _CROSS_TERMS: tuple[str, ...] = (
-    "cross", "crossed", "crossing", "parent", "hybrid", "mate",
+    "cross",
+    "crossed",
+    "crossing",
+    "parent",
+    "hybrid",
+    "mate",
 )
 _SELECTION_TERMS: tuple[str, ...] = (
-    "select", "selection", "advance", "top", "best", "truncat",
-    "percent", "%", "entries",
+    "select",
+    "selection",
+    "advance",
+    "top",
+    "best",
+    "truncat",
+    "percent",
+    "%",
+    "entries",
 )
 _ENVIRONMENTAL_TERMS: tuple[str, ...] = (
-    "rainfall", "rain", "drought", "temperature", "heat", "flood",
-    "climate", "weather", "water", "irrigation",
+    "rainfall",
+    "rain",
+    "drought",
+    "temperature",
+    "heat",
+    "flood",
+    "climate",
+    "weather",
+    "water",
+    "irrigation",
 )
 
 # Rainfall sensitivity: approximate % yield loss per % rainfall reduction
@@ -55,7 +85,7 @@ _RAINFALL_SENSITIVITY: dict[str, float] = {
     "default": 0.5,
 }
 _TEMPERATURE_SENSITIVITY: dict[str, float] = {
-    "wheat": -0.06,   # % yield change per +1°C
+    "wheat": -0.06,  # % yield change per +1°C
     "rice": -0.05,
     "maize": -0.07,
     "default": -0.06,
@@ -63,6 +93,7 @@ _TEMPERATURE_SENSITIVITY: dict[str, float] = {
 
 
 # ── Data Model ────────────────────────────────────────────────────────────────
+
 
 @dataclass
 class WhatIfResult:
@@ -76,10 +107,11 @@ class WhatIfResult:
     insufficient_data: bool
     reason: str | None
     evidence_refs: list[EvidenceRef] = field(default_factory=list)
-    is_prediction: bool = True          # always True — label for LLM prompt
+    is_prediction: bool = True  # always True — label for LLM prompt
 
 
 # ── Handler ───────────────────────────────────────────────────────────────────
+
 
 class WhatIfQueryHandler:
     """Dispatch what-if queries to the appropriate prediction handler.
@@ -103,17 +135,23 @@ class WhatIfQueryHandler:
         """Dispatch to the appropriate what-if handler."""
         if query_type == "cross_prediction":
             return await self._handle_cross_prediction(
-                params, db, organization_id,
+                params,
+                db,
+                organization_id,
                 germplasm_search_service=germplasm_search_service,
             )
         if query_type == "selection_scenario":
             return await self._handle_selection_scenario(
-                params, db, organization_id,
+                params,
+                db,
+                organization_id,
                 observation_search_service=observation_search_service,
             )
         if query_type == "environmental_scenario":
             return await self._handle_environmental_scenario(
-                params, db, organization_id,
+                params,
+                db,
+                organization_id,
             )
         return WhatIfResult(
             query_type=query_type,
@@ -144,9 +182,7 @@ class WhatIfQueryHandler:
             return "selection_scenario"
         return "unknown"
 
-    def _extract_what_if_params(
-        self, message: str, what_if_type: str
-    ) -> dict[str, Any]:
+    def _extract_what_if_params(self, message: str, what_if_type: str) -> dict[str, Any]:
         """Extract structured parameters from a what-if message."""
         if what_if_type == "cross_prediction":
             return self._extract_cross_params(message)
@@ -189,12 +225,16 @@ class WhatIfQueryHandler:
         if germplasm_search_service:
             try:
                 p1_results = await germplasm_search_service.search(
-                    db=db, organization_id=organization_id,
-                    query=str(parent1_name), limit=1,
+                    db=db,
+                    organization_id=organization_id,
+                    query=str(parent1_name),
+                    limit=1,
                 )
                 p2_results = await germplasm_search_service.search(
-                    db=db, organization_id=organization_id,
-                    query=str(parent2_name), limit=1,
+                    db=db,
+                    organization_id=organization_id,
+                    query=str(parent2_name),
+                    limit=1,
                 )
                 parent1 = p1_results[0] if p1_results else None
                 parent2 = p2_results[0] if p2_results else None
@@ -210,7 +250,7 @@ class WhatIfQueryHandler:
                 limitations=[],
                 insufficient_data=True,
                 reason=f"Could not resolve parent germplasm: "
-                       f"'{parent1_name}' and/or '{parent2_name}'",
+                f"'{parent1_name}' and/or '{parent2_name}'",
             )
 
         # Mid-parent value prediction (additive model)
@@ -276,8 +316,11 @@ class WhatIfQueryHandler:
         if observation_search_service:
             try:
                 observations = await observation_search_service.search(
-                    db=db, organization_id=organization_id,
-                    query=trait, trait=trait, limit=200,
+                    db=db,
+                    organization_id=organization_id,
+                    query=trait,
+                    trait=trait,
+                    limit=200,
                 )
             except Exception as exc:
                 logger.warning("Selection scenario observation fetch failed: %s", exc)
@@ -315,10 +358,7 @@ class WhatIfQueryHandler:
             )
 
         # Compute per-germplasm means
-        germplasm_means = {
-            gid: _stats.mean(vals)
-            for gid, vals in germplasm_values.items()
-        }
+        germplasm_means = {gid: _stats.mean(vals) for gid, vals in germplasm_values.items()}
         n_total = len(germplasm_means)
         all_means = list(germplasm_means.values())
         population_mean = _stats.mean(all_means)
@@ -509,7 +549,9 @@ class WhatIfQueryHandler:
             return {"selection_intensity": float(pct_word.group(1)) / 100.0}
 
         # "top N entries" or "top N"
-        n_match = re.search(r"top\s+(\d+)\s+(?:entries|lines|varieties|germplasm)?", message, re.IGNORECASE)
+        n_match = re.search(
+            r"top\s+(\d+)\s+(?:entries|lines|varieties|germplasm)?", message, re.IGNORECASE
+        )
         if n_match:
             n = int(n_match.group(1))
             # If small number, treat as count; if large, treat as percentage
@@ -538,11 +580,16 @@ class WhatIfQueryHandler:
         if pct_match:
             val = float(pct_match.group(1))
             # Negative if "drop", "reduce", "less", "decrease", "drought"
-            if any(t in message.lower() for t in ("drop", "reduc", "less", "decreas", "drought", "deficit")):
+            if any(
+                t in message.lower()
+                for t in ("drop", "reduc", "less", "decreas", "drought", "deficit")
+            ):
                 val = -val
             params["magnitude"] = val
         else:
-            deg_match = re.search(r"(\d+(?:\.\d+)?)\s*(?:degree|°|celsius|fahrenheit)", message, re.IGNORECASE)
+            deg_match = re.search(
+                r"(\d+(?:\.\d+)?)\s*(?:degree|°|celsius|fahrenheit)", message, re.IGNORECASE
+            )
             if deg_match:
                 val = float(deg_match.group(1))
                 if any(t in message.lower() for t in ("drop", "cool", "decreas")):

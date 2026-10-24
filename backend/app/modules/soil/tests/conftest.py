@@ -6,7 +6,7 @@ from sqlalchemy import event
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import sessionmaker
 
-from app.core.database import Base, get_db
+from brain.shared import Base, get_db
 from app.main import app
 from app.models.core import Organization, User
 
@@ -90,7 +90,7 @@ async def client(db: AsyncSession) -> AsyncGenerator[AsyncClient, None]:
     app.dependency_overrides[get_db] = override_get_db
 
     # Mock authentication
-    from app.api.deps import get_current_active_user, get_organization_id
+from brain.shared import get_current_active_user, get_organization_id
 
     async def override_get_current_active_user():
         return User(id=1, email="test@example.com", is_active=True, organization_id=1)

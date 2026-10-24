@@ -1,7 +1,7 @@
 import pytest
 from httpx import AsyncClient, ASGITransport
 from app.main import app
-from app.core.database import get_db
+from brain.shared import get_db
 from sqlalchemy.ext.asyncio import AsyncSession
 
 @pytest.mark.asyncio

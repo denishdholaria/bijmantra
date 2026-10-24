@@ -4,14 +4,17 @@ DAG Topological Sorter for REEVU Execution Planning.
 Provides functionality to order execution steps based on dependencies.
 """
 
-from collections import deque, defaultdict
-from typing import Generic, Hashable, TypeVar
+from collections import defaultdict, deque
+from collections.abc import Hashable
+from typing import Generic, TypeVar
+
 
 T = TypeVar("T", bound=Hashable)
 
 
 class CycleError(ValueError):
     """Raised when a cycle is detected in the graph."""
+
     pass
 
 

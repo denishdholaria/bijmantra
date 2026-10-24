@@ -51,11 +51,11 @@ class DomainEmbeddingService:
     EMBED_TIMEOUT_SECONDS = 0.5  # 500 ms
 
     # Class-level lazy model cache — shared across all instances.
-    _model: "_SentenceTransformer | None" = None  # type: ignore[type-arg]
+    _model: _SentenceTransformer | None = None  # type: ignore[type-arg]
 
     # ── Public API ────────────────────────────────────────────────────────────
 
-    async def initialize(self, db: "AsyncSession") -> None:
+    async def initialize(self, db: AsyncSession) -> None:
         """Embed all domain corpus examples and upsert prototypes into pgvector.
 
         Computes the mean embedding per domain (prototype = mean of all example
@@ -67,9 +67,7 @@ class DomainEmbeddingService:
         from sqlalchemy import text
 
         domains = list(DOMAIN_CORPUS.keys())
-        logger.info(
-            "DomainEmbeddingService.initialize: embedding %d domains", len(domains)
-        )
+        logger.info("DomainEmbeddingService.initialize: embedding %d domains", len(domains))
 
         upserted = 0
         for domain, examples in DOMAIN_CORPUS.items():
@@ -81,9 +79,7 @@ class DomainEmbeddingService:
             embeddings = [self._embed(ex) for ex in examples]
             n = len(embeddings)
             dim = len(embeddings[0])
-            prototype = [
-                sum(embeddings[i][j] for i in range(n)) / n for j in range(dim)
-            ]
+            prototype = [sum(embeddings[i][j] for i in range(n)) / n for j in range(dim)]
 
             # Upsert into reevu_domain_prototypes.
             await db.execute(
@@ -116,7 +112,7 @@ class DomainEmbeddingService:
     async def detect_domains(
         self,
         message: str,
-        db: "AsyncSession",
+        db: AsyncSession,
         threshold: float = 0.6,
     ) -> dict[str, float]:
         """Return domain → similarity score for domains above threshold.
@@ -144,7 +140,7 @@ class DomainEmbeddingService:
                 asyncio.get_event_loop().run_in_executor(None, self._embed, message),
                 timeout=self.EMBED_TIMEOUT_SECONDS,
             )
-        except asyncio.TimeoutError:
+        except TimeoutError:
             logger.warning(
                 "DomainEmbeddingService.detect_domains: embedding timed out after %.0fms "
                 "— falling through to keyword detection",
@@ -179,9 +175,7 @@ class DomainEmbeddingService:
             )
             rows = result.fetchall()
         except Exception:
-            logger.exception(
-                "DomainEmbeddingService.detect_domains: pgvector query failed"
-            )
+            logger.exception("DomainEmbeddingService.detect_domains: pgvector query failed")
             return {}
 
         return {row[0]: float(row[1]) for row in rows}
@@ -202,8 +196,7 @@ class DomainEmbeddingService:
         """
         if not _SENTENCE_TRANSFORMERS_AVAILABLE:
             raise ImportError(
-                "sentence-transformers is not installed. "
-                "Install it with: uv sync --extra ml"
+                "sentence-transformers is not installed. Install it with: uv sync --extra ml"
             )
 
         if DomainEmbeddingService._model is None:

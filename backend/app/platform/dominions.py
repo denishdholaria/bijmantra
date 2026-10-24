@@ -1,8 +1,9 @@
-"""Product dominion and capability-app registry.
+"""Legacy Python prototype dominion and capability-app registry.
 
 Dominions are product/access suites. They are not backend implementation
 folders. A dominion can coordinate many backend domains through explicit
-capability manifests.
+capability manifests. This registry preserves prototype behavior and vocabulary;
+it has no destination cell, data-ownership, deployment, or architecture authority.
 """
 
 from __future__ import annotations
@@ -59,7 +60,11 @@ class DominionDefinition:
 
 @dataclass(frozen=True)
 class CapabilityManifest:
-    """First-class capability app manifest for routing, access, and ownership."""
+    """Prototype capability manifest for routing and access behavior evidence.
+
+    ``lifecycle`` describes availability inside the legacy prototype. It does not
+    confer destination implementation or architecture authority.
+    """
 
     id: str
     title: str
@@ -74,6 +79,8 @@ class CapabilityManifest:
     required_permissions: tuple[str, ...]
     suggested_roles: tuple[str, ...]
     semantic_spine_adrs: tuple[str, ...]
+    implementation_status: str
+    destination_authority: bool
     install_behavior: str
     uninstall_behavior: str
     tests: tuple[str, ...]
@@ -177,13 +184,15 @@ CAPABILITY_MANIFESTS: dict[str, CapabilityManifest] = {
         owner_domain="intelligence",
         supporting_domains=("breeding", "germplasm", "phenotyping", "field_operations", "commercial", "knowledge"),
         lifecycle="active",
+        implementation_status="legacy_python_prototype_evidence",
+        destination_authority=False,
         standards=("FAIR", "JSON-LD", "Schema.org", "W3C PROV"),
         frontend_routes=("/knowledge-graph",),
         backend_routes=("/api/v2/knowledge-graph/*",),
         data_scopes=("organization", "asset", "evidence", "provenance"),
         required_permissions=("intelligence.knowledge_graph.read", "intelligence.knowledge_graph.write"),
         suggested_roles=("scientist", "knowledge_curator", "research_lead"),
-        semantic_spine_adrs=("ADR-019", "ADR-020", "ADR-021", "ADR-023", "ADR-024"),
+        semantic_spine_adrs=(),
         install_behavior=(
             "Enable knowledge graph navigation, API access, retrieval jobs, and "
             "evidence/audit capture for permitted users."
@@ -194,7 +203,6 @@ CAPABILITY_MANIFESTS: dict[str, CapabilityManifest] = {
         ),
         tests=(
             "tests/domains/intelligence",
-            "tests/test_architecture_recovery_guards.py",
             "tests/test_platform_dominion_registry.py",
         ),
         audit_events=("knowledge_graph.edge_created", "knowledge_graph.evidence_retrieved"),
@@ -208,13 +216,15 @@ CAPABILITY_MANIFESTS: dict[str, CapabilityManifest] = {
         owner_domain="field_operations",
         supporting_domains=("breeding", "phenotyping", "intelligence", "germplasm"),
         lifecycle="active",
+        implementation_status="legacy_python_prototype_evidence",
+        destination_authority=False,
         standards=("BrAPI v2.1", "MIAPPE", "Crop Ontology", "FAIR"),
         frontend_routes=("/trials", "/phenotyping", "/breeding/trials"),
         backend_routes=("/brapi/v2/*", "/api/v2/trials/*", "/api/v2/phenotyping/*"),
         data_scopes=("organization", "program", "trial", "study", "location", "season"),
         required_permissions=("trials.read", "trials.analyze", "phenotyping.read"),
         suggested_roles=("breeder", "trial_manager", "phenotyping_scientist", "research_lead"),
-        semantic_spine_adrs=("ADR-019", "ADR-020", "ADR-021", "ADR-022", "ADR-023", "ADR-024"),
+        semantic_spine_adrs=(),
         install_behavior=(
             "Expose trial-analysis navigation, BrAPI-backed trial/phenotyping "
             "routes, and eligible analysis jobs."
@@ -234,13 +244,15 @@ CAPABILITY_MANIFESTS: dict[str, CapabilityManifest] = {
         owner_domain="germplasm",
         supporting_domains=("intelligence", "knowledge"),
         lifecycle="active",
+        implementation_status="legacy_python_prototype_evidence",
+        destination_authority=False,
         standards=("BrAPI v2.1", "MCPD", "FAIR", "DataCite DOI"),
         frontend_routes=("/germplasm", "/seed-bank/mcpd"),
         backend_routes=("/brapi/v2/germplasm/*", "/api/v2/germplasm/*", "/api/v2/seed-bank/*"),
         data_scopes=("organization", "collection", "accession", "material_transfer"),
         required_permissions=("germplasm.read", "germplasm.passport.manage"),
         suggested_roles=("germplasm_curator", "seed_bank_manager", "research_lead"),
-        semantic_spine_adrs=("ADR-019", "ADR-020", "ADR-021", "ADR-022", "ADR-023"),
+        semantic_spine_adrs=(),
         install_behavior=(
             "Expose germplasm and accession-passport surfaces, BrAPI germplasm "
             "routes, and FAIR metadata workflows."
@@ -261,6 +273,8 @@ CAPABILITY_MANIFESTS: dict[str, CapabilityManifest] = {
         owner_domain="germplasm",
         supporting_domains=("commercial", "field_operations", "intelligence"),
         lifecycle="planned",
+        implementation_status="legacy_python_prototype_evidence",
+        destination_authority=False,
         standards=("FAIR", "AgGateway", "W3C PROV"),
         frontend_routes=("/seed-operations", "/inventory/seed-lots"),
         backend_routes=("/api/v2/inventory/*", "/api/v2/seed-inventory/*", "/api/v2/germplasm/*"),
@@ -271,7 +285,7 @@ CAPABILITY_MANIFESTS: dict[str, CapabilityManifest] = {
             "seedops.traceability.manage",
         ),
         suggested_roles=("seed_operations_manager", "warehouse_operator", "quality_manager", "commercial_admin"),
-        semantic_spine_adrs=("ADR-020", "ADR-023", "ADR-024"),
+        semantic_spine_adrs=(),
         install_behavior=(
             "Expose seed-lot inventory, traceability scans, movement workflows, "
             "and audit capture for permitted seed operations users."
@@ -282,7 +296,9 @@ CAPABILITY_MANIFESTS: dict[str, CapabilityManifest] = {
         ),
         tests=(
             "tests/test_platform_dominion_registry.py",
-            "crates/bijmantra-server/tests/rust_330_gates.rs",
+            "backend/tests/test_seedlot_inventory_adjustment_migration.py",
+            "crates/bijmantra-server/src/lib.rs",
+            "crates/bijmantra-server/src/db.rs",
         ),
         audit_events=(
             "seed_lot.created",
@@ -291,8 +307,7 @@ CAPABILITY_MANIFESTS: dict[str, CapabilityManifest] = {
             "seed_lot.traceability_scanned",
         ),
         source_context=(
-            "contracts/fastapi-parity/seedlot-inventory-adjustment-write-contract.json",
-            "docs/rust-id-strategy.md",
+            "contracts/prototype-evidence/seedlot-inventory-adjustment.json",
         ),
     ),
     "scientific_publishing_fair_exchange.research_asset_core": CapabilityManifest(
@@ -302,13 +317,15 @@ CAPABILITY_MANIFESTS: dict[str, CapabilityManifest] = {
         owner_domain="knowledge",
         supporting_domains=("intelligence", "breeding", "phenotyping", "field_operations", "germplasm", "commercial"),
         lifecycle="active",
+        implementation_status="legacy_python_prototype_evidence",
+        destination_authority=False,
         standards=("FAIR", "JSON-LD", "Schema.org", "W3C PROV", "DataCite DOI", "BrAPI v2.1", "Crop Ontology"),
         frontend_routes=("/data/federated-assets", "/knowledge/research-assets"),
         backend_routes=("/api/v2/fair-metadata/*", "/api/v2/federated-assets/*"),
         data_scopes=("organization", "asset", "provenance", "license", "identifier", "connector", "evidence"),
         required_permissions=("research_assets.read", "research_assets.register", "research_assets.promote_fair"),
         suggested_roles=("data_steward", "knowledge_curator", "research_lead", "scientist"),
-        semantic_spine_adrs=("ADR-019", "ADR-020", "ADR-021", "ADR-022", "ADR-023", "ADR-024", "ADR-036"),
+        semantic_spine_adrs=(),
         install_behavior=(
             "Enable FAIR metadata, federated registry, explicit promotion, "
             "audit-ledger, and research-asset retrieval workflows."
@@ -333,8 +350,7 @@ CAPABILITY_MANIFESTS: dict[str, CapabilityManifest] = {
             "federated_asset_promote_fair",
         ),
         source_context=(
-            "backend-rs/BijMantra Realignment Report from Fairgrounds Signals.md",
-            ".ai/decisions/ADR-036-federated-research-asset-core-inside-modular-monolith.md",
+            ".github/docs/denish-ideas/2026-05-19-future-direction.md",
         ),
         backend_code_root="backend/app/domains/knowledge/capabilities/research_asset_core",
     ),
@@ -345,13 +361,15 @@ CAPABILITY_MANIFESTS: dict[str, CapabilityManifest] = {
         owner_domain="knowledge",
         supporting_domains=("intelligence", "breeding", "phenotyping", "field_operations", "germplasm", "commercial"),
         lifecycle="proposed",
+        implementation_status="legacy_python_prototype_evidence",
+        destination_authority=False,
         standards=("FAIR", "JSON-LD", "Schema.org", "W3C PROV", "DataCite DOI", "Crossref DOI", "BrAPI v2.1", "Crop Ontology"),
         frontend_routes=("/publishers", "/knowledge/publications"),
         backend_routes=("/api/v2/publishers/*", "/api/v2/knowledge/publications/*"),
         data_scopes=("organization", "publication", "claim", "dataset", "embargo", "license"),
         required_permissions=("publishers.draft", "publishers.review", "publishers.publish"),
         suggested_roles=("scientist", "publisher_editor", "reviewer", "knowledge_admin"),
-        semantic_spine_adrs=("ADR-019", "ADR-020", "ADR-021", "ADR-022", "ADR-023", "ADR-024"),
+        semantic_spine_adrs=(),
         install_behavior=(
             "Expose publication drafting, HIL review, structured companion-data, "
             "DOI, and research-agent API surfaces."

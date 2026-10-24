@@ -19,13 +19,43 @@ from app.models.germplasm import Germplasm
 
 # Pipeline stages definition
 PIPELINE_STAGES = [
-    {"id": "F1", "name": "F1 Crosses", "order": 1, "description": "Initial crosses between parents"},
+    {
+        "id": "F1",
+        "name": "F1 Crosses",
+        "order": 1,
+        "description": "Initial crosses between parents",
+    },
     {"id": "F2", "name": "F2 Population", "order": 2, "description": "Segregating population"},
-    {"id": "F3-F5", "name": "F3-F5 Selection", "order": 3, "description": "Pedigree selection and fixation"},
-    {"id": "PYT", "name": "Preliminary Yield Trial", "order": 4, "description": "Initial yield evaluation"},
-    {"id": "AYT", "name": "Advanced Yield Trial", "order": 5, "description": "Advanced yield testing"},
-    {"id": "MLT", "name": "Multi-Location Trial", "order": 6, "description": "Testing across locations"},
-    {"id": "RELEASE", "name": "Variety Release", "order": 7, "description": "Official variety release"},
+    {
+        "id": "F3-F5",
+        "name": "F3-F5 Selection",
+        "order": 3,
+        "description": "Pedigree selection and fixation",
+    },
+    {
+        "id": "PYT",
+        "name": "Preliminary Yield Trial",
+        "order": 4,
+        "description": "Initial yield evaluation",
+    },
+    {
+        "id": "AYT",
+        "name": "Advanced Yield Trial",
+        "order": 5,
+        "description": "Advanced yield testing",
+    },
+    {
+        "id": "MLT",
+        "name": "Multi-Location Trial",
+        "order": 6,
+        "description": "Testing across locations",
+    },
+    {
+        "id": "RELEASE",
+        "name": "Variety Release",
+        "order": 7,
+        "description": "Official variety release",
+    },
 ]
 
 
@@ -56,32 +86,36 @@ class BreedingPipelineService:
         # Base query: Only Germplasm with breeding_pipeline_stage
         query = select(Germplasm).where(
             Germplasm.organization_id == self.organization_id,
-            func.json_extract(Germplasm.additional_info, '$.breeding_pipeline_stage') is not None
+            func.json_extract(Germplasm.additional_info, "$.breeding_pipeline_stage") is not None,
         )
 
         # Apply filters
-        if stage and stage != 'all':
+        if stage and stage != "all":
             query = query.where(
-                func.json_extract(Germplasm.additional_info, '$.breeding_pipeline_stage') == stage
+                func.json_extract(Germplasm.additional_info, "$.breeding_pipeline_stage") == stage
             )
 
-        if crop and crop != 'all':
+        if crop and crop != "all":
             # Case insensitive crop search
             query = query.where(func.lower(Germplasm.common_crop_name) == crop.lower())
 
         if program_id:
             query = query.where(
-                func.json_extract(Germplasm.additional_info, '$.breeding_pipeline_program_id') == program_id
+                func.json_extract(Germplasm.additional_info, "$.breeding_pipeline_program_id")
+                == program_id
             )
 
         if status:
             query = query.where(
-                func.json_extract(Germplasm.additional_info, '$.breeding_pipeline_status') == status
+                func.json_extract(Germplasm.additional_info, "$.breeding_pipeline_status") == status
             )
 
         if year:
             query = query.where(
-                cast(func.json_extract(Germplasm.additional_info, '$.breeding_pipeline_year'), String) == str(year)
+                cast(
+                    func.json_extract(Germplasm.additional_info, "$.breeding_pipeline_year"), String
+                )
+                == str(year)
             )
 
         if search:
@@ -90,7 +124,7 @@ class BreedingPipelineService:
                 or_(
                     func.lower(Germplasm.germplasm_name).like(search_lower),
                     func.lower(Germplasm.pedigree).like(search_lower),
-                    func.lower(Germplasm.germplasm_db_id).like(search_lower)
+                    func.lower(Germplasm.germplasm_db_id).like(search_lower),
                 )
             )
 
@@ -116,8 +150,7 @@ class BreedingPipelineService:
     async def get_entry(self, entry_id: str) -> dict[str, Any] | None:
         """Get a single pipeline entry by ID (germplasm_db_id)."""
         query = select(Germplasm).where(
-            Germplasm.organization_id == self.organization_id,
-            Germplasm.germplasm_db_id == entry_id
+            Germplasm.organization_id == self.organization_id, Germplasm.germplasm_db_id == entry_id
         )
         result = await self.db.execute(query)
         germplasm = result.scalar_one_or_none()
@@ -137,15 +170,16 @@ class BreedingPipelineService:
         # Base conditions
         conditions = [
             Germplasm.organization_id == self.organization_id,
-            func.json_extract(Germplasm.additional_info, '$.breeding_pipeline_stage') is not None
+            func.json_extract(Germplasm.additional_info, "$.breeding_pipeline_stage") is not None,
         ]
 
         if program_id:
             conditions.append(
-                func.json_extract(Germplasm.additional_info, '$.breeding_pipeline_program_id') == program_id
+                func.json_extract(Germplasm.additional_info, "$.breeding_pipeline_program_id")
+                == program_id
             )
         if crop:
-             conditions.append(func.lower(Germplasm.common_crop_name) == crop.lower())
+            conditions.append(func.lower(Germplasm.common_crop_name) == crop.lower())
 
         base_query = select(Germplasm).where(and_(*conditions))
 
@@ -162,10 +196,13 @@ class BreedingPipelineService:
 
         stage_counts = {}
         for stage in PIPELINE_STAGES:
-            stage_counts[stage["id"]] = len([
-                e for e in entries
-                if e["current_stage"] == stage["id"] and e["status"] == "active"
-            ])
+            stage_counts[stage["id"]] = len(
+                [
+                    e
+                    for e in entries
+                    if e["current_stage"] == stage["id"] and e["status"] == "active"
+                ]
+            )
 
         crop_counts = {}
         for entry in entries:
@@ -186,7 +223,7 @@ class BreedingPipelineService:
                         last_date = history[-1]["date"]
                         first_year = int(first_date.split("-")[0])
                         last_year = int(last_date.split("-")[0])
-                        total_years += (last_year - first_year)
+                        total_years += last_year - first_year
                         count += 1
                     except Exception:
                         pass
@@ -206,40 +243,60 @@ class BreedingPipelineService:
     async def get_stage_summary(self) -> list[dict[str, Any]]:
         """Get summary of entries at each stage."""
         # 1. Get counts for all stages
-        count_stmt = select(
-            func.json_extract(Germplasm.additional_info, '$.breeding_pipeline_stage').label('stage'),
-            func.count(Germplasm.id).label('count')
-        ).where(
-            Germplasm.organization_id == self.organization_id,
-            func.json_extract(Germplasm.additional_info, '$.breeding_pipeline_stage').in_([s["id"] for s in PIPELINE_STAGES]),
-            func.json_extract(Germplasm.additional_info, '$.breeding_pipeline_status') == "active"
-        ).group_by(
-            func.json_extract(Germplasm.additional_info, '$.breeding_pipeline_stage')
+        count_stmt = (
+            select(
+                func.json_extract(Germplasm.additional_info, "$.breeding_pipeline_stage").label(
+                    "stage"
+                ),
+                func.count(Germplasm.id).label("count"),
+            )
+            .where(
+                Germplasm.organization_id == self.organization_id,
+                func.json_extract(Germplasm.additional_info, "$.breeding_pipeline_stage").in_(
+                    [s["id"] for s in PIPELINE_STAGES]
+                ),
+                func.json_extract(Germplasm.additional_info, "$.breeding_pipeline_status")
+                == "active",
+            )
+            .group_by(func.json_extract(Germplasm.additional_info, "$.breeding_pipeline_stage"))
         )
 
         # 2. Get top 5 entries for each stage using window function
-        stage_col = func.json_extract(Germplasm.additional_info, '$.breeding_pipeline_stage').label('stage')
+        stage_col = func.json_extract(Germplasm.additional_info, "$.breeding_pipeline_stage").label(
+            "stage"
+        )
 
-        subquery = select(
-            Germplasm.germplasm_db_id,
-            Germplasm.germplasm_name,
-            Germplasm.common_crop_name,
-            stage_col,
-            func.row_number().over(
-                partition_by=func.json_extract(Germplasm.additional_info, '$.breeding_pipeline_stage'),
-                order_by=desc(Germplasm.id)
-            ).label('rn')
-        ).where(
-            Germplasm.organization_id == self.organization_id,
-            func.json_extract(Germplasm.additional_info, '$.breeding_pipeline_stage').in_([s["id"] for s in PIPELINE_STAGES]),
-            func.json_extract(Germplasm.additional_info, '$.breeding_pipeline_status') == "active"
-        ).subquery()
+        subquery = (
+            select(
+                Germplasm.germplasm_db_id,
+                Germplasm.germplasm_name,
+                Germplasm.common_crop_name,
+                stage_col,
+                func.row_number()
+                .over(
+                    partition_by=func.json_extract(
+                        Germplasm.additional_info, "$.breeding_pipeline_stage"
+                    ),
+                    order_by=desc(Germplasm.id),
+                )
+                .label("rn"),
+            )
+            .where(
+                Germplasm.organization_id == self.organization_id,
+                func.json_extract(Germplasm.additional_info, "$.breeding_pipeline_stage").in_(
+                    [s["id"] for s in PIPELINE_STAGES]
+                ),
+                func.json_extract(Germplasm.additional_info, "$.breeding_pipeline_status")
+                == "active",
+            )
+            .subquery()
+        )
 
         entries_stmt = select(
             subquery.c.germplasm_db_id,
             subquery.c.germplasm_name,
             subquery.c.common_crop_name,
-            subquery.c.stage
+            subquery.c.stage,
         ).where(subquery.c.rn <= 5)
 
         # Execute queries
@@ -252,31 +309,40 @@ class BreedingPipelineService:
         for row in entries_result.all():
             if row.stage not in entries_by_stage:
                 entries_by_stage[row.stage] = []
-            entries_by_stage[row.stage].append({
-                "id": row.germplasm_db_id,
-                "name": row.germplasm_name,
-                "crop": row.common_crop_name
-            })
+            entries_by_stage[row.stage].append(
+                {
+                    "id": row.germplasm_db_id,
+                    "name": row.germplasm_name,
+                    "crop": row.common_crop_name,
+                }
+            )
 
         summary = []
         for stage in PIPELINE_STAGES:
             stage_id = stage["id"]
-            summary.append({
-                "stage_id": stage_id,
-                "stage_name": stage["name"],
-                "order": stage["order"],
-                "count": counts.get(stage_id, 0),
-                "entries": entries_by_stage.get(stage_id, []),
-            })
+            summary.append(
+                {
+                    "stage_id": stage_id,
+                    "stage_name": stage["name"],
+                    "order": stage["order"],
+                    "count": counts.get(stage_id, 0),
+                    "entries": entries_by_stage.get(stage_id, []),
+                }
+            )
 
         return summary
 
     async def get_crops(self) -> list[str]:
         """Get list of unique crops in the pipeline."""
-        query = select(Germplasm.common_crop_name).where(
-            Germplasm.organization_id == self.organization_id,
-            func.json_extract(Germplasm.additional_info, '$.breeding_pipeline_stage') is not None
-        ).distinct()
+        query = (
+            select(Germplasm.common_crop_name)
+            .where(
+                Germplasm.organization_id == self.organization_id,
+                func.json_extract(Germplasm.additional_info, "$.breeding_pipeline_stage")
+                is not None,
+            )
+            .distinct()
+        )
 
         result = await self.db.execute(query)
         crops = [c for c in result.scalars().all() if c]
@@ -288,10 +354,7 @@ class BreedingPipelineService:
         query = select(Program).where(Program.organization_id == self.organization_id)
         result = await self.db.execute(query)
         programs = result.scalars().all()
-        return [
-            {"id": p.program_db_id, "name": p.program_name}
-            for p in programs
-        ]
+        return [{"id": p.program_db_id, "name": p.program_name} for p in programs]
 
     async def create_entry(self, data: dict[str, Any]) -> dict[str, Any]:
         """Create a new pipeline entry (Germplasm)."""
@@ -299,6 +362,7 @@ class BreedingPipelineService:
         # Generate ID
         # In real app, we might check sequence or UUID
         import uuid
+
         entry_id = f"BM-{datetime.now().year}-{uuid.uuid4().hex[:6].upper()}"
 
         info = {
@@ -316,7 +380,7 @@ class BreedingPipelineService:
                     "decision": "In Progress",
                     "notes": data.get("notes", "Entry created"),
                 }
-            ]
+            ],
         }
 
         germplasm = Germplasm(
@@ -337,12 +401,13 @@ class BreedingPipelineService:
 
         return self._map_to_entry(germplasm)
 
-    async def advance_stage(self, entry_id: str, decision: str, notes: str = "") -> dict[str, Any] | None:
+    async def advance_stage(
+        self, entry_id: str, decision: str, notes: str = ""
+    ) -> dict[str, Any] | None:
         """Advance an entry to the next stage."""
 
         query = select(Germplasm).where(
-            Germplasm.organization_id == self.organization_id,
-            Germplasm.germplasm_db_id == entry_id
+            Germplasm.organization_id == self.organization_id, Germplasm.germplasm_db_id == entry_id
         )
         result = await self.db.execute(query)
         germplasm = result.scalar_one_or_none()
@@ -355,12 +420,11 @@ class BreedingPipelineService:
         history = info.get("breeding_pipeline_history", [])
 
         current_stage_idx = next(
-            (i for i, s in enumerate(PIPELINE_STAGES) if s["id"] == current_stage_id),
-            -1
+            (i for i, s in enumerate(PIPELINE_STAGES) if s["id"] == current_stage_id), -1
         )
 
         if current_stage_idx < 0:
-            return None # Invalid stage
+            return None  # Invalid stage
 
         # Update current stage history
         if history:
@@ -369,21 +433,23 @@ class BreedingPipelineService:
                 history[-1]["notes"] = notes
 
         if decision == "Advanced":
-             if current_stage_idx >= len(PIPELINE_STAGES) - 1:
-                 # Already at last stage
-                 return None
+            if current_stage_idx >= len(PIPELINE_STAGES) - 1:
+                # Already at last stage
+                return None
 
-             next_stage = PIPELINE_STAGES[current_stage_idx + 1]
-             info["breeding_pipeline_stage"] = next_stage["id"]
-             history.append({
-                "stage": next_stage["id"],
-                "date": datetime.now().strftime("%Y-%m"),
-                "decision": "In Progress",
-                "notes": "",
-            })
+            next_stage = PIPELINE_STAGES[current_stage_idx + 1]
+            info["breeding_pipeline_stage"] = next_stage["id"]
+            history.append(
+                {
+                    "stage": next_stage["id"],
+                    "date": datetime.now().strftime("%Y-%m"),
+                    "decision": "In Progress",
+                    "notes": "",
+                }
+            )
 
-             if next_stage["id"] == "RELEASE":
-                 info["breeding_pipeline_status"] = "released"
+            if next_stage["id"] == "RELEASE":
+                info["breeding_pipeline_status"] = "released"
 
         elif decision == "Dropped":
             info["breeding_pipeline_status"] = "dropped"

@@ -1,4 +1,3 @@
-
 """
 Spectral Indices Service
 Ported from ImagebreedPy (vegetative_index.py) for Bijmantra.
@@ -11,6 +10,7 @@ import logging
 
 import numpy as np
 
+
 try:
     import cv2
 except ImportError:
@@ -19,9 +19,9 @@ except ImportError:
 
 logger = logging.getLogger(__name__)
 
+
 def _prepare_image(
-    image_path: str | None = None,
-    channels: tuple[np.ndarray, ...] | None = None
+    image_path: str | None = None, channels: tuple[np.ndarray, ...] | None = None
 ) -> tuple[np.ndarray | None, ...]:
     """
     Helper to prepare image channels from path or direct channel input.
@@ -44,12 +44,13 @@ def _prepare_image(
         return channels
     return (None, None, None)
 
+
 def calculate_ccc(
     rgb_image_path: str | None = None,
     r_image_path: str | None = None,
     g_image_path: str | None = None,
     b_image_path: str | None = None,
-    outfile_path: str | None = None
+    outfile_path: str | None = None,
 ) -> np.ndarray | None:
     """
     Canopy Cover Crop (CCC) estimation using thresholding.
@@ -74,7 +75,7 @@ def calculate_ccc(
     theta3 = 20
 
     # Avoid division by zero
-    with np.errstate(divide='ignore', invalid='ignore'):
+    with np.errstate(divide="ignore", invalid="ignore"):
         cond1 = (r / g) < theta1
         cond2 = (b / g) < theta2
         cond3 = (2 * g.astype(int) - r.astype(int) - b.astype(int)) > theta3
@@ -91,11 +92,12 @@ def calculate_ccc(
 
     return ccc_image
 
+
 def calculate_ndvi(
     nir_path: str | None = None,
     red_path: str | None = None,
     composite_path: str | None = None,
-    outfile_path: str | None = None
+    outfile_path: str | None = None,
 ) -> np.ndarray | None:
     """
     Normalized Difference Vegetation Index (NDVI)
@@ -111,12 +113,12 @@ def calculate_ndvi(
         # We will expose explicit paths for safety.
         channels = _prepare_image(image_path=composite_path)
         if channels[0] is not None:
-             nir, red, _ = channels # Following original logic
+            nir, red, _ = channels  # Following original logic
     elif nir_path and red_path:
-         if cv2 is None:
-             return None
-         nir = cv2.imread(str(nir_path), cv2.IMREAD_GRAYSCALE)
-         red = cv2.imread(str(red_path), cv2.IMREAD_GRAYSCALE)
+        if cv2 is None:
+            return None
+        nir = cv2.imread(str(nir_path), cv2.IMREAD_GRAYSCALE)
+        red = cv2.imread(str(red_path), cv2.IMREAD_GRAYSCALE)
 
     if nir is None or red is None:
         return None
@@ -124,7 +126,7 @@ def calculate_ndvi(
     nir = nir.astype(float)
     red = red.astype(float)
 
-    with np.errstate(divide='ignore', invalid='ignore'):
+    with np.errstate(divide="ignore", invalid="ignore"):
         numerator = nir - red
         denominator = nir + red
         ndvi = np.divide(numerator, denominator)
@@ -146,9 +148,9 @@ def calculate_ndvi(
 
     return ndvi_img
 
+
 def calculate_tgi(
-    rgb_image_path: str | None = None,
-    outfile_path: str | None = None
+    rgb_image_path: str | None = None, outfile_path: str | None = None
 ) -> np.ndarray | None:
     """
     Triangular Greenness Index (TGI)

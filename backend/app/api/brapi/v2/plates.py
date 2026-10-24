@@ -12,8 +12,9 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.api.deps import get_current_user, get_organization_id
-from app.middleware.tenant_context import get_tenant_db
+from brain.shared import get_current_user
+from brain.shared import get_organization_id
+from brain.shared import get_tenant_db
 from app.models.core import User
 from app.models.genotyping import Plate
 from app.models.phenotyping import Sample
@@ -22,7 +23,7 @@ from app.models.phenotyping import Sample
 router = APIRouter()
 
 
-# DEPRECATED (ADR-005): Use schemas.brapi.BrAPIResponse[T] instead of this local helper.
+# DEPRECATED: Use schemas.brapi.BrAPIResponse[T] instead of this local helper.
 def brapi_response(result, page: int = 0, page_size: int = 1000, total: int = None):
     """Wraps a result in the standard BrAPI response format.
 

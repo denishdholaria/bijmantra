@@ -15,10 +15,7 @@ class DeviceRegistryService:
     """Service for managing IoT Device Registry."""
 
     async def create_device(
-        self,
-        db: AsyncSession,
-        device_in: IoTDeviceCreate,
-        organization_id: int
+        self, db: AsyncSession, device_in: IoTDeviceCreate, organization_id: int
     ) -> IoTDevice:
         """Register a new IoT device."""
 
@@ -38,10 +35,10 @@ class DeviceRegistryService:
             status="offline",
             battery_level=None,
             signal_strength=None,
-            installation_date=func.now()
+            installation_date=func.now(),
         )
         db.add(device)
-        await db.flush() # Get ID
+        await db.flush()  # Get ID
 
         # Auto-register sensors if provided
         if device_in.sensors:
@@ -61,7 +58,7 @@ class DeviceRegistryService:
                     sensor_type_id=sensor_type.id if sensor_type else None,
                     name=f"{device.name} {sensor_type_code}",
                     unit=unit,
-                    is_active=True
+                    is_active=True,
                 )
                 db.add(new_sensor)
 
@@ -119,10 +116,7 @@ class DeviceRegistryService:
         return items, total
 
     async def update_device(
-        self,
-        db: AsyncSession,
-        device_id: int,
-        device_in: IoTDeviceUpdate
+        self, db: AsyncSession, device_id: int, device_in: IoTDeviceUpdate
     ) -> IoTDevice | None:
         """Update device details."""
         device = await self.get_device(db, device_id)
@@ -146,6 +140,7 @@ class DeviceRegistryService:
         await db.delete(device)
         await db.commit()
         return True
+
 
 # Singleton instance
 device_registry_service = DeviceRegistryService()

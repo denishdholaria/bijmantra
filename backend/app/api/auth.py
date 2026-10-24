@@ -6,17 +6,25 @@ Login, register, token management
 import secrets
 from datetime import UTC, datetime, timedelta
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response, status
 from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user
+from brain.shared import get_current_user
 from app.core.config import settings
-from app.core.database import get_db
+from brain.shared import get_db
 from app.core.password_validation import is_strong_password
-from app.core.security import create_access_token, get_client_ip
+from app.core.security import (
+    create_access_token,
+    create_refresh_token,
+    decode_access_token,
+    decode_refresh_token,
+    get_client_ip,
+    is_token_revoked,
+    revoke_token_id,
+)
 from app.crud.core import user as user_crud
 from app.models.core import Organization
 from app.models.core import User as UserModel
@@ -95,6 +103,7 @@ def _clear_failed_login(email: str) -> None:
 @router.post("/login", response_model=Token)
 async def login(
     request: Request,
+    response: Response,
     db: AsyncSession = Depends(get_db),
     form_data: OAuth2PasswordRequestForm = Depends(),
 ):
@@ -157,15 +166,45 @@ async def login(
     )
     organization = org_result.scalar_one_or_none()
 
-    # Create access token
+    session_expires_at = datetime.now(UTC) + timedelta(minutes=settings.REFRESH_TOKEN_EXPIRE_MINUTES)
+    token_data = {
+        "sub": str(user.id),
+        "organization_id": user.organization_id,
+        "is_superuser": user.is_superuser,
+        "session_exp": int(session_expires_at.timestamp()),
+    }
     access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     access_token = create_access_token(
-        data={
-            "sub": str(user.id),
-            "organization_id": user.organization_id,
-            "is_superuser": user.is_superuser,
-        },
+        data=token_data,
         expires_delta=access_token_expires,
+    )
+    refresh_token = create_refresh_token(
+        data=token_data,
+        expires_delta=timedelta(minutes=settings.REFRESH_TOKEN_EXPIRE_MINUTES),
+    )
+
+    # Pilot session cookie: same-origin browsers send this automatically on
+    # cell-API calls, letting the edge proxy verify the session without any
+    # client-readable identity. Cookies are ignored over plain HTTP by the
+    # browser when Secure is set; JSON token behavior is unchanged for dev.
+    cookie_secure = _is_production_environment() or request.url.scheme == "https"
+    response.set_cookie(
+        key="bijmantra_session",
+        value=access_token,
+        max_age=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+        path="/",
+        secure=cookie_secure,
+        httponly=True,
+        samesite="lax",
+    )
+    response.set_cookie(
+        key="bijmantra_refresh",
+        value=refresh_token,
+        max_age=settings.REFRESH_TOKEN_EXPIRE_MINUTES * 60,
+        path="/api/auth",
+        secure=cookie_secure,
+        httponly=True,
+        samesite="lax",
     )
 
     # Determine if this is a demo user
@@ -205,6 +244,68 @@ async def login(
     }
 
 
+@router.post("/refresh", response_model=Token)
+async def refresh_session(
+    request: Request,
+    response: Response,
+    db: AsyncSession = Depends(get_db),
+):
+    refresh_token = request.cookies.get("bijmantra_refresh")
+    payload = decode_refresh_token(refresh_token) if refresh_token else None
+    session_exp = payload.get("session_exp") if payload else None
+    user_id = payload.get("sub") if payload else None
+    now = datetime.now(UTC)
+
+    if (
+        not payload
+        or is_token_revoked(payload.get("jti"))
+        or not isinstance(session_exp, (int, float))
+        or session_exp <= now.timestamp()
+        or not isinstance(user_id, str)
+        or not user_id.isdigit()
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Refresh session expired",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    result = await db.execute(select(UserModel).where(UserModel.id == int(user_id)))
+    user = result.scalar_one_or_none()
+    if not user or not user.is_active or user.organization_id != payload.get("organization_id"):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Refresh session expired",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    remaining_session = timedelta(seconds=session_exp - now.timestamp())
+    access_expires = min(
+        timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES),
+        remaining_session,
+    )
+    access_token = create_access_token(
+        data={
+            "sub": str(user.id),
+            "organization_id": user.organization_id,
+            "is_superuser": user.is_superuser,
+            "session_exp": int(session_exp),
+        },
+        expires_delta=access_expires,
+    )
+    cookie_secure = _is_production_environment() or request.url.scheme == "https"
+    response.set_cookie(
+        key="bijmantra_session",
+        value=access_token,
+        max_age=max(1, int(access_expires.total_seconds())),
+        path="/",
+        secure=cookie_secure,
+        httponly=True,
+        samesite="lax",
+    )
+    return {"access_token": access_token, "token_type": "bearer"}
+
+
 @router.post("/register", response_model=User, status_code=status.HTTP_201_CREATED)
 async def register(user_in: UserCreate, db: AsyncSession = Depends(get_db)):
     """
@@ -236,6 +337,35 @@ async def get_me(current_user: UserModel = Depends(get_current_user)):
     Get current authenticated user
     """
     return current_user
+
+
+@router.post("/logout")
+async def logout(
+    request: Request,
+    response: Response,
+):
+    """
+    Invalidate the current session: revoke the presented token server-side
+    and clear the session cookie. Requires a valid session.
+    """
+    from app.api.deps import extract_session_token
+
+    token = extract_session_token(request)
+    payload = decode_access_token(token) if token else None
+    revoke_token_id(payload.get("jti") if payload else None)
+    refresh_token = request.cookies.get("bijmantra_refresh")
+    refresh_payload = decode_refresh_token(refresh_token) if refresh_token else None
+    revoke_token_id(refresh_payload.get("jti") if refresh_payload else None)
+    cookie_secure = _is_production_environment() or request.url.scheme == "https"
+    response.delete_cookie(key="bijmantra_session", path="/", secure=cookie_secure)
+    response.delete_cookie(
+        key="bijmantra_refresh",
+        path="/api/auth",
+        secure=cookie_secure,
+        httponly=True,
+        samesite="lax",
+    )
+    return {"status": "ok"}
 
 
 @router.post("/reset-rate-limit")

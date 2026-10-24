@@ -2,8 +2,8 @@ from pathlib import Path
 
 from fastapi.routing import APIRoute
 
-from app.api.bijmantra.data import fair_metadata as legacy_fair_metadata_api
-from app.api.bijmantra.data import federated_assets as legacy_federated_assets_api
+from app.modules.data.api import fair_metadata as legacy_fair_metadata_api
+from app.modules.data.api import federated_assets as legacy_federated_assets_api
 from app.domains.knowledge.capabilities.research_asset_core.adapters.api import (
     fair_metadata as research_asset_fair_metadata_api,
 )
@@ -53,8 +53,8 @@ def test_research_asset_api_route_inventory_remains_stable() -> None:
 def test_legacy_research_asset_api_modules_do_not_own_http_logic() -> None:
     backend_root = _backend_root()
     legacy_paths = [
-        backend_root / "app/api/bijmantra/data/fair_metadata.py",
-        backend_root / "app/api/bijmantra/data/federated_assets.py",
+        backend_root / "app/modules/data/api/fair_metadata.py",
+        backend_root / "app/modules/data/api/federated_assets.py",
     ]
     forbidden_fragments = [
         "APIRouter",

@@ -6,7 +6,7 @@ CRUD operations for Soil Test
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.crud.base import CRUDBase
+from brain.shared import CRUDBase
 from app.models.future.soil_test import SoilTest
 from app.schemas.future.soil_nutrients import SoilTestCreate, SoilTestUpdate
 

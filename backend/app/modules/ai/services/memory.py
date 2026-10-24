@@ -22,7 +22,7 @@ from sqlalchemy import Column, DateTime, Index, Integer, String, Text, text
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 
-from app.models.base import Base
+from brain.shared import Base
 
 
 # ============================================
@@ -38,6 +38,7 @@ EMBEDDING_DIMENSION = 384  # Using lightweight model for local inference
 
 class EmbeddingModel(StrEnum):
     """Supported embedding models"""
+
     MINILM = "all-MiniLM-L6-v2"  # Fast, local, 384 dims
     BGE_SMALL = "BAAI/bge-small-en"  # Better quality, 384 dims
     OPENAI_ADA = "text-embedding-ada-002"  # Best quality, 1536 dims, requires API
@@ -47,14 +48,18 @@ class EmbeddingModel(StrEnum):
 # DATABASE MODELS
 # ============================================
 
+
 class VectorDocument(Base):
     """
     Stores documents with their vector embeddings for semantic search.
     Uses pgvector extension for efficient similarity search.
     """
+
     __tablename__ = "vector_documents"
 
-    id = Column(Integer, primary_key=True, index=True)  # TODO: Migrate to BigInteger in 20260506_0100
+    id = Column(
+        Integer, primary_key=True, index=True
+    )  # TODO: Migrate to BigInteger in 20260506_0100
 
     # Document identification
     doc_id = Column(String, unique=True, index=True, nullable=False)
@@ -75,17 +80,18 @@ class VectorDocument(Base):
 
     # Timestamps
     created_at = Column(DateTime, default=lambda: datetime.now(UTC))
-    updated_at = Column(DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC))
+    updated_at = Column(
+        DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC)
+    )
 
     # Indexes
-    __table_args__ = (
-        Index('ix_vector_doc_type_source', 'doc_type', 'source_type'),
-    )
+    __table_args__ = (Index("ix_vector_doc_type_source", "doc_type", "source_type"),)
 
 
 # ============================================
 # SCHEMAS
 # ============================================
+
 
 class DocumentCreate(BaseModel):
     doc_type: str
@@ -131,6 +137,7 @@ class SearchRequest(BaseModel):
 # EMBEDDING SERVICE
 # ============================================
 
+
 class EmbeddingService:
     """
     Generates embeddings using local models or API.
@@ -146,6 +153,7 @@ class EmbeddingService:
         if self._model is None:
             try:
                 from sentence_transformers import SentenceTransformer
+
                 self._model = SentenceTransformer(self.model_name)
                 print(f"[VectorStore] Loaded embedding model: {self.model_name}")
             except ImportError:
@@ -159,6 +167,7 @@ class EmbeddingService:
         if self._model == "mock":
             # Return mock embedding for development
             import random
+
             random.seed(hash(text) % 2**32)
             return [random.uniform(-1, 1) for _ in range(EMBEDDING_DIMENSION)]
 
@@ -180,6 +189,7 @@ class EmbeddingService:
 # VECTOR STORE SERVICE
 # ============================================
 
+
 class VectorStoreService:
     """
     Main service for vector storage and semantic search.
@@ -197,7 +207,8 @@ class VectorStoreService:
 
         # Add vector column if not exists
         # Using raw SQL because SQLAlchemy doesn't natively support pgvector
-        await self.db.execute(text(f"""
+        await self.db.execute(
+            text(f"""
             DO $$
             BEGIN
                 IF NOT EXISTS (
@@ -208,15 +219,18 @@ class VectorStoreService:
                     ADD COLUMN embedding vector({EMBEDDING_DIMENSION});
                 END IF;
             END $$;
-        """))
+        """)
+        )
 
         # Create index for fast similarity search
-        await self.db.execute(text("""
+        await self.db.execute(
+            text("""
             CREATE INDEX IF NOT EXISTS ix_vector_documents_embedding
             ON vector_documents
             USING ivfflat (embedding vector_cosine_ops)
             WITH (lists = 100);
-        """))
+        """)
+        )
 
         await self.db.commit()
         print("[VectorStore] Initialized pgvector extension and indexes")
@@ -255,30 +269,35 @@ class VectorStoreService:
                 doc_type=existing_doc.doc_type,
                 title=existing_doc.title,
                 content=existing_doc.content,
-                metadata=json.loads(existing_doc.doc_metadata) if existing_doc.doc_metadata else None,
+                metadata=json.loads(existing_doc.doc_metadata)
+                if existing_doc.doc_metadata
+                else None,
                 source_id=existing_doc.source_id,
                 source_type=existing_doc.source_type,
-                created_at=existing_doc.created_at
+                created_at=existing_doc.created_at,
             )
 
         # Insert document
-        await self.db.execute(text("""
+        await self.db.execute(
+            text("""
             INSERT INTO vector_documents
             (doc_id, doc_type, title, content, content_hash, doc_metadata, source_id, source_type, embedding, created_at, updated_at)
             VALUES (:doc_id, :doc_type, :title, :content, :content_hash, :doc_metadata, :source_id, :source_type, :embedding, :created_at, :updated_at)
-        """), {
-            "doc_id": doc_id,
-            "doc_type": doc.doc_type,
-            "title": doc.title,
-            "content": doc.content,
-            "content_hash": content_hash,
-            "doc_metadata": json.dumps(doc.metadata) if doc.metadata else None,
-            "source_id": doc.source_id,
-            "source_type": doc.source_type,
-            "embedding": str(embedding),  # pgvector accepts string representation
-            "created_at": datetime.now(UTC),
-            "updated_at": datetime.now(UTC)
-        })
+        """),
+            {
+                "doc_id": doc_id,
+                "doc_type": doc.doc_type,
+                "title": doc.title,
+                "content": doc.content,
+                "content_hash": content_hash,
+                "doc_metadata": json.dumps(doc.metadata) if doc.metadata else None,
+                "source_id": doc.source_id,
+                "source_type": doc.source_type,
+                "embedding": str(embedding),  # pgvector accepts string representation
+                "created_at": datetime.now(UTC),
+                "updated_at": datetime.now(UTC),
+            },
+        )
 
         await self.db.commit()
 
@@ -290,7 +309,7 @@ class VectorStoreService:
             metadata=doc.metadata,
             source_id=doc.source_id,
             source_type=doc.source_type,
-            created_at=datetime.now(UTC)
+            created_at=datetime.now(UTC),
         )
 
     async def search(self, request: SearchRequest) -> list[SearchResult]:
@@ -307,7 +326,7 @@ class VectorStoreService:
         params = {
             "embedding": str(query_embedding),
             "limit": request.limit,
-            "min_similarity": request.min_similarity
+            "min_similarity": request.min_similarity,
         }
 
         if request.doc_types:
@@ -315,7 +334,8 @@ class VectorStoreService:
             params["doc_types"] = request.doc_types
 
         # Cosine similarity search
-        result = await self.db.execute(text(f"""
+        result = await self.db.execute(
+            text(f"""
             SELECT
                 doc_id, doc_type, title, content, doc_metadata, source_id, source_type,
                 1 - (embedding <=> CAST(:embedding AS vector)) as similarity
@@ -324,7 +344,9 @@ class VectorStoreService:
             {type_filter}
             ORDER BY embedding <=> CAST(:embedding AS vector)
             LIMIT :limit
-        """), params)
+        """),
+            params,
+        )
 
         rows = result.fetchall()
 
@@ -337,23 +359,23 @@ class VectorStoreService:
                 metadata=json.loads(row.doc_metadata) if row.doc_metadata else None,
                 similarity=float(row.similarity),
                 source_id=row.source_id,
-                source_type=row.source_type
+                source_type=row.source_type,
             )
             for row in rows
         ]
 
     async def find_similar(
-        self,
-        doc_id: str,
-        limit: int = 10,
-        exclude_same_type: bool = False
+        self, doc_id: str, limit: int = 10, exclude_same_type: bool = False
     ) -> list[SearchResult]:
         """Find documents similar to a given document"""
 
         # Get the document's embedding
-        result = await self.db.execute(text("""
+        result = await self.db.execute(
+            text("""
             SELECT embedding, doc_type FROM vector_documents WHERE doc_id = :doc_id
-        """), {"doc_id": doc_id})
+        """),
+            {"doc_id": doc_id},
+        )
 
         row = result.fetchone()
         if not row:
@@ -364,7 +386,8 @@ class VectorStoreService:
             type_filter = "AND doc_type != :exclude_type"
 
         # Find similar documents
-        result = await self.db.execute(text(f"""
+        result = await self.db.execute(
+            text(f"""
             SELECT
                 doc_id, doc_type, title, content, doc_metadata, source_id, source_type,
                 1 - (embedding <=> (SELECT embedding FROM vector_documents WHERE doc_id = :doc_id)) as similarity
@@ -373,11 +396,13 @@ class VectorStoreService:
             {type_filter}
             ORDER BY embedding <=> (SELECT embedding FROM vector_documents WHERE doc_id = :doc_id)
             LIMIT :limit
-        """), {
-            "doc_id": doc_id,
-            "limit": limit,
-            "exclude_type": row.doc_type if exclude_same_type else None
-        })
+        """),
+            {
+                "doc_id": doc_id,
+                "limit": limit,
+                "exclude_type": row.doc_type if exclude_same_type else None,
+            },
+        )
 
         rows = result.fetchall()
 
@@ -390,47 +415,55 @@ class VectorStoreService:
                 metadata=json.loads(r.doc_metadata) if r.doc_metadata else None,
                 similarity=float(r.similarity),
                 source_id=r.source_id,
-                source_type=r.source_type
+                source_type=r.source_type,
             )
             for r in rows
         ]
 
     async def delete_document(self, doc_id: str) -> bool:
         """Delete a document from the vector store"""
-        result = await self.db.execute(text("""
+        result = await self.db.execute(
+            text("""
             DELETE FROM vector_documents WHERE doc_id = :doc_id
-        """), {"doc_id": doc_id})
+        """),
+            {"doc_id": doc_id},
+        )
         await self.db.commit()
         return result.rowcount > 0
 
     async def get_stats(self) -> dict[str, Any]:
         """Get vector store statistics"""
-        result = await self.db.execute(text("""
+        result = await self.db.execute(
+            text("""
             SELECT
                 doc_type,
                 COUNT(*) as count
             FROM vector_documents
             GROUP BY doc_type
-        """))
+        """)
+        )
 
         type_counts = {row.doc_type: row.count for row in result.fetchall()}
 
-        total_result = await self.db.execute(text("""
+        total_result = await self.db.execute(
+            text("""
             SELECT COUNT(*) as total FROM vector_documents
-        """))
+        """)
+        )
         total = total_result.scalar()
 
         return {
             "total_documents": total,
             "by_type": type_counts,
             "embedding_dimension": EMBEDDING_DIMENSION,
-            "model": self.embedding_service.model_name
+            "model": self.embedding_service.model_name,
         }
 
 
 # ============================================
 # BREEDING-SPECIFIC INDEXING
 # ============================================
+
 
 class BreedingVectorService:
     """
@@ -446,7 +479,7 @@ class BreedingVectorService:
         name: str,
         description: str,
         traits: dict[str, Any],
-        pedigree: str | None = None
+        pedigree: str | None = None,
     ) -> DocumentResponse:
         """Index a germplasm entry for semantic search"""
 
@@ -464,14 +497,16 @@ class BreedingVectorService:
 
         content = "\n".join(filter(None, content_parts))
 
-        return await self.vector_store.add_document(DocumentCreate(
-            doc_type="germplasm",
-            title=name,
-            content=content,
-            metadata={"traits": traits, "pedigree": pedigree},
-            source_id=germplasm_id,
-            source_type="germplasm"
-        ))
+        return await self.vector_store.add_document(
+            DocumentCreate(
+                doc_type="germplasm",
+                title=name,
+                content=content,
+                metadata={"traits": traits, "pedigree": pedigree},
+                source_id=germplasm_id,
+                source_type="germplasm",
+            )
+        )
 
     async def index_trial(
         self,
@@ -479,7 +514,7 @@ class BreedingVectorService:
         name: str,
         description: str,
         objectives: str | None = None,
-        location: str | None = None
+        location: str | None = None,
     ) -> DocumentResponse:
         """Index a trial for semantic search"""
 
@@ -492,32 +527,32 @@ class BreedingVectorService:
 
         content = "\n".join(filter(None, content_parts))
 
-        return await self.vector_store.add_document(DocumentCreate(
-            doc_type="trial",
-            title=name,
-            content=content,
-            metadata={"objectives": objectives, "location": location},
-            source_id=trial_id,
-            source_type="trial"
-        ))
+        return await self.vector_store.add_document(
+            DocumentCreate(
+                doc_type="trial",
+                title=name,
+                content=content,
+                metadata={"objectives": objectives, "location": location},
+                source_id=trial_id,
+                source_type="trial",
+            )
+        )
 
     async def index_protocol(
-        self,
-        protocol_id: str,
-        name: str,
-        content: str,
-        category: str | None = None
+        self, protocol_id: str, name: str, content: str, category: str | None = None
     ) -> DocumentResponse:
         """Index a breeding protocol or SOP"""
 
-        return await self.vector_store.add_document(DocumentCreate(
-            doc_type="protocol",
-            title=name,
-            content=content,
-            metadata={"category": category},
-            source_id=protocol_id,
-            source_type="protocol"
-        ))
+        return await self.vector_store.add_document(
+            DocumentCreate(
+                doc_type="protocol",
+                title=name,
+                content=content,
+                metadata={"category": category},
+                source_id=protocol_id,
+                source_type="protocol",
+            )
+        )
 
     async def search_breeding_knowledge(
         self,
@@ -525,7 +560,7 @@ class BreedingVectorService:
         include_germplasm: bool = True,
         include_trials: bool = True,
         include_protocols: bool = True,
-        limit: int = 10
+        limit: int = 10,
     ) -> list[SearchResult]:
         """
         Search across all breeding knowledge for Veena AI.
@@ -540,25 +575,28 @@ class BreedingVectorService:
         if include_protocols:
             doc_types.append("protocol")
 
-        return await self.vector_store.search(SearchRequest(
-            query=query,
-            doc_types=doc_types if doc_types else None,
-            limit=limit,
-            min_similarity=0.4
-        ))
+        return await self.vector_store.search(
+            SearchRequest(
+                query=query,
+                doc_types=doc_types if doc_types else None,
+                limit=limit,
+                min_similarity=0.4,
+            )
+        )
 
     async def find_similar_germplasm(
-        self,
-        germplasm_id: str,
-        limit: int = 10
+        self, germplasm_id: str, limit: int = 10
     ) -> list[SearchResult]:
         """Find germplasm similar to a given entry"""
 
         # First, get the document for this germplasm
-        result = await self.vector_store.db.execute(text("""
+        result = await self.vector_store.db.execute(
+            text("""
             SELECT doc_id FROM vector_documents
             WHERE source_id = :source_id AND source_type = 'germplasm'
-        """), {"source_id": germplasm_id})
+        """),
+            {"source_id": germplasm_id},
+        )
 
         row = result.fetchone()
         if not row:

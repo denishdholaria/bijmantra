@@ -95,7 +95,7 @@ class TrialSearchService:
             .options(
                 selectinload(Trial.program),
                 selectinload(Trial.location),
-                selectinload(Trial.studies)
+                selectinload(Trial.studies),
             )
             .where(Trial.organization_id == organization_id)
         )
@@ -134,27 +134,33 @@ class TrialSearchService:
                 )
             )
 
-        stmt = stmt.order_by(Trial.trial_name.asc(), Trial.id.asc()).offset(max(0, offset)).limit(limit)
+        stmt = (
+            stmt.order_by(Trial.trial_name.asc(), Trial.id.asc())
+            .offset(max(0, offset))
+            .limit(limit)
+        )
 
         result = await db.execute(stmt)
         trials = result.scalars().all()
 
         results = []
         for t in trials:
-            results.append({
-                "id": str(t.id),
-                "trial_db_id": t.trial_db_id,
-                "name": t.trial_name,
-                "description": t.trial_description or "",
-                "crop": t.common_crop_name or "Unknown",
-                "program": t.program.program_name if t.program else None,
-                "location": t.location.location_name if t.location else None,
-                "start_date": t.start_date,
-                "end_date": t.end_date,
-                "active": t.active,
-                "study_count": len(t.studies) if t.studies else 0,
-                "type": t.trial_type or "Standard",
-            })
+            results.append(
+                {
+                    "id": str(t.id),
+                    "trial_db_id": t.trial_db_id,
+                    "name": t.trial_name,
+                    "description": t.trial_description or "",
+                    "crop": t.common_crop_name or "Unknown",
+                    "program": t.program.program_name if t.program else None,
+                    "location": t.location.location_name if t.location else None,
+                    "start_date": t.start_date,
+                    "end_date": t.end_date,
+                    "active": t.active,
+                    "study_count": len(t.studies) if t.studies else 0,
+                    "type": t.trial_type or "Standard",
+                }
+            )
 
         return results
 
@@ -214,10 +220,7 @@ class TrialSearchService:
         return int(result.scalar() or 0)
 
     async def get_by_id(
-        self,
-        db: AsyncSession,
-        organization_id: int,
-        trial_id: str
+        self, db: AsyncSession, organization_id: int, trial_id: str
     ) -> dict[str, Any] | None:
         """Get trial by ID with full details.
 
@@ -236,7 +239,7 @@ class TrialSearchService:
             .options(
                 selectinload(Trial.program),
                 selectinload(Trial.location),
-                selectinload(Trial.studies)
+                selectinload(Trial.studies),
             )
             .where(Trial.organization_id == organization_id)
             .where(Trial.id == int(trial_id))
@@ -254,35 +257,28 @@ class TrialSearchService:
             "name": t.trial_name,
             "description": t.trial_description or "",
             "crop": t.common_crop_name or "Unknown",
-            "program": {
-                "id": str(t.program.id),
-                "name": t.program.program_name
-            } if t.program else None,
+            "program": {"id": str(t.program.id), "name": t.program.program_name}
+            if t.program
+            else None,
             "location": {
                 "id": str(t.location.id),
                 "name": t.location.location_name,
-                "country": t.location.country_name
-            } if t.location else None,
+                "country": t.location.country_name,
+            }
+            if t.location
+            else None,
             "start_date": t.start_date,
             "end_date": t.end_date,
             "active": t.active,
             "type": t.trial_type,
             "studies": [
-                {
-                    "id": str(s.id),
-                    "name": s.study_name,
-                    "type": s.study_type
-                }
+                {"id": str(s.id), "name": s.study_name, "type": s.study_type}
                 for s in (t.studies or [])
             ],
             "additional_info": t.additional_info or {},
         }
 
-    async def get_statistics(
-        self,
-        db: AsyncSession,
-        organization_id: int
-    ) -> dict[str, int]:
+    async def get_statistics(self, db: AsyncSession, organization_id: int) -> dict[str, int]:
         """Get trial statistics from database.
 
         Args:
@@ -295,10 +291,7 @@ class TrialSearchService:
         from app.models.core import Trial
 
         # Total count
-        total_stmt = (
-            select(func.count(Trial.id))
-            .where(Trial.organization_id == organization_id)
-        )
+        total_stmt = select(func.count(Trial.id)).where(Trial.organization_id == organization_id)
         total_result = await db.execute(total_stmt)
         total = total_result.scalar() or 0
 
@@ -312,9 +305,8 @@ class TrialSearchService:
         active = active_result.scalar() or 0
 
         # Crop count
-        crop_stmt = (
-            select(func.count(func.distinct(Trial.common_crop_name)))
-            .where(Trial.organization_id == organization_id)
+        crop_stmt = select(func.count(func.distinct(Trial.common_crop_name))).where(
+            Trial.organization_id == organization_id
         )
         crop_result = await db.execute(crop_stmt)
         crop_count = crop_result.scalar() or 0

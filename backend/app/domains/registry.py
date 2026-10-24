@@ -1,12 +1,9 @@
-"""Canonical domain ownership map for architecture recovery.
+"""Domain vocabulary used inside the legacy Python prototype.
 
-This module is intentionally small and side-effect free. It gives tests,
-agents, and future migration scripts one importable source for the target
-bounded-context vocabulary without moving existing routes or services yet.
-
-Older BijMantra documents may use "LOKA" or Sanskrit names. Backend code uses
-industry-standard domain names so folder names stay unsurprising for future
-contributors and AI agents.
+This side-effect-free registry supports existing prototype code and tests. It
+is requirements evidence, not the destination Rust Cell ownership map. A
+Python domain or capability listed here must not be treated as a future cell,
+database, service, deployment, or migration obligation.
 """
 
 from dataclasses import dataclass
@@ -23,27 +20,9 @@ DomainName = Literal[
     "knowledge",
 ]
 
-CANONICAL_ARCHITECTURE = "domain_bounded_modular_monolith_with_hexagonal_architecture"
-FEDERATION_SPINE = "research_asset_core_inside_modular_monolith"
-FDCA_STATUS = "federation_pattern_not_replacement_architecture"
-LEGACY_ARCHITECTURE_ALIASES = (
-    "loka_modular_monolith_with_hexagonal_architecture",
-    "loka_hexagonal_modular_monolith",
-)
 DOMAIN_CODE_ROOT = "backend/app/domains"
-HEXAGONAL_DOMAIN_LAYERS = ("domain", "application", "ports", "schemas", "adapters")
 CAPABILITY_LAYER_ROOT = "capabilities"
-CAPABILITY_LAYER_RULE = "domain -> capability -> hexagonal slice"
-TRANSITIONAL_CONTRACTS_LAYER = "contracts"
 DOMAIN_GROWTH_POLICY = "open_registry_not_fixed_taxonomy"
-DOMAIN_CREATION_CRITERIA = (
-    "stable ubiquitous language",
-    "clear data ownership",
-    "clear capability ownership",
-    "explicit ports and schemas",
-    "tenant and policy boundary",
-    "migration path from transitional surfaces",
-)
 LEGACY_DOMAIN_ALIASES = {
     "sristi": "breeding",
     "bijkosha": "germplasm",
@@ -61,7 +40,7 @@ LEGACY_DOMAIN_ALIASES = {
 
 @dataclass(frozen=True)
 class DomainBoundary:
-    """One bounded context in the BijMantra modular monolith."""
+    """One candidate ownership boundary in the legacy prototype."""
 
     name: DomainName
     product_name: str
@@ -73,7 +52,7 @@ class DomainBoundary:
 
 @dataclass(frozen=True)
 class CapabilityCodeRoot:
-    """Canonical implementation root for a large domain-owned capability."""
+    """Existing prototype root for a domain-owned capability."""
 
     domain: DomainName
     capability: str
@@ -303,7 +282,6 @@ DOMAIN_CAPABILITIES: dict[DomainName, tuple[str, ...]] = {
         "documentation_intelligence",
         "help_center",
         "glossary",
-        "release_notes",
         "research_publication_tracking",
         "educational_content",
     ),
@@ -325,24 +303,8 @@ STANDARDS_SPINE_CAPABILITIES = (
 )
 
 
-TRANSITIONAL_SURFACES = (
-    "backend/app/modules",
-    "backend/app/services",
-    "backend/app/models",
-    "backend/app/schemas",
-    "backend/app/crud",
-    "frontend/src/pages",
-)
-
-
-INTERNAL_PLATFORM_SURFACES = {
-    "developer_control_plane": "Internal app-development coordination and autonomy control surface",
-    "control_plane": "Internal architecture template and orchestration surface",
-}
-
-
 def resolve_domain_for_capability(capability: str) -> DomainBoundary | None:
-    """Resolve a capability slug to its target domain boundary."""
+    """Resolve a capability slug inside the prototype inventory."""
 
     domain_name = DOMAIN_OWNERSHIP.get(capability)
     if domain_name is None:
@@ -356,7 +318,7 @@ def resolve_domain_for_capability(capability: str) -> DomainBoundary | None:
 
 
 def resolve_domain_name(name: str) -> DomainName | None:
-    """Resolve a canonical or legacy domain name to the canonical key."""
+    """Resolve a current or older prototype domain name."""
 
     if name in DOMAIN_BOUNDARIES:
         return cast(DomainName, name)
@@ -364,13 +326,3 @@ def resolve_domain_name(name: str) -> DomainName | None:
     if legacy_name is None:
         return None
     return cast(DomainName, legacy_name)
-
-
-# Compatibility aliases for older architecture documents and agent prompts.
-LokaName = DomainName
-LokaBoundary = DomainBoundary
-LOKA_BOUNDARIES = DOMAIN_BOUNDARIES
-LOKA_DOMAIN_OWNERSHIP = DOMAIN_OWNERSHIP
-LEGACY_LOKA_ALIASES = LEGACY_DOMAIN_ALIASES
-resolve_loka_for_domain = resolve_domain_for_capability
-resolve_loka_name = resolve_domain_name

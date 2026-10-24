@@ -13,11 +13,12 @@ from __future__ import annotations
 
 import json
 import logging
-from dataclasses import asdict, dataclass, field
-from datetime import datetime, UTC
+from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Any
 
 from app.modules.ai.services.reevu.step_executor import ExecutionOutcome
+
 
 logger = logging.getLogger(__name__)
 
@@ -26,27 +27,45 @@ _KEY_PREFIX = "reevu:ctx:"
 # ── Follow-up and reset phrase sets ──────────────────────────────────────────
 
 FOLLOW_UP_PHRASES: tuple[str, ...] = (
-    "now", "also", "but only", "filter", "exclude", "same but",
-    "what about", "show me only", "narrow", "just the", "of those",
-    "from those", "among those", "of these", "from these",
+    "now",
+    "also",
+    "but only",
+    "filter",
+    "exclude",
+    "same but",
+    "what about",
+    "show me only",
+    "narrow",
+    "just the",
+    "of those",
+    "from those",
+    "among those",
+    "of these",
+    "from these",
 )
 
 RESET_PHRASES: tuple[str, ...] = (
-    "start over", "clear filters", "reset", "new search", "forget that",
-    "start fresh", "begin again",
+    "start over",
+    "clear filters",
+    "reset",
+    "new search",
+    "forget that",
+    "start fresh",
+    "begin again",
 )
 
 
 # ── Data Model ────────────────────────────────────────────────────────────────
+
 
 @dataclass
 class ConversationDataContext:
     """Per-conversation data context stored in Redis."""
 
     conversation_id: str
-    entity_sets: dict[str, list[str]]   # domain → list of entity IDs
-    active_filters: dict[str, Any]      # crop, trait, location, season, etc.
-    last_plan_domains: list[str]        # domains from last executed plan
+    entity_sets: dict[str, list[str]]  # domain → list of entity IDs
+    active_filters: dict[str, Any]  # crop, trait, location, season, etc.
+    last_plan_domains: list[str]  # domains from last executed plan
     last_result_summary: str | None
     turn_count: int
     created_at: datetime
@@ -65,7 +84,7 @@ class ConversationDataContext:
         }
 
     @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> "ConversationDataContext":
+    def from_dict(cls, data: dict[str, Any]) -> ConversationDataContext:
         return cls(
             conversation_id=data["conversation_id"],
             entity_sets=data.get("entity_sets", {}),
@@ -80,6 +99,7 @@ class ConversationDataContext:
 
 # ── Service ───────────────────────────────────────────────────────────────────
 
+
 class ConversationContextService:
     """Store and retrieve per-conversation REEVU data context via Redis.
 
@@ -90,7 +110,7 @@ class ConversationContextService:
         await svc.clear(conversation_id)
     """
 
-    CONTEXT_TTL_SECONDS: int = 7200   # 2 hours
+    CONTEXT_TTL_SECONDS: int = 7200  # 2 hours
     MAX_TURNS: int = 10
 
     def __init__(self, redis_client: Any) -> None:
@@ -169,10 +189,9 @@ class ConversationContextService:
             entity_sets = {**existing.entity_sets, **new_entity_sets}
 
         # Derive last_plan_domains from outcome
-        last_plan_domains = list({
-            step.domain for step in outcome.step_results
-            if step.status == "success"
-        })
+        last_plan_domains = list(
+            {step.domain for step in outcome.step_results if step.status == "success"}
+        )
 
         updated = ConversationDataContext(
             conversation_id=conversation_id,
@@ -209,6 +228,7 @@ class ConversationContextService:
 
 
 # ── Module-level helpers (used by function_calling_service) ───────────────────
+
 
 def is_follow_up_query(
     message: str,

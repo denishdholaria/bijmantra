@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from sqlalchemy import distinct, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.brapi_phenotyping import GermplasmAttributeDefinition
+from app.models.brapi_phenotyping import GermplasmAttributeDefinition, GermplasmAttributeValue
 from app.schemas.germplasm_attribute import GermplasmAttributeDefinitionNewRequest
 
 
@@ -21,7 +21,7 @@ class GermplasmAttributeService:
         trait_db_id: str | None = None,
         method_db_id: str | None = None,
         scale_db_id: str | None = None,
-        organization_id: int | None = None
+        organization_id: int | None = None,
     ) -> Sequence[GermplasmAttributeDefinition]:
         query = select(GermplasmAttributeDefinition)
 
@@ -29,11 +29,15 @@ class GermplasmAttributeService:
             query = query.where(GermplasmAttributeDefinition.organization_id == organization_id)
 
         if attribute_category:
-            query = query.where(GermplasmAttributeDefinition.attribute_category == attribute_category)
+            query = query.where(
+                GermplasmAttributeDefinition.attribute_category == attribute_category
+            )
         if attribute_db_id:
             query = query.where(GermplasmAttributeDefinition.attribute_db_id == attribute_db_id)
         if attribute_name:
-            query = query.where(GermplasmAttributeDefinition.attribute_name.ilike(f"%{attribute_name}%"))
+            query = query.where(
+                GermplasmAttributeDefinition.attribute_name.ilike(f"%{attribute_name}%")
+            )
         if common_crop_name:
             query = query.where(GermplasmAttributeDefinition.common_crop_name == common_crop_name)
         if trait_db_id:
@@ -59,7 +63,7 @@ class GermplasmAttributeService:
         trait_db_id: str | None = None,
         method_db_id: str | None = None,
         scale_db_id: str | None = None,
-        organization_id: int | None = None
+        organization_id: int | None = None,
     ) -> int:
         # Note: This is a simplified count. Ideally use count(*) query.
         # For simplicity reusing the filter logic but without pagination
@@ -69,11 +73,15 @@ class GermplasmAttributeService:
             query = query.where(GermplasmAttributeDefinition.organization_id == organization_id)
 
         if attribute_category:
-            query = query.where(GermplasmAttributeDefinition.attribute_category == attribute_category)
+            query = query.where(
+                GermplasmAttributeDefinition.attribute_category == attribute_category
+            )
         if attribute_db_id:
             query = query.where(GermplasmAttributeDefinition.attribute_db_id == attribute_db_id)
         if attribute_name:
-            query = query.where(GermplasmAttributeDefinition.attribute_name.ilike(f"%{attribute_name}%"))
+            query = query.where(
+                GermplasmAttributeDefinition.attribute_name.ilike(f"%{attribute_name}%")
+            )
         if common_crop_name:
             query = query.where(GermplasmAttributeDefinition.common_crop_name == common_crop_name)
         if trait_db_id:
@@ -88,10 +96,7 @@ class GermplasmAttributeService:
 
     @staticmethod
     async def get_attribute_categories(
-        db: AsyncSession,
-        page: int = 0,
-        page_size: int = 1000,
-        organization_id: int | None = None
+        db: AsyncSession, page: int = 0, page_size: int = 1000, organization_id: int | None = None
     ) -> list[str]:
         query = select(distinct(GermplasmAttributeDefinition.attribute_category)).where(
             GermplasmAttributeDefinition.attribute_category.isnot(None)
@@ -105,10 +110,21 @@ class GermplasmAttributeService:
         # If no categories in DB, return standard list
         if not categories:
             categories = [
-                "Morphological", "Phenological", "Agronomic",
-                "Biotic Stress", "Abiotic Stress", "Quality",
-                "Biochemical", "Molecular", "Physiological",
-                "Root", "Seed", "Grain", "Panicle", "Leaf", "Stem"
+                "Morphological",
+                "Phenological",
+                "Agronomic",
+                "Biotic Stress",
+                "Abiotic Stress",
+                "Quality",
+                "Biochemical",
+                "Molecular",
+                "Physiological",
+                "Root",
+                "Seed",
+                "Grain",
+                "Panicle",
+                "Leaf",
+                "Stem",
             ]
 
         start = page * page_size
@@ -117,9 +133,7 @@ class GermplasmAttributeService:
 
     @staticmethod
     async def get_attribute(
-        db: AsyncSession,
-        attribute_db_id: str,
-        organization_id: int | None = None
+        db: AsyncSession, attribute_db_id: str, organization_id: int | None = None
     ) -> GermplasmAttributeDefinition | None:
         query = select(GermplasmAttributeDefinition).where(
             GermplasmAttributeDefinition.attribute_db_id == attribute_db_id
@@ -138,7 +152,9 @@ class GermplasmAttributeService:
                     GermplasmAttributeDefinition.id == attr_id
                 )
                 if organization_id:
-                    query = query.where(GermplasmAttributeDefinition.organization_id == organization_id)
+                    query = query.where(
+                        GermplasmAttributeDefinition.organization_id == organization_id
+                    )
                 result = await db.execute(query)
                 attr = result.scalar_one_or_none()
             except ValueError:
@@ -150,7 +166,7 @@ class GermplasmAttributeService:
     async def create_attributes(
         db: AsyncSession,
         attributes: list[GermplasmAttributeDefinitionNewRequest],
-        organization_id: int
+        organization_id: int,
     ) -> list[GermplasmAttributeDefinition]:
         created = []
         for attr_in in attributes:
@@ -198,7 +214,11 @@ class GermplasmAttributeService:
                 scale_name=attr_data.get("scaleName"),
                 data_type=attr_data.get("dataType", "Text"),
                 additional_info=attr_data.get("additionalInfo", {}),
-                external_references=[er.model_dump() for er in attr_data.get("externalReferences", [])] if attr_data.get("externalReferences") else []
+                external_references=[
+                    er.model_dump() for er in attr_data.get("externalReferences", [])
+                ]
+                if attr_data.get("externalReferences")
+                else [],
             )
             db.add(db_obj)
             await db.flush()
@@ -213,7 +233,7 @@ class GermplasmAttributeService:
         db: AsyncSession,
         attribute_db_id: str,
         attr_in: GermplasmAttributeDefinitionNewRequest,
-        organization_id: int | None = None
+        organization_id: int | None = None,
     ) -> GermplasmAttributeDefinition | None:
         attr = await GermplasmAttributeService.get_attribute(db, attribute_db_id, organization_id)
         if not attr:
@@ -249,7 +269,7 @@ class GermplasmAttributeService:
             "scaleDbId": "scale_db_id",
             "scaleName": "scale_name",
             "dataType": "data_type",
-            "additionalInfo": "additional_info"
+            "additionalInfo": "additional_info",
         }
 
         for key, value in attr_data.items():
@@ -264,14 +284,30 @@ class GermplasmAttributeService:
 
     @staticmethod
     async def delete_attribute(
-        db: AsyncSession,
-        attribute_db_id: str,
-        organization_id: int | None = None
+        db: AsyncSession, attribute_db_id: str, organization_id: int | None = None
     ) -> bool:
         attr = await GermplasmAttributeService.get_attribute(db, attribute_db_id, organization_id)
         if not attr:
             return False
 
         await db.delete(attr)
+        await db.commit()
+        return True
+
+    @staticmethod
+    async def delete_attribute_value(
+        db: AsyncSession, attribute_value_db_id: str, organization_id: int | None = None
+    ) -> bool:
+        query = select(GermplasmAttributeValue).where(
+            GermplasmAttributeValue.attribute_value_db_id == attribute_value_db_id
+        )
+        if organization_id:
+            query = query.where(GermplasmAttributeValue.organization_id == organization_id)
+        result = await db.execute(query)
+        value = result.scalar_one_or_none()
+        if not value:
+            return False
+
+        await db.delete(value)
         await db.commit()
         return True

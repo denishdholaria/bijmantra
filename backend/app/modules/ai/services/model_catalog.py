@@ -20,6 +20,7 @@ ModelLifecycleStrategy: TypeAlias = Literal[
 
 DEFAULT_MODEL_PRESET_CAPABILITY_TAGS: Final[tuple[str, ...]] = ("chat", "reasoning", "streaming")
 MANAGED_PROVIDER_CATALOG_KEYS: Final[tuple[str, ...]] = (
+    "opencode_zen",
     "google",
     "groq",
     "functiongemma",
@@ -68,6 +69,17 @@ class ProviderModelReference(TypedDict):
 
 
 PROVIDER_MODEL_REFERENCES: Final[dict[str, ProviderModelReference]] = {
+    "opencode_zen": {
+        "provider_label": "OpenCode Zen (Big Pickle)",
+        "base_url": "https://opencode.ai/zen/v1",
+        "default_priority": 5,
+        "default_model": "big-pickle",
+        "lifecycle": "managed_named_model",
+        "lifecycle_label": "Named managed default",
+        "provider_preset_label": "OpenCode Zen (Big Pickle)",
+        "model_preset_label": "Big Pickle",
+        "model_preset_display_name": "Big Pickle",
+    },
     "groq": {
         "provider_label": "Groq",
         "base_url": "https://api.groq.com/openai/v1",

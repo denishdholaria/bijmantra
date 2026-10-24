@@ -237,6 +237,13 @@ class TestProperty2BrAPIFileLocality:
 
 # The bijmantra root directory
 _BIJMANTRA_DIR = _BACKEND_ROOT / "app" / "api" / "bijmantra"
+_MODULES_DIR = _BACKEND_ROOT / "app" / "modules"
+
+def _resolve_domain_dir(domain: str) -> Path:
+    mod_api = _MODULES_DIR / domain / "api"
+    if mod_api.is_dir():
+        return mod_api
+    return _BIJMANTRA_DIR / domain
 
 # Phase 2 domain file names — files that should have been moved into
 # their respective domain subdirectories during Phase 2.
@@ -282,7 +289,7 @@ _PHASE2_ALL_MOVED_FILES = (
 
 # Infrastructure files that are expected at the bijmantra root and should
 # be excluded from domain-completeness checks.
-_INFRASTRUCTURE_FILES = {"__init__.py", "apex_router.py", "dependencies.py"}
+_INFRASTRUCTURE_FILES = {"__init__.py", "dependencies.py"}
 
 # Collect .py files at the bijmantra/ root level (NOT in subdirectories)
 # at module load time.
@@ -378,7 +385,7 @@ class TestProperty5DomainAggregatorPresencePhase2:
 
         **Validates: Requirements 6.1, 6.3, 6.5**
         """
-        domain_dir = _BIJMANTRA_DIR / domain
+        domain_dir = _resolve_domain_dir(domain)
         router_file = domain_dir / "router.py"
 
         assert domain_dir.is_dir(), (
@@ -396,7 +403,7 @@ class TestProperty5DomainAggregatorPresencePhase2:
 
         **Validates: Requirements 6.1, 6.3, 6.5**
         """
-        router_file = _BIJMANTRA_DIR / domain / "router.py"
+        router_file = _resolve_domain_dir(domain) / "router.py"
         if not router_file.is_file():
             pytest.skip(f"router.py not found for {domain}")
 
@@ -417,7 +424,7 @@ class TestProperty5DomainAggregatorPresencePhase2:
 
         **Validates: Requirements 6.1, 6.3, 6.5**
         """
-        domain_dir = _BIJMANTRA_DIR / domain
+        domain_dir = _resolve_domain_dir(domain)
         router_file = domain_dir / "router.py"
         if not router_file.is_file():
             pytest.skip(f"router.py not found for {domain}")
@@ -609,7 +616,7 @@ class TestProperty5DomainAggregatorPresencePhase3:
 
         **Validates: Requirements 6.1, 6.3, 6.5**
         """
-        domain_dir = _BIJMANTRA_DIR / domain
+        domain_dir = _resolve_domain_dir(domain)
         router_file = domain_dir / "router.py"
 
         assert domain_dir.is_dir(), (
@@ -627,7 +634,7 @@ class TestProperty5DomainAggregatorPresencePhase3:
 
         **Validates: Requirements 6.1, 6.3, 6.5**
         """
-        router_file = _BIJMANTRA_DIR / domain / "router.py"
+        router_file = _resolve_domain_dir(domain) / "router.py"
         if not router_file.is_file():
             pytest.skip(f"router.py not found for {domain}")
 
@@ -648,7 +655,7 @@ class TestProperty5DomainAggregatorPresencePhase3:
 
         **Validates: Requirements 6.1, 6.3, 6.5**
         """
-        domain_dir = _BIJMANTRA_DIR / domain
+        domain_dir = _resolve_domain_dir(domain)
         router_file = domain_dir / "router.py"
         if not router_file.is_file():
             pytest.skip(f"router.py not found for {domain}")
@@ -738,9 +745,7 @@ _PHASE4_OPERATIONS_FILES = {
 }
 _PHASE4_MONITORING_FILES = {
     "monitoring.py",
-    "metrics.py",
     "performance.py",
-    "progress.py",
     "workers.py",
 }
 _PHASE4_SECURITY_FILES = {
@@ -771,10 +776,6 @@ _PHASE4_AI_FILES = {
     "vector.py",
 }
 _PHASE4_DEVELOPER_FILES = {
-    "developer_control_plane.py",
-    "developer_control_plane_indigenous_brain.py",
-    "developer_control_plane_mem0.py",
-    "developer_control_plane_project_brain.py",
     "chaitanya.py",
     "dispatch.py",
 }
@@ -874,7 +875,7 @@ class TestProperty3DomainPackageCompletenessPhase4:
 class TestProperty4FileContentPreservation:
     """Feature: api-layer-reorganization, Property 4: File Content Preservation
 
-    For hot files (chat.py, developer_control_plane.py), verify they have
+    For the retained hot file (chat.py), verify it has
     no uncommitted content changes using ``git diff``. If git diff shows
     no changes for these files, the content is preserved byte-identical
     to the pre-move state.
@@ -887,8 +888,7 @@ class TestProperty4FileContentPreservation:
     @pytest.mark.parametrize(
         "hot_file_path",
         [
-            "app/api/bijmantra/ai/chat.py",
-            "app/api/bijmantra/developer/developer_control_plane.py",
+            "app/modules/ai/api/chat.py",
         ],
     )
     def test_hot_file_has_no_uncommitted_content_changes(
@@ -953,7 +953,7 @@ class TestProperty5DomainAggregatorPresencePhase4:
 
         **Validates: Requirements 6.1, 6.3, 6.5**
         """
-        domain_dir = _BIJMANTRA_DIR / domain
+        domain_dir = _resolve_domain_dir(domain)
         router_file = domain_dir / "router.py"
 
         assert domain_dir.is_dir(), (
@@ -971,7 +971,7 @@ class TestProperty5DomainAggregatorPresencePhase4:
 
         **Validates: Requirements 6.1, 6.3, 6.5**
         """
-        router_file = _BIJMANTRA_DIR / domain / "router.py"
+        router_file = _resolve_domain_dir(domain) / "router.py"
         if not router_file.is_file():
             pytest.skip(f"router.py not found for {domain}")
 
@@ -992,7 +992,7 @@ class TestProperty5DomainAggregatorPresencePhase4:
 
         **Validates: Requirements 6.1, 6.3, 6.5**
         """
-        domain_dir = _BIJMANTRA_DIR / domain
+        domain_dir = _resolve_domain_dir(domain)
         router_file = domain_dir / "router.py"
         if not router_file.is_file():
             pytest.skip(f"router.py not found for {domain}")
@@ -1128,13 +1128,21 @@ class TestProperty6URLPathPreservation:
         """
         prefixes = self._extract_prefixes_from_routes()
 
+        # /api/v2 is now wired by the brain (brain/wiring.py default base_prefix);
+        # also accept it if present in brain/wiring.py.
+        wiring_file = _BACKEND_ROOT / "brain" / "wiring.py"
+        if wiring_file.is_file():
+            wiring_content = wiring_file.read_text(encoding="utf-8", errors="replace")
+            if "/api/v2" in wiring_content:
+                prefixes.add("/api/v2")
+
         # These are the three primary API surfaces that must be preserved
         expected_prefixes = {"/api/v2", "/brapi/v2", "/api/auth"}
 
         for expected in expected_prefixes:
             assert expected in prefixes, (
                 f"Expected URL prefix '{expected}' not found in "
-                f"startup/routes.py.\n"
+                f"startup/routes.py or brain/wiring.py.\n"
                 f"  Found prefixes: {sorted(prefixes)}"
             )
 

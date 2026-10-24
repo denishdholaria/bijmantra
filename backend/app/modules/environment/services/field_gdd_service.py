@@ -28,18 +28,14 @@ class FieldGDDService:
             "average_gdd_per_day": 15.0,
         }
 
-    async def calculate_field_gdd(
-        self, field_id: int, date_range: list[date]
-    ) -> dict[str, Any]:
+    async def calculate_field_gdd(self, field_id: int, date_range: list[date]) -> dict[str, Any]:
         """
         Calculates the GDD for a specific field over a date range.
         """
         # This is a placeholder implementation.
         return {
             "field_id": field_id,
-            "gdd_values": {
-                day.isoformat(): round(random.uniform(10, 20), 1) for day in date_range
-            },
+            "gdd_values": {day.isoformat(): round(random.uniform(10, 20), 1) for day in date_range},
         }
 
     async def get_field_location_for_weather(self, field_id: int) -> dict[str, Any]:
@@ -67,9 +63,7 @@ class FieldGDDService:
             "gdd_tracking_initialized": True,
         }
 
-    async def get_gdd_for_crop_in_field(
-        self, field_id: int, crop_name: str
-    ) -> dict[str, Any]:
+    async def get_gdd_for_crop_in_field(self, field_id: int, crop_name: str) -> dict[str, Any]:
         """
         Retrieves the GDD for a specific crop in a field, considering multiple crops.
         """

@@ -1,4 +1,3 @@
-
 """
 Image Analysis Service
 
@@ -13,7 +12,6 @@ import numpy as np
 
 
 class ImageAnalysisService:
-
     def calculate_vegetation_indices(self, image_rgb: np.ndarray) -> dict[str, np.ndarray]:
         """
         Calculate common vegetation indices from RGB image.
@@ -22,7 +20,7 @@ class ImageAnalysisService:
         """
         # Normalize to 0-1 for stability
         img = image_rgb.astype(np.float32) / 255.0
-        r, g, b = img[:,:,0], img[:,:,1], img[:,:,2]
+        r, g, b = img[:, :, 0], img[:, :, 1], img[:, :, 2]
 
         # Avoid division by zero
         denom = r + g + b
@@ -44,14 +42,7 @@ class ImageAnalysisService:
         vari_denom[vari_denom == 0] = 0.00001
         vari = (g - r) / vari_denom
 
-        return {
-            "exg": exg,
-            "exr": exr,
-            "vari": vari,
-            "r_n": r_n,
-            "g_n": g_n,
-            "b_n": b_n
-        }
+        return {"exg": exg, "exr": exr, "vari": vari, "r_n": r_n, "g_n": g_n, "b_n": b_n}
 
     def segment_plants(self, image_rgb: np.ndarray, method: str = "exg_otsu") -> np.ndarray:
         """
@@ -80,7 +71,9 @@ class ImageAnalysisService:
         else:
             raise ValueError(f"Unknown segmentation method: {method}")
 
-    def extract_plot_metrics(self, image_rgb: np.ndarray, mask: np.ndarray = None) -> dict[str, float]:
+    def extract_plot_metrics(
+        self, image_rgb: np.ndarray, mask: np.ndarray = None
+    ) -> dict[str, float]:
         """
         Calculate metrics for strict plot region.
         If mask is not provided, computes it using default method.
@@ -146,5 +139,6 @@ class ImageAnalysisService:
                     crops.append(crop)
 
         return crops
+
 
 image_analysis_service = ImageAnalysisService()

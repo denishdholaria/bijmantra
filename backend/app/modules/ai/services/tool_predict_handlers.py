@@ -82,10 +82,16 @@ async def handle_predict(
                 limit=50,
             )
 
-            def calc_mean(observations: list[dict[str, Any]], trait_filter: str | None = None) -> float:
+            def calc_mean(
+                observations: list[dict[str, Any]], trait_filter: str | None = None
+            ) -> float:
                 values: list[float] = []
                 for observation in observations:
-                    if trait_filter and observation.get("trait", {}).get("name", "").lower() != trait_filter.lower():
+                    if (
+                        trait_filter
+                        and observation.get("trait", {}).get("name", "").lower()
+                        != trait_filter.lower()
+                    ):
                         continue
                     try:
                         values.append(float(observation.get("value", 0)))
@@ -156,7 +162,9 @@ async def handle_predict(
         try:
             gdd_service = CrossDomainGDDService(executor.db)
             planting_date_obj = datetime.strptime(planting_date, "%Y-%m-%d").date()
-            harvest_timing = gdd_service.predict_harvest_timing(field_id, planting_date_obj, crop_name)
+            harvest_timing = gdd_service.predict_harvest_timing(
+                field_id, planting_date_obj, crop_name
+            )
             harvest_timing_with_message = {
                 **harvest_timing,
                 "message": f"Predicted harvest timing for {crop_name} planted on {planting_date}.",
@@ -216,9 +224,7 @@ async def handle_predict(
                     if not result.insufficient_data
                     else f"Insufficient data: {result.reason}"
                 ),
-                "evidence_refs": [
-                    ref.entity_id for ref in result.evidence_refs
-                ],
+                "evidence_refs": [ref.entity_id for ref in result.evidence_refs],
             }
         except Exception as exc:
             logger.error("What-if query %s failed: %s", function_name, exc)

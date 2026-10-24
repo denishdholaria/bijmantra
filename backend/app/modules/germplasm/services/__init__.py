@@ -14,6 +14,7 @@ from .passport_service import (
 )
 from .search_service import GermplasmSearchService, germplasm_search_service
 
+
 __all__ = [
     "GermplasmAttributeService",
     "GermplasmComparisonService",

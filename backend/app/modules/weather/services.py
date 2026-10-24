@@ -1,4 +1,4 @@
-from app.crud.base import CRUDBase
+from brain.shared import CRUDBase
 
 from .models import AlertSubscription, ClimateZone, ForecastData, HistoricalRecord, WeatherStation
 from .schemas import (
@@ -15,17 +15,26 @@ from .schemas import (
 class WeatherStationService(CRUDBase[WeatherStation, WeatherStationCreate, WeatherStationUpdate]):
     pass
 
+
 class ForecastDataService(CRUDBase[ForecastData, ForecastDataCreate, ForecastDataCreate]):
     pass
 
-class HistoricalRecordService(CRUDBase[HistoricalRecord, HistoricalRecordCreate, HistoricalRecordCreate]):
+
+class HistoricalRecordService(
+    CRUDBase[HistoricalRecord, HistoricalRecordCreate, HistoricalRecordCreate]
+):
     pass
+
 
 class ClimateZoneService(CRUDBase[ClimateZone, ClimateZoneCreate, ClimateZoneCreate]):
     pass
 
-class AlertSubscriptionService(CRUDBase[AlertSubscription, AlertSubscriptionCreate, AlertSubscriptionUpdate]):
+
+class AlertSubscriptionService(
+    CRUDBase[AlertSubscription, AlertSubscriptionCreate, AlertSubscriptionUpdate]
+):
     pass
+
 
 weather_station = WeatherStationService(WeatherStation)
 forecast_data = ForecastDataService(ForecastData)

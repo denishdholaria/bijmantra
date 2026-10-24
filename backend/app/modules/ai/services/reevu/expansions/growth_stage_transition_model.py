@@ -1,31 +1,41 @@
 import math
-from typing import Any
 from datetime import datetime
+from typing import Any
+
 from pydantic import BaseModel, Field
+
 from app.modules.phenotyping.services.phenology_service import GROWTH_STAGES
+
 
 class VisionEvidence(BaseModel):
     """Evidence from computer vision analysis."""
+
     predicted_stage_code: int
     confidence: float
     probabilities: dict[int, float] = Field(default_factory=dict)
     timestamp: datetime
 
+
 class TimeEvidence(BaseModel):
     """Evidence from time and environmental factors."""
+
     days_after_sowing: int
     accumulated_gdd: float
     sowing_date: datetime
 
+
 class TransitionContext(BaseModel):
     """Context for analyzing growth stage transition."""
+
     crop_type: str = "default"
     vision_evidence: VisionEvidence | None = None
     time_evidence: TimeEvidence
     current_stage_code: int
 
+
 class GrowthStagePrediction(BaseModel):
     """Result of growth stage prediction."""
+
     predicted_stage_code: int
     predicted_stage_name: str
     confidence: float
@@ -33,27 +43,31 @@ class GrowthStagePrediction(BaseModel):
     next_stage_prediction: dict[str, Any] | None = None
     evidence_breakdown: dict[str, float]
 
+
 class CropGrowthParameters(BaseModel):
     """Growth parameters for a specific crop."""
+
     base_temp: float
-    stages: dict[int, dict[str, float]] # stage_code -> {expected_das, expected_gdd, std_dev_days}
+    stages: dict[int, dict[str, float]]  # stage_code -> {expected_das, expected_gdd, std_dev_days}
+
 
 # Default parameters for scaffolding (e.g. Rice/Wheat generic)
 DEFAULT_CROP_PARAMS = CropGrowthParameters(
     base_temp=10.0,
     stages={
-        0:  {"expected_das": 0,   "expected_gdd": 0,    "std_dev_days": 2},   # Germination
-        10: {"expected_das": 10,  "expected_gdd": 100,  "std_dev_days": 3},   # Seedling
-        20: {"expected_das": 25,  "expected_gdd": 250,  "std_dev_days": 4},   # Tillering
-        30: {"expected_das": 45,  "expected_gdd": 450,  "std_dev_days": 5},   # Stem Elongation
-        40: {"expected_das": 60,  "expected_gdd": 600,  "std_dev_days": 4},   # Booting
-        50: {"expected_das": 70,  "expected_gdd": 700,  "std_dev_days": 3},   # Heading
-        60: {"expected_das": 75,  "expected_gdd": 750,  "std_dev_days": 3},   # Flowering
-        70: {"expected_das": 90,  "expected_gdd": 900,  "std_dev_days": 5},   # Grain Fill
-        80: {"expected_das": 110, "expected_gdd": 1100, "std_dev_days": 5},   # Ripening
-        90: {"expected_das": 120, "expected_gdd": 1200, "std_dev_days": 5},   # Maturity
-    }
+        0: {"expected_das": 0, "expected_gdd": 0, "std_dev_days": 2},  # Germination
+        10: {"expected_das": 10, "expected_gdd": 100, "std_dev_days": 3},  # Seedling
+        20: {"expected_das": 25, "expected_gdd": 250, "std_dev_days": 4},  # Tillering
+        30: {"expected_das": 45, "expected_gdd": 450, "std_dev_days": 5},  # Stem Elongation
+        40: {"expected_das": 60, "expected_gdd": 600, "std_dev_days": 4},  # Booting
+        50: {"expected_das": 70, "expected_gdd": 700, "std_dev_days": 3},  # Heading
+        60: {"expected_das": 75, "expected_gdd": 750, "std_dev_days": 3},  # Flowering
+        70: {"expected_das": 90, "expected_gdd": 900, "std_dev_days": 5},  # Grain Fill
+        80: {"expected_das": 110, "expected_gdd": 1100, "std_dev_days": 5},  # Ripening
+        90: {"expected_das": 120, "expected_gdd": 1200, "std_dev_days": 5},  # Maturity
+    },
 )
+
 
 class GrowthStageTransitionModel:
     """
@@ -74,11 +88,14 @@ class GrowthStageTransitionModel:
 
     def _gaussian_probability(self, x: float, mean: float, std: float) -> float:
         """Calculate probability density of x given Gaussian(mean, std)."""
-        if std <= 0: return 0.0
-        exponent = -((x - mean) ** 2) / (2 * (std ** 2))
+        if std <= 0:
+            return 0.0
+        exponent = -((x - mean) ** 2) / (2 * (std**2))
         return (1 / (math.sqrt(2 * math.pi) * std)) * math.exp(exponent)
 
-    def _calculate_time_prior(self, stage_code: int, das: int, params: CropGrowthParameters) -> float:
+    def _calculate_time_prior(
+        self, stage_code: int, das: int, params: CropGrowthParameters
+    ) -> float:
         """Calculate prior probability of being in a stage given DAS."""
         stage_params = params.stages.get(stage_code)
         if not stage_params:
@@ -86,7 +103,9 @@ class GrowthStageTransitionModel:
 
         # We model the stage duration as a Gaussian around expected DAS
         # But this is "probability of observing this stage at this time"
-        return self._gaussian_probability(das, stage_params["expected_das"], stage_params["std_dev_days"])
+        return self._gaussian_probability(
+            das, stage_params["expected_das"], stage_params["std_dev_days"]
+        )
 
     def predict_stage(self, context: TransitionContext) -> GrowthStagePrediction:
         """
@@ -101,7 +120,9 @@ class GrowthStageTransitionModel:
 
         total_time_prob = 0.0
         for stage in possible_stages:
-            prob = self._calculate_time_prior(stage, context.time_evidence.days_after_sowing, params)
+            prob = self._calculate_time_prior(
+                stage, context.time_evidence.days_after_sowing, params
+            )
             time_priors[stage] = prob
             total_time_prob += prob
 
@@ -116,7 +137,7 @@ class GrowthStageTransitionModel:
                 time_priors[s] = 1.0 / len(possible_stages)
 
         # 2. Incorporate Vision Evidence (Likelihood)
-        vision_likelihoods = {s: 1.0 for s in possible_stages} # Default neutral if no vision
+        vision_likelihoods = {s: 1.0 for s in possible_stages}  # Default neutral if no vision
 
         if context.vision_evidence:
             # If we have specific probabilities, use them
@@ -133,7 +154,9 @@ class GrowthStageTransitionModel:
                 # Distribute (1-confidence) among others
                 pred = context.vision_evidence.predicted_stage_code
                 conf = context.vision_evidence.confidence
-                other_prob = (1.0 - conf) / (len(possible_stages) - 1) if len(possible_stages) > 1 else 0
+                other_prob = (
+                    (1.0 - conf) / (len(possible_stages) - 1) if len(possible_stages) > 1 else 0
+                )
                 for s in possible_stages:
                     vision_likelihoods[s] = conf if s == pred else other_prob
 
@@ -153,8 +176,8 @@ class GrowthStageTransitionModel:
             for s in posteriors:
                 posteriors[s] /= total_posterior
         else:
-             # Should not happen ideally
-             pass
+            # Should not happen ideally
+            pass
 
         # 4. Determine Winner
         best_stage = max(posteriors, key=posteriors.get)
@@ -172,8 +195,9 @@ class GrowthStageTransitionModel:
             transition_probability=prob_advanced,
             evidence_breakdown={
                 "time_support": time_priors.get(best_stage, 0.0),
-                "vision_support": vision_likelihoods.get(best_stage, 0.0)
-            }
+                "vision_support": vision_likelihoods.get(best_stage, 0.0),
+            },
         )
+
 
 growth_stage_model = GrowthStageTransitionModel()

@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.bijmantra.data.offline_sync import resolve_conflict
+from app.modules.data.api.offline_sync import resolve_conflict
 from app.models.collaboration import SyncItem, SyncStatus
 from app.models.core import Trial, User
 

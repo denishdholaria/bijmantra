@@ -14,15 +14,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.models.proposal import ActionType, Proposal, ProposalStatus
-from app.schemas.germplasm import CrossCreate
 from app.modules.breeding.services.cross_service import CrossService
 from app.modules.breeding.services.trial_planning_service import get_trial_planning_service
+from app.schemas.germplasm import CrossCreate
 
 
 logger = logging.getLogger(__name__)
 
-class ProposalService:
 
+class ProposalService:
     async def create_proposal(
         self,
         db: AsyncSession,
@@ -34,7 +34,7 @@ class ProposalService:
         ai_rationale: str,
         confidence_score: int,
         user_id: int | None = None,  # If triggered by user interaction
-        created_by_ai: bool = True
+        created_by_ai: bool = True,
     ) -> Proposal:
         """
         Create a new proposal (Draft) for a write operation.
@@ -50,7 +50,7 @@ class ProposalService:
             confidence_score=confidence_score,
             status=ProposalStatus.DRAFT,
             created_by_ai=created_by_ai,
-            reviewer_notes=""
+            reviewer_notes="",
         )
 
         db.add(proposal)
@@ -61,10 +61,7 @@ class ProposalService:
         return proposal
 
     async def get_proposal(
-        self,
-        db: AsyncSession,
-        proposal_id: int,
-        organization_id: int
+        self, db: AsyncSession, proposal_id: int, organization_id: int
     ) -> Proposal | None:
         """Get a proposal by ID"""
         stmt = (
@@ -81,7 +78,7 @@ class ProposalService:
         db: AsyncSession,
         organization_id: int,
         status: ProposalStatus | None = None,
-        limit: int = 50
+        limit: int = 50,
     ) -> list[Proposal]:
         """List proposals for an organization"""
         stmt = (
@@ -99,10 +96,7 @@ class ProposalService:
         return result.scalars().all()
 
     async def submit_for_review(
-        self,
-        db: AsyncSession,
-        proposal_id: int,
-        organization_id: int
+        self, db: AsyncSession, proposal_id: int, organization_id: int
     ) -> Proposal | None:
         """Move proposal from DRAFT to PENDING_REVIEW"""
         proposal = await self.get_proposal(db, proposal_id, organization_id)
@@ -110,7 +104,9 @@ class ProposalService:
             return None
 
         if proposal.status != ProposalStatus.DRAFT:
-            raise ValueError(f"Only DRAFT proposals can be submitted. Current status: {proposal.status}")
+            raise ValueError(
+                f"Only DRAFT proposals can be submitted. Current status: {proposal.status}"
+            )
 
         proposal.status = ProposalStatus.PENDING_REVIEW
         await db.commit()
@@ -124,7 +120,7 @@ class ProposalService:
         organization_id: int,
         approved: bool,
         reviewer_id: int,
-        notes: str = ""
+        notes: str = "",
     ) -> Proposal:
         """
         Approve or Reject a proposal.
@@ -135,7 +131,7 @@ class ProposalService:
             raise ValueError("Proposal not found")
 
         if proposal.status not in [ProposalStatus.PENDING_REVIEW, ProposalStatus.DRAFT]:
-             # Allow approving from DRAFT for shortcuts
+            # Allow approving from DRAFT for shortcuts
             pass
 
         status = ProposalStatus.APPROVED if approved else ProposalStatus.REJECTED
@@ -156,7 +152,7 @@ class ProposalService:
         db: AsyncSession,
         proposal_id: int,
         organization_id: int,
-        user_id: int  # User triggering the execution
+        user_id: int,  # User triggering the execution
     ) -> Proposal:
         """
         Execute an APPROVED proposal.
@@ -167,7 +163,9 @@ class ProposalService:
             raise ValueError("Proposal not found")
 
         if proposal.status != ProposalStatus.APPROVED:
-            raise ValueError(f"Cannot execute proposal with status: {proposal.status}. Must be APPROVED.")
+            raise ValueError(
+                f"Cannot execute proposal with status: {proposal.status}. Must be APPROVED."
+            )
 
         try:
             logger.info(f"[Scribe] Executing proposal {proposal.id} ({proposal.action_type})")
@@ -184,21 +182,13 @@ class ProposalService:
                 if "createdBy" not in data:
                     data["createdBy"] = f"AI Agent (Approved by {user_id})"
 
-                result = await planning_service.create_trial(
-                    db,
-                    organization_id,
-                    data
-                )
+                result = await planning_service.create_trial(db, organization_id, data)
 
             elif proposal.action_type == ActionType.CREATE_CROSS:
                 # Convert dict to pydantic model
                 cross_data = CrossCreate(**proposal.target_data)
 
-                new_cross = await CrossService.create_cross(
-                    db,
-                    cross_data,
-                    organization_id
-                )
+                new_cross = await CrossService.create_cross(db, cross_data, organization_id)
 
                 # Convert model back to dict for storage
                 result = CrossService.model_to_schema(new_cross).model_dump()
@@ -206,8 +196,13 @@ class ProposalService:
             elif proposal.action_type == ActionType.RECORD_OBSERVATION:
                 # TODO: Implement observation recording service call
                 # For now, just logging it
-                logger.warning("Observation recording via Scribe not yet implemented in backend service")
-                result = {"status": "not_implemented", "message": "Observation recording pending implementation"}
+                logger.warning(
+                    "Observation recording via Scribe not yet implemented in backend service"
+                )
+                result = {
+                    "status": "not_implemented",
+                    "message": "Observation recording pending implementation",
+                }
 
             elif proposal.action_type == ActionType.GENERATE_REPORT:
                 # TODO: Implement report generation trigger
@@ -218,7 +213,9 @@ class ProposalService:
 
             # ----------------------------------------------------------------
 
-            proposal.execution_result = json.loads(json.dumps(result, default=str)) # Safety for dates
+            proposal.execution_result = json.loads(
+                json.dumps(result, default=str)
+            )  # Safety for dates
             proposal.status = ProposalStatus.EXECUTED
             proposal.executed_at = datetime.now(UTC)
 
@@ -232,8 +229,10 @@ class ProposalService:
             await db.commit()
             raise e
 
+
 # Singleton
 _proposal_service: ProposalService | None = None
+
 
 def get_proposal_service() -> ProposalService:
     global _proposal_service

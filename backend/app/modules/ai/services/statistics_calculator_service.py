@@ -1,4 +1,3 @@
-
 import math
 import statistics
 from dataclasses import dataclass
@@ -10,6 +9,7 @@ class ObservationData:
     value: float
     germplasm_id: str
     replicate: str | None = None
+
 
 class TrialStatistics:
     def __init__(self, data: list[ObservationData]):
@@ -29,8 +29,13 @@ class TrialStatistics:
     def calculate_basic_stats(self) -> dict[str, float]:
         if not self.values:
             return {
-                "mean": None, "min": None, "max": None,
-                "variance": None, "std_dev": None, "cv": None, "count": 0
+                "mean": None,
+                "min": None,
+                "max": None,
+                "variance": None,
+                "std_dev": None,
+                "cv": None,
+                "count": 0,
             }
 
         mean = statistics.mean(self.values)
@@ -44,7 +49,7 @@ class TrialStatistics:
             "variance": variance,
             "std_dev": std_dev,
             "cv": (std_dev / mean * 100) if mean != 0 else 0.0,
-            "count": self.n
+            "count": self.n,
         }
 
     def calculate_anova(self) -> dict[str, Any]:
@@ -53,14 +58,14 @@ class TrialStatistics:
         Returns dictionary with MS_Tr (Genotype Mean Square) and MS_E (Error Mean Square).
         """
         if self.n_genotypes < 2 or self.n <= self.n_genotypes:
-             return {"ms_genotype": None, "ms_error": None, "f_value": None, "p_value": None}
+            return {"ms_genotype": None, "ms_error": None, "f_value": None, "p_value": None}
 
         # Correction Factor
         grand_total = sum(self.values)
-        cf = (grand_total ** 2) / self.n
+        cf = (grand_total**2) / self.n
 
         # Total Sum of Squares
-        tss = sum(v ** 2 for v in self.values) - cf
+        tss = sum(v**2 for v in self.values) - cf
 
         # Genotype Sum of Squares (Treatment SS)
         # SSTr = sum(Ti^2 / ni) - CF
@@ -70,7 +75,7 @@ class TrialStatistics:
             g_values = [d.value for d in self.data if d.germplasm_id == gid]
             ti = sum(g_values)
             ni = len(g_values)
-            sstr += (ti ** 2) / ni
+            sstr += (ti**2) / ni
         sstr -= cf
 
         # Error Sum of Squares
@@ -93,7 +98,7 @@ class TrialStatistics:
             "df_genotype": df_tr,
             "df_error": df_error,
             "ss_genotype": sstr,
-            "ss_error": sse
+            "ss_error": sse,
         }
 
     def calculate_heritability(self, ms_genotype: float, ms_error: float) -> float | None:
@@ -169,7 +174,9 @@ class TrialStatistics:
             return 4.032  # df=5
         return 2.0  # Default fallback
 
-    def calculate_genetic_gain(self, h2: float, phenotypic_std_dev: float, selection_intensity: float = 1.755) -> float | None:
+    def calculate_genetic_gain(
+        self, h2: float, phenotypic_std_dev: float, selection_intensity: float = 1.755
+    ) -> float | None:
         """
         Expected Genetic Gain: delta_G = i * h2 * sigma_p
         i = selection intensity (1.755 corresponds to selecting top 10% in large pop)

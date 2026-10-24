@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user
+from brain.shared import get_current_user
 from app.domains.germplasm.capabilities.accession_passport.adapters import (
     SqlAlchemyMCPDExportAdapter,
     SqlAlchemyMCPDImportAdapter,
@@ -33,7 +33,7 @@ from app.domains.germplasm.capabilities.accession_passport.domain import (
     MCPD_IMPORTED,
 )
 from app.domains.germplasm.capabilities.accession_passport.schemas import MCPDImportResult
-from app.middleware.tenant_context import get_tenant_db
+from brain.shared import get_tenant_db
 
 
 router = APIRouter(prefix="/mcpd", tags=["Seed Bank MCPD"])

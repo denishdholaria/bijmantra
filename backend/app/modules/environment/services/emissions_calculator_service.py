@@ -85,10 +85,7 @@ class EmissionsCalculatorService:
 
     @staticmethod
     def calculate_fertilizer_emissions(
-        n_kg: float = 0,
-        p_kg: float = 0,
-        k_kg: float = 0,
-        fertilizer_type: str = "generic"
+        n_kg: float = 0, p_kg: float = 0, k_kg: float = 0, fertilizer_type: str = "generic"
     ) -> dict[str, float]:
         """
         Calculate emissions from fertilizer application.
@@ -146,17 +143,16 @@ class EmissionsCalculatorService:
         total = n_emissions + p_emissions + k_emissions + n2o_emissions
 
         return {
-            'n_emissions': round(n_emissions, 2),
-            'p_emissions': round(p_emissions, 2),
-            'k_emissions': round(k_emissions, 2),
-            'n2o_emissions': round(n2o_emissions, 2),
-            'total_emissions': round(total, 2)
+            "n_emissions": round(n_emissions, 2),
+            "p_emissions": round(p_emissions, 2),
+            "k_emissions": round(k_emissions, 2),
+            "n2o_emissions": round(n2o_emissions, 2),
+            "total_emissions": round(total, 2),
         }
 
     @staticmethod
     def calculate_fuel_emissions(
-        diesel_liters: float = 0,
-        petrol_liters: float = 0
+        diesel_liters: float = 0, petrol_liters: float = 0
     ) -> dict[str, float]:
         """
         Calculate emissions from fuel combustion.
@@ -194,16 +190,13 @@ class EmissionsCalculatorService:
         total = diesel_emissions + petrol_emissions
 
         return {
-            'diesel_emissions': round(diesel_emissions, 2),
-            'petrol_emissions': round(petrol_emissions, 2),
-            'total_emissions': round(total, 2)
+            "diesel_emissions": round(diesel_emissions, 2),
+            "petrol_emissions": round(petrol_emissions, 2),
+            "total_emissions": round(total, 2),
         }
 
     @staticmethod
-    def calculate_irrigation_emissions(
-        kwh: float,
-        energy_source: str = "grid"
-    ) -> dict[str, float]:
+    def calculate_irrigation_emissions(kwh: float, energy_source: str = "grid") -> dict[str, float]:
         """
         Calculate emissions from irrigation pumping.
 
@@ -241,9 +234,9 @@ class EmissionsCalculatorService:
         emissions = kwh * factor
 
         return {
-            'emissions': round(emissions, 2),
-            'energy_source': energy_source,
-            'emission_factor': factor
+            "emissions": round(emissions, 2),
+            "energy_source": energy_source,
+            "emission_factor": factor,
         }
 
     async def create_emission_source(
@@ -259,7 +252,7 @@ class EmissionsCalculatorService:
         trial_id: int | None = None,
         study_id: int | None = None,
         emission_factor_id: int | None = None,
-        notes: str | None = None
+        notes: str | None = None,
     ) -> EmissionSource:
         """
         Create emission source record.
@@ -290,25 +283,25 @@ class EmissionsCalculatorService:
             # Parse fertilizer type and nutrient
             if "n" in source_name.lower() or "nitrogen" in source_name.lower():
                 result = self.calculate_fertilizer_emissions(n_kg=quantity)
-                co2e_emissions = result['total_emissions']
+                co2e_emissions = result["total_emissions"]
             elif "p" in source_name.lower() or "phosphorus" in source_name.lower():
                 result = self.calculate_fertilizer_emissions(p_kg=quantity)
-                co2e_emissions = result['total_emissions']
+                co2e_emissions = result["total_emissions"]
             elif "k" in source_name.lower() or "potassium" in source_name.lower():
                 result = self.calculate_fertilizer_emissions(k_kg=quantity)
-                co2e_emissions = result['total_emissions']
+                co2e_emissions = result["total_emissions"]
 
         elif category == EmissionCategory.FUEL:
             if "diesel" in source_name.lower():
                 result = self.calculate_fuel_emissions(diesel_liters=quantity)
-                co2e_emissions = result['diesel_emissions']
+                co2e_emissions = result["diesel_emissions"]
             elif "petrol" in source_name.lower():
                 result = self.calculate_fuel_emissions(petrol_liters=quantity)
-                co2e_emissions = result['petrol_emissions']
+                co2e_emissions = result["petrol_emissions"]
 
         elif category == EmissionCategory.IRRIGATION:
             result = self.calculate_irrigation_emissions(quantity)
-            co2e_emissions = result['emissions']
+            co2e_emissions = result["emissions"]
 
         # Create emission source
         emission_source = EmissionSource(
@@ -323,7 +316,7 @@ class EmissionsCalculatorService:
             unit=unit,
             emission_factor_id=emission_factor_id,
             co2e_emissions=co2e_emissions,
-            notes=notes
+            notes=notes,
         )
 
         db.add(emission_source)
@@ -348,7 +341,7 @@ class EmissionsCalculatorService:
         start_date: date | None = None,
         end_date: date | None = None,
         limit: int = 100,
-        offset: int = 0
+        offset: int = 0,
     ) -> list[EmissionSource]:
         """
         Get emission sources with filters.
@@ -368,9 +361,7 @@ class EmissionsCalculatorService:
         Returns:
             list: List of EmissionSource records
         """
-        query = select(EmissionSource).where(
-            EmissionSource.organization_id == organization_id
-        )
+        query = select(EmissionSource).where(EmissionSource.organization_id == organization_id)
 
         if location_id:
             query = query.where(EmissionSource.location_id == location_id)
@@ -405,7 +396,7 @@ class EmissionsCalculatorService:
         study_id: int,
         location_id: int,
         season_id: int | None = None,
-        measurement_date: date | None = None
+        measurement_date: date | None = None,
     ) -> VarietyFootprint | None:
         """
         Calculate carbon footprint for a variety.
@@ -432,9 +423,7 @@ class EmissionsCalculatorService:
         """
         # Get all emission sources for this trial/study
         emissions = await self.get_emission_sources(
-            db, organization_id,
-            trial_id=trial_id,
-            study_id=study_id
+            db, organization_id, trial_id=trial_id, study_id=study_id
         )
 
         if not emissions:
@@ -460,7 +449,7 @@ class EmissionsCalculatorService:
                 and_(
                     Observation.study_id == study_id,
                     Observation.germplasm_id == germplasm_id,
-                    ObservationVariable.observation_variable_name.ilike("%yield%")
+                    ObservationVariable.observation_variable_name.ilike("%yield%"),
                 )
             )
         )
@@ -503,7 +492,7 @@ class EmissionsCalculatorService:
             carbon_intensity=carbon_intensity,
             emissions_by_category=emissions_by_category,
             measurement_date=measurement_date or date.today(),
-            notes="Auto-calculated from emission sources"
+            notes="Auto-calculated from emission sources",
         )
 
         db.add(footprint)
@@ -518,11 +507,7 @@ class EmissionsCalculatorService:
         return footprint
 
     async def get_emission_factor(
-        self,
-        db: AsyncSession,
-        organization_id: int,
-        category: EmissionCategory,
-        source_name: str
+        self, db: AsyncSession, organization_id: int, category: EmissionCategory, source_name: str
     ) -> EmissionFactor | None:
         """
         Get emission factor from database.
@@ -541,7 +526,7 @@ class EmissionsCalculatorService:
             and_(
                 EmissionFactor.organization_id == organization_id,
                 EmissionFactor.category == category,
-                EmissionFactor.source_name == source_name
+                EmissionFactor.source_name == source_name,
             )
         )
 
@@ -551,6 +536,7 @@ class EmissionsCalculatorService:
 
 # Singleton instance
 _emissions_service = None
+
 
 def get_emissions_calculator_service() -> EmissionsCalculatorService:
     """Get singleton emissions calculator service instance."""

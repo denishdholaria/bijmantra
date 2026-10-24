@@ -88,4 +88,4 @@ async def test_analyze_valid_image_fails_closed_without_runtime():
 
     assert result["status"] == "runtime_unavailable"
     assert result["predictions"] == []
-    assert "no production Plant Vision runtime" in result["explainability"]["message"]
+    assert "no Plant Vision model runtime" in result["explainability"]["message"]

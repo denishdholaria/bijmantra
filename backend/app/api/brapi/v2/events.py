@@ -14,8 +14,9 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user, get_optional_user
-from app.middleware.tenant_context import get_tenant_db
+from brain.shared import get_current_user
+from brain.shared import get_optional_user
+from brain.shared import get_tenant_db
 from app.models.phenotyping import Event
 
 

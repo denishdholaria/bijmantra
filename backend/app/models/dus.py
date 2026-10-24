@@ -9,7 +9,7 @@ import enum
 from sqlalchemy import Boolean, Column, DateTime, Float, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import relationship
 
-from app.models.base import BaseModel
+from brain.shared import BaseModel
 
 
 class DUSTrialStatus(enum.StrEnum):

@@ -4,7 +4,7 @@ from inspect import signature
 import pytest
 from fastapi import WebSocketDisconnect
 
-from app.api.bijmantra.ai import voice
+from app.modules.ai.api import voice
 
 
 class FakeWebSocket:

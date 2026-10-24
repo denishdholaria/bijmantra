@@ -10,7 +10,7 @@ from app.services.chat.message_service import MessageService
 # Compatibility aliases for extracted functions
 _build_reevu_envelope = MessageService.build_reevu_envelope
 _validate_response_content = MessageService.validate_response_content
-from app.api.bijmantra.trials.trial_summary import _build_trial_evidence_envelope
+from app.modules.trials.api.trial_summary import _build_trial_evidence_envelope
 from app.modules.ai.services.reevu_provenance_validator import validate_all
 from app.schemas.compute_contract import ComputeInputSummary, ComputeProvenance
 from app.schemas.phenotype_interpretation import (

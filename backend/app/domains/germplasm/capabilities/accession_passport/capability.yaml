@@ -6,6 +6,8 @@ supporting_domains:
   - intelligence
   - knowledge
 lifecycle: active
+implementation_status: legacy_python_prototype_evidence
+destination_authority: false
 standards:
   - BrAPI v2.1
   - MCPD
@@ -30,12 +32,7 @@ suggested_roles:
   - germplasm_curator
   - seed_bank_manager
   - research_lead
-semantic_spine_adrs:
-  - ADR-019
-  - ADR-020
-  - ADR-021
-  - ADR-022
-  - ADR-023
+semantic_spine_adrs: []
 audit_events:
   - germplasm.mcpd_exported
   - germplasm.mcpd_imported

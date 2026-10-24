@@ -49,9 +49,6 @@ class PostgresMissionStateRepository(MissionStateRepository):
                 owner=mission.owner,
                 priority=mission.priority,
                 producer_key=mission.producer_key,
-                queue_job_id=mission.queue_job_id,
-                source_lane_id=mission.source_lane_id,
-                source_board_concurrency_token=mission.source_board_concurrency_token,
                 source_request=mission.source_request,
                 final_summary=mission.final_summary,
                 created_at=mission.created_at,
@@ -64,9 +61,6 @@ class PostgresMissionStateRepository(MissionStateRepository):
             instance.owner = mission.owner
             instance.priority = mission.priority
             instance.producer_key = mission.producer_key
-            instance.queue_job_id = mission.queue_job_id
-            instance.source_lane_id = mission.source_lane_id
-            instance.source_board_concurrency_token = mission.source_board_concurrency_token
             instance.source_request = mission.source_request
             instance.final_summary = mission.final_summary
             instance.created_at = mission.created_at
@@ -82,18 +76,12 @@ class PostgresMissionStateRepository(MissionStateRepository):
         self,
         *,
         owner: str | None = None,
-        queue_job_id: str | None = None,
-        source_lane_id: str | None = None,
     ) -> list[MissionRecord]:
         stmt = select(OrchestratorMission).where(
             OrchestratorMission.organization_id == self.organization_id
         )
         if owner is not None:
             stmt = stmt.where(OrchestratorMission.owner == owner)
-        if queue_job_id is not None:
-            stmt = stmt.where(OrchestratorMission.queue_job_id == queue_job_id)
-        if source_lane_id is not None:
-            stmt = stmt.where(OrchestratorMission.source_lane_id == source_lane_id)
         stmt = stmt.order_by(OrchestratorMission.created_at.asc(), OrchestratorMission.id.asc())
         result = await self.db.execute(stmt)
         return [self._mission_record(item) for item in result.scalars().all()]
@@ -195,7 +183,10 @@ class PostgresMissionStateRepository(MissionStateRepository):
             .order_by(OrchestratorAssignment.started_at.asc(), OrchestratorAssignment.id.asc())
         )
         result = await self.db.execute(stmt)
-        return [self._assignment_record(item, pk_to_public[item.subtask_pk]) for item in result.scalars().all()]
+        return [
+            self._assignment_record(item, pk_to_public[item.subtask_pk])
+            for item in result.scalars().all()
+        ]
 
     async def save_evidence_item(self, item: EvidenceItemRecord) -> EvidenceItemRecord:
         mission_pk = await self._resolve_optional_mission_pk(item.mission_id)
@@ -237,11 +228,19 @@ class PostgresMissionStateRepository(MissionStateRepository):
         mission = await self._require_mission_model(mission_id)
         subtask_rows = await self._load_subtasks_by_public_ids(subtask_ids)
         pk_to_public = {row.id: row.subtask_id for row in subtask_rows}
-        stmt = select(OrchestratorEvidenceItem).where(
-            OrchestratorEvidenceItem.organization_id == self.organization_id,
-            (OrchestratorEvidenceItem.mission_pk == mission.id)
-            | (OrchestratorEvidenceItem.subtask_pk.in_(pk_to_public.keys()) if pk_to_public else False),
-        ).order_by(OrchestratorEvidenceItem.recorded_at.asc(), OrchestratorEvidenceItem.id.asc())
+        stmt = (
+            select(OrchestratorEvidenceItem)
+            .where(
+                OrchestratorEvidenceItem.organization_id == self.organization_id,
+                (OrchestratorEvidenceItem.mission_pk == mission.id)
+                | (
+                    OrchestratorEvidenceItem.subtask_pk.in_(pk_to_public.keys())
+                    if pk_to_public
+                    else False
+                ),
+            )
+            .order_by(OrchestratorEvidenceItem.recorded_at.asc(), OrchestratorEvidenceItem.id.asc())
+        )
         result = await self.db.execute(stmt)
         items: list[EvidenceItemRecord] = []
         for row in result.scalars().all():
@@ -254,7 +253,9 @@ class PostgresMissionStateRepository(MissionStateRepository):
             )
         return items
 
-    async def save_verification_run(self, verification: VerificationRunRecord) -> VerificationRunRecord:
+    async def save_verification_run(
+        self, verification: VerificationRunRecord
+    ) -> VerificationRunRecord:
         mission_pk, subtask_pk = await self._resolve_subject_pks(verification.subject_id)
         instance = await self._get_verification_model(verification.id)
         if instance is None:
@@ -283,7 +284,9 @@ class PostgresMissionStateRepository(MissionStateRepository):
         await self.db.flush()
         return self._verification_record(verification.subject_id, instance)
 
-    async def list_verification_runs(self, subject_ids: Sequence[str]) -> list[VerificationRunRecord]:
+    async def list_verification_runs(
+        self, subject_ids: Sequence[str]
+    ) -> list[VerificationRunRecord]:
         if not subject_ids:
             return []
         mission_rows = await self._load_missions_by_public_ids(subject_ids)
@@ -292,15 +295,31 @@ class PostgresMissionStateRepository(MissionStateRepository):
         subtask_pk_to_public = {row.id: row.subtask_id for row in subtask_rows}
         if not mission_pk_to_public and not subtask_pk_to_public:
             return []
-        stmt = select(OrchestratorVerificationRun).where(
-            OrchestratorVerificationRun.organization_id == self.organization_id,
-            (OrchestratorVerificationRun.mission_pk.in_(mission_pk_to_public.keys()) if mission_pk_to_public else False)
-            | (OrchestratorVerificationRun.subtask_pk.in_(subtask_pk_to_public.keys()) if subtask_pk_to_public else False),
-        ).order_by(OrchestratorVerificationRun.executed_at.asc(), OrchestratorVerificationRun.id.asc())
+        stmt = (
+            select(OrchestratorVerificationRun)
+            .where(
+                OrchestratorVerificationRun.organization_id == self.organization_id,
+                (
+                    OrchestratorVerificationRun.mission_pk.in_(mission_pk_to_public.keys())
+                    if mission_pk_to_public
+                    else False
+                )
+                | (
+                    OrchestratorVerificationRun.subtask_pk.in_(subtask_pk_to_public.keys())
+                    if subtask_pk_to_public
+                    else False
+                ),
+            )
+            .order_by(
+                OrchestratorVerificationRun.executed_at.asc(), OrchestratorVerificationRun.id.asc()
+            )
+        )
         result = await self.db.execute(stmt)
         items: list[VerificationRunRecord] = []
         for row in result.scalars().all():
-            subject_id = mission_pk_to_public.get(row.mission_pk) or subtask_pk_to_public.get(row.subtask_pk)
+            subject_id = mission_pk_to_public.get(row.mission_pk) or subtask_pk_to_public.get(
+                row.subtask_pk
+            )
             items.append(self._verification_record(subject_id, row))
         return items
 
@@ -374,18 +393,32 @@ class PostgresMissionStateRepository(MissionStateRepository):
         await self.db.flush()
         return self._blocker_record(instance, blocker.mission_id, blocker.subtask_id)
 
-    async def list_blockers(self, mission_id: str, subtask_ids: Sequence[str]) -> list[BlockerRecord]:
+    async def list_blockers(
+        self, mission_id: str, subtask_ids: Sequence[str]
+    ) -> list[BlockerRecord]:
         mission = await self._require_mission_model(mission_id)
         subtask_rows = await self._load_subtasks_by_public_ids(subtask_ids)
         pk_to_public = {row.id: row.subtask_id for row in subtask_rows}
-        stmt = select(OrchestratorBlocker).where(
-            OrchestratorBlocker.organization_id == self.organization_id,
-            (OrchestratorBlocker.mission_pk == mission.id)
-            | (OrchestratorBlocker.subtask_pk.in_(pk_to_public.keys()) if pk_to_public else False),
-        ).order_by(OrchestratorBlocker.recorded_at.asc(), OrchestratorBlocker.id.asc())
+        stmt = (
+            select(OrchestratorBlocker)
+            .where(
+                OrchestratorBlocker.organization_id == self.organization_id,
+                (OrchestratorBlocker.mission_pk == mission.id)
+                | (
+                    OrchestratorBlocker.subtask_pk.in_(pk_to_public.keys())
+                    if pk_to_public
+                    else False
+                ),
+            )
+            .order_by(OrchestratorBlocker.recorded_at.asc(), OrchestratorBlocker.id.asc())
+        )
         result = await self.db.execute(stmt)
         return [
-            self._blocker_record(item, mission_id if item.mission_pk is not None else None, pk_to_public.get(item.subtask_pk))
+            self._blocker_record(
+                item,
+                mission_id if item.mission_pk is not None else None,
+                pk_to_public.get(item.subtask_pk),
+            )
             for item in result.scalars().all()
         ]
 
@@ -421,7 +454,9 @@ class PostgresMissionStateRepository(MissionStateRepository):
         result = await self.db.execute(stmt)
         return result.scalar_one_or_none()
 
-    async def _get_verification_model(self, verification_run_id: str) -> OrchestratorVerificationRun | None:
+    async def _get_verification_model(
+        self, verification_run_id: str
+    ) -> OrchestratorVerificationRun | None:
         stmt = select(OrchestratorVerificationRun).where(
             OrchestratorVerificationRun.organization_id == self.organization_id,
             OrchestratorVerificationRun.verification_run_id == verification_run_id,
@@ -479,7 +514,9 @@ class PostgresMissionStateRepository(MissionStateRepository):
             raise ValueError(f"Unknown subtask primary key: {subtask_pk}")
         return subtask_id
 
-    async def _load_missions_by_public_ids(self, mission_ids: Sequence[str]) -> list[OrchestratorMission]:
+    async def _load_missions_by_public_ids(
+        self, mission_ids: Sequence[str]
+    ) -> list[OrchestratorMission]:
         if not mission_ids:
             return []
         stmt = select(OrchestratorMission).where(
@@ -489,7 +526,9 @@ class PostgresMissionStateRepository(MissionStateRepository):
         result = await self.db.execute(stmt)
         return list(result.scalars().all())
 
-    async def _load_subtasks_by_public_ids(self, subtask_ids: Sequence[str]) -> list[OrchestratorSubtask]:
+    async def _load_subtasks_by_public_ids(
+        self, subtask_ids: Sequence[str]
+    ) -> list[OrchestratorSubtask]:
         if not subtask_ids:
             return []
         stmt = select(OrchestratorSubtask).where(
@@ -528,9 +567,6 @@ class PostgresMissionStateRepository(MissionStateRepository):
             owner=instance.owner,
             priority=instance.priority,
             producer_key=instance.producer_key,
-            queue_job_id=instance.queue_job_id,
-            source_lane_id=instance.source_lane_id,
-            source_board_concurrency_token=instance.source_board_concurrency_token,
             source_request=instance.source_request,
             final_summary=instance.final_summary,
             created_at=instance.created_at,
@@ -549,7 +585,9 @@ class PostgresMissionStateRepository(MissionStateRepository):
             updated_at=instance.updated_at,
         )
 
-    def _assignment_record(self, instance: OrchestratorAssignment, subtask_id: str) -> AssignmentRecord:
+    def _assignment_record(
+        self, instance: OrchestratorAssignment, subtask_id: str
+    ) -> AssignmentRecord:
         return AssignmentRecord(
             id=instance.assignment_id,
             subtask_id=subtask_id,
@@ -590,7 +628,9 @@ class PostgresMissionStateRepository(MissionStateRepository):
             executed_at=instance.executed_at,
         )
 
-    def _decision_record(self, instance: OrchestratorDecisionNote, mission_id: str) -> DecisionNoteRecord:
+    def _decision_record(
+        self, instance: OrchestratorDecisionNote, mission_id: str
+    ) -> DecisionNoteRecord:
         return DecisionNoteRecord(
             id=instance.decision_note_id,
             mission_id=mission_id,

@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user, get_db
+from brain.shared import get_current_user, get_db
 from app.models.core import User
 
 from app.modules.environment.services.space_research_service import get_space_research_service

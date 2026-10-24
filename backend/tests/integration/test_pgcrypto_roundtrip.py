@@ -91,7 +91,7 @@ def test_pgcrypto_session_variable_roundtrip():
     """Round-trip using current_setting('app.encryption_key') — mirrors production usage."""
     engine = create_engine(get_dsn())
     with engine.connect() as conn:
-        # Set the session variable (as the connection event listener does in production)
+        # Set the session variable as the legacy runtime connection listener does.
         conn.execute(
             text("SELECT set_config('app.encryption_key', :key, false)"),
             {"key": TEST_KEY}

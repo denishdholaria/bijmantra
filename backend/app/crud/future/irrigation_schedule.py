@@ -7,7 +7,7 @@ from datetime import date
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.crud.base import CRUDBase
+from brain.shared import CRUDBase
 from app.models.future.irrigation_schedule import IrrigationSchedule
 from app.schemas.future.water_irrigation import IrrigationScheduleCreate, IrrigationScheduleUpdate
 

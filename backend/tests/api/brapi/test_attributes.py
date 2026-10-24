@@ -14,8 +14,8 @@ from httpx import AsyncClient, ASGITransport
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
 from sqlalchemy.orm import sessionmaker
 from app.main import app
-from app.api.deps import get_db
-from app.models.base import Base
+from brain.shared import get_db
+from brain.shared import Base
 from app.models.core import User, Organization
 from app.models.brapi_phenotyping import GermplasmAttributeDefinition  # Register model
 from app.core.security import create_access_token

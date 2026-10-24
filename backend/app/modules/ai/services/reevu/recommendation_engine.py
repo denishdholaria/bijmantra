@@ -17,24 +17,26 @@ Runs after EvidenceSynthesisEngine when the query intent is "recommend" or "adva
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import Literal
 
 from app.modules.ai.services.reevu.evidence_synthesis_engine import (
-    SynthesisResult,
     EvidenceContradiction,
+    SynthesisResult,
 )
-from app.modules.ai.services.reevu.step_executor import ExecutionOutcome, EvidenceRef
+from app.modules.ai.services.reevu.step_executor import EvidenceRef, ExecutionOutcome
 
 
 # ── Data Models ───────────────────────────────────────────────────────────────
 
+
 @dataclass
 class EvidenceFactor:
     """A single factor contributing to a germplasm's composite score."""
-    factor_name: str        # e.g. "trait_performance"
-    value: float            # normalized 0–1
-    raw_value: str          # e.g. "4.2 t/ha"
-    source_domain: str      # e.g. "analytics"
+
+    factor_name: str  # e.g. "trait_performance"
+    value: float  # normalized 0–1
+    raw_value: str  # e.g. "4.2 t/ha"
+    source_domain: str  # e.g. "analytics"
     evidence_refs: list[str]
     weight: float
 
@@ -42,6 +44,7 @@ class EvidenceFactor:
 @dataclass
 class RecommendationEntry:
     """A single ranked germplasm recommendation."""
+
     rank: int
     germplasm_id: str
     germplasm_name: str
@@ -54,8 +57,9 @@ class RecommendationEntry:
 @dataclass
 class RecommendationResult:
     """Full recommendation output for a query."""
+
     ranked_entries: list[RecommendationEntry]
-    classification: dict[str, list[str]]    # advance/drop/retest → germplasm names
+    classification: dict[str, list[str]]  # advance/drop/retest → germplasm names
     weights_used: dict[str, float]
     factors_available: list[str]
     factors_missing: list[str]
@@ -80,9 +84,18 @@ _RESISTANCE_SCORES: dict[str, float] = {
 
 # Recommendation intent keywords
 _RECOMMENDATION_PHRASES: tuple[str, ...] = (
-    "advance", "recommend", "select", "which varieties", "should i",
-    "should we", "drop", "retest", "best germplasm", "top entries",
-    "which entries", "which lines",
+    "advance",
+    "recommend",
+    "select",
+    "which varieties",
+    "should i",
+    "should we",
+    "drop",
+    "retest",
+    "best germplasm",
+    "top entries",
+    "which entries",
+    "which lines",
 )
 
 # Weight boost keywords
@@ -160,7 +173,7 @@ class RecommendationEngine:
         for step in outcome.step_results:
             if step.status != "success":
                 continue
-            for eid in (step.entity_ids or []):
+            for eid in step.entity_ids or []:
                 if eid and eid not in all_germplasm:
                     all_germplasm[eid] = self._resolve_name(eid, outcome)
 
@@ -195,14 +208,16 @@ class RecommendationEngine:
                 val = fdata[gid]
                 w = weights.get(fname, 0.0)
                 per_factor[fname] = val
-                evidence_chain.append(EvidenceFactor(
-                    factor_name=fname,
-                    value=val,
-                    raw_value=self._format_raw_value(fname, val, gid, outcome),
-                    source_domain=self._factor_domain(fname),
-                    evidence_refs=[f"{self._factor_domain(fname)}:germplasm:{gid}"],
-                    weight=w,
-                ))
+                evidence_chain.append(
+                    EvidenceFactor(
+                        factor_name=fname,
+                        value=val,
+                        raw_value=self._format_raw_value(fname, val, gid, outcome),
+                        source_domain=self._factor_domain(fname),
+                        evidence_refs=[f"{self._factor_domain(fname)}:germplasm:{gid}"],
+                        weight=w,
+                    )
+                )
 
             if not per_factor:
                 continue
@@ -212,19 +227,20 @@ class RecommendationEngine:
 
             # Attach caveats from synthesis contradictions
             caveats = [
-                f"{c.claim_a}, but {c.claim_b}"
-                for c in contradictions_by_entity.get(gid, [])
+                f"{c.claim_a}, but {c.claim_b}" for c in contradictions_by_entity.get(gid, [])
             ]
 
-            entries.append(RecommendationEntry(
-                rank=0,  # assigned after sorting
-                germplasm_id=gid,
-                germplasm_name=gname,
-                composite_score=score,
-                classification=classification,
-                evidence_chain=evidence_chain,
-                caveats=caveats,
-            ))
+            entries.append(
+                RecommendationEntry(
+                    rank=0,  # assigned after sorting
+                    germplasm_id=gid,
+                    germplasm_name=gname,
+                    composite_score=score,
+                    classification=classification,
+                    evidence_chain=evidence_chain,
+                    caveats=caveats,
+                )
+            )
 
         # 6. Sort descending by composite_score and assign ranks
         entries.sort(key=lambda e: e.composite_score, reverse=True)
@@ -251,9 +267,7 @@ class RecommendationEngine:
 
     # ── Factor Extraction ─────────────────────────────────────────────────────
 
-    def _extract_trait_performance(
-        self, outcome: ExecutionOutcome
-    ) -> dict[str, float] | None:
+    def _extract_trait_performance(self, outcome: ExecutionOutcome) -> dict[str, float] | None:
         """Extract per-germplasm mean values from analytics step, normalized 0–1."""
         raw: dict[str, float] = {}
         for step in outcome.step_results:
@@ -275,9 +289,7 @@ class RecommendationEngine:
 
         return self._normalize_dict(raw) if raw else None
 
-    def _extract_genomic_prediction(
-        self, outcome: ExecutionOutcome
-    ) -> dict[str, float] | None:
+    def _extract_genomic_prediction(self, outcome: ExecutionOutcome) -> dict[str, float] | None:
         """Extract GEBV per germplasm from genomics step, normalized 0–1."""
         raw: dict[str, float] = {}
         for step in outcome.step_results:
@@ -299,9 +311,7 @@ class RecommendationEngine:
 
         return self._normalize_dict(raw) if raw else None
 
-    def _extract_disease_resistance(
-        self, outcome: ExecutionOutcome
-    ) -> dict[str, float] | None:
+    def _extract_disease_resistance(self, outcome: ExecutionOutcome) -> dict[str, float] | None:
         """Extract resistance scores from pest_disease step, normalized 0–1.
 
         Maps resistance_type strings to a 0–1 scale where 1.0 = fully resistant
@@ -324,9 +334,7 @@ class RecommendationEngine:
 
         return raw if raw else None
 
-    def _extract_seed_availability(
-        self, outcome: ExecutionOutcome
-    ) -> dict[str, float] | None:
+    def _extract_seed_availability(self, outcome: ExecutionOutcome) -> dict[str, float] | None:
         """Extract binary seed availability from seed_ops step (1.0 = in stock)."""
         result: dict[str, float] = {}
         found_seed_ops = False
@@ -362,8 +370,14 @@ class RecommendationEngine:
         """
         q = query.lower()
         priority_keywords = (
-            "prioritize", "most important", "focus on", "care about",
-            "weight", "emphasize", "critical", "key factor",
+            "prioritize",
+            "most important",
+            "focus on",
+            "care about",
+            "weight",
+            "emphasize",
+            "critical",
+            "key factor",
         )
         has_priority = any(kw in q for kw in priority_keywords)
         if not has_priority:
@@ -395,11 +409,7 @@ class RecommendationEngine:
         self, factors: dict[str, float], weights: dict[str, float]
     ) -> float:
         """Weighted sum of available factor values."""
-        return sum(
-            factors[k] * weights.get(k, 0.0)
-            for k in factors
-            if k in weights
-        )
+        return sum(factors[k] * weights.get(k, 0.0) for k in factors if k in weights)
 
     def _classify(self, score: float) -> Literal["advance", "drop", "retest"]:
         """Classify a composite score into advance / drop / retest."""

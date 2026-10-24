@@ -12,9 +12,9 @@ import numpy as np
 
 logger = logging.getLogger(__name__)
 
+
 def calculate_vanraden_kinship(
-    genotype_matrix: np.ndarray,
-    check_maf: bool = True
+    genotype_matrix: np.ndarray, check_maf: bool = True
 ) -> dict[str, Any]:
     """
     Calculate Genomic Relationship Matrix (Kinship/G-Matrix) using VanRaden Method 1.
@@ -86,15 +86,16 @@ def calculate_vanraden_kinship(
 
         return {
             "success": True,
-            "K": K.tolist(), # Convert to list for JSON serialization if needed
+            "K": K.tolist(),  # Convert to list for JSON serialization if needed
             "denominator": denominator,
             "marker_count": n_markers,
-            "sample_count": n_ind
+            "sample_count": n_ind,
         }
 
     except Exception as e:
         logger.error(f"Kinship calculation failed: {str(e)}")
         return {"success": False, "error": str(e)}
+
 
 def calculate_inbreeding(
     kinship_matrix: np.ndarray,
@@ -138,10 +139,7 @@ def calculate_inbreeding(
 
         # Average kinship per individual (excluding self)
         mask = ~np.eye(n, dtype=bool)
-        avg_kinship = np.array([
-            K[i, mask[i]].mean() if n > 1 else 0.0
-            for i in range(n)
-        ])
+        avg_kinship = np.array([K[i, mask[i]].mean() if n > 1 else 0.0 for i in range(n)])
 
         # Population-level metrics
         # Off-diagonal mean = average relatedness in population
@@ -183,11 +181,13 @@ def calculate_inbreeding(
 def _test_kinship():
     """Simple internal verification test"""
     # Create simple 3 ind x 5 marker matrix (0,1,2)
-    G = np.array([
-        [0, 1, 2, 0, 2],
-        [0, 1, 2, 0, 2], # Identical to 1
-        [2, 1, 0, 2, 0]  # Different
-    ])
+    G = np.array(
+        [
+            [0, 1, 2, 0, 2],
+            [0, 1, 2, 0, 2],  # Identical to 1
+            [2, 1, 0, 2, 0],  # Different
+        ]
+    )
     result = calculate_vanraden_kinship(G)
     print("Test Result:", result["success"])
     if result["success"]:

@@ -85,7 +85,7 @@ class JobStore:
     async def persist_enqueue(task: "Task") -> None:
         """Insert a new job row when a task is first submitted."""
         try:
-            from app.core.database import AsyncSessionLocal
+            from brain.shared import AsyncSessionLocal
             from app.models.compute_job import ComputeJob
 
             async with AsyncSessionLocal() as session:
@@ -110,7 +110,7 @@ class JobStore:
         """Update status, progress, result, and timestamps for an existing job row."""
         try:
             from sqlalchemy import select
-            from app.core.database import AsyncSessionLocal
+            from brain.shared import AsyncSessionLocal
             from app.models.compute_job import ComputeJob
 
             async with AsyncSessionLocal() as session:
@@ -146,7 +146,7 @@ class JobStore:
         """Return all rows with status='pending' for startup rehydration."""
         try:
             from sqlalchemy import select
-            from app.core.database import AsyncSessionLocal
+            from brain.shared import AsyncSessionLocal
             from app.models.compute_job import ComputeJob
 
             async with AsyncSessionLocal() as session:
@@ -178,7 +178,7 @@ class JobStore:
         """
         try:
             from sqlalchemy import update
-            from app.core.database import AsyncSessionLocal
+            from brain.shared import AsyncSessionLocal
             from app.models.compute_job import ComputeJob
 
             async with AsyncSessionLocal() as session:

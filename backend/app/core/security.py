@@ -2,8 +2,9 @@
 Security utilities for authentication and authorization
 """
 
-import logging
 import ipaddress
+import logging
+import uuid
 from datetime import UTC, datetime, timedelta
 
 import bcrypt
@@ -14,6 +15,23 @@ from app.core.config import settings
 
 
 logger = logging.getLogger(__name__)
+
+
+# Server-side revoked-token registry for pilot logout invalidation.
+# Single-process set: entries live until backend restart; access and refresh
+# tokens remain bounded by their respective configured expirations.
+_REVOKED_TOKEN_IDS: set[str] = set()
+
+
+def revoke_token_id(jti: str | None) -> None:
+    """Mark a token id as revoked (logout). No-op for tokens without a jti."""
+    if jti:
+        _REVOKED_TOKEN_IDS.add(jti)
+
+
+def is_token_revoked(jti: str | None) -> bool:
+    """Check whether a token id was revoked. Tokens without jti are never revoked."""
+    return bool(jti) and jti in _REVOKED_TOKEN_IDS
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
@@ -49,10 +67,20 @@ def create_access_token(data: dict, expires_delta: timedelta | None = None) -> s
     else:
         expire = datetime.now(UTC) + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
 
-    to_encode.update({"exp": expire})
+    to_encode.update({"exp": expire, "jti": uuid.uuid4().hex, "token_use": "access"})
     encoded_jwt = jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
 
     return encoded_jwt
+
+
+def create_refresh_token(data: dict, expires_delta: timedelta) -> str:
+    to_encode = data.copy()
+    to_encode.update({
+        "exp": datetime.now(UTC) + expires_delta,
+        "jti": uuid.uuid4().hex,
+        "token_use": "refresh",
+    })
+    return jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
 
 
 def decode_access_token(token: str) -> dict | None:
@@ -67,9 +95,21 @@ def decode_access_token(token: str) -> dict | None:
     """
     try:
         payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+        if payload.get("token_use", "access") != "access":
+            return None
         return payload
     except jwt.InvalidTokenError:
         logger.warning("Authentication failed: Invalid token.")
+        return None
+
+
+def decode_refresh_token(token: str) -> dict | None:
+    try:
+        payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+        if payload.get("token_use") != "refresh":
+            return None
+        return payload
+    except jwt.InvalidTokenError:
         return None
 
 

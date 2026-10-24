@@ -16,6 +16,7 @@ class ProviderRegistry:
     """Centralized provider configuration and priority-based selection."""
 
     PRIORITY_ORDER = [
+        LLMProvider.OPENCODE_ZEN,
         LLMProvider.GROQ,
         LLMProvider.GOOGLE,
         LLMProvider.FUNCTIONGEMMA,
@@ -37,6 +38,24 @@ class ProviderRegistry:
     def _initialize_from_settings(self) -> None:
         """Load provider configs from backend settings."""
         from app.core.config import settings
+
+        # BYOK-only: no public default. Configure via AI Settings UI
+        # (`provider_key=opencode_zen`, api_key=`public` for instant free
+        # tier or a real Zen key). Env remains an optional override.
+        zen_key = settings.OPENCODE_ZEN_API_KEY
+        self.register(
+            LLMProvider.OPENCODE_ZEN,
+            LLMConfig(
+                provider=LLMProvider.OPENCODE_ZEN,
+                model=settings.OPENCODE_ZEN_MODEL,
+                source="server_env",
+                api_key=zen_key,
+                base_url=settings.OPENCODE_ZEN_BASE_URL,
+                available=bool(zen_key),
+                free_tier=True,
+                rate_limit=30,
+            ),
+        )
 
         groq_key = settings.GROQ_API_KEY
         self.register(
@@ -194,7 +213,9 @@ class ProviderRegistry:
 
     def get_available(self, forced_provider: str | None = None) -> list[LLMConfig]:
         """Return available providers in canonical priority order."""
-        provider_name = forced_provider or (self._preferred_provider.value if self._preferred_provider else None)
+        provider_name = forced_provider or (
+            self._preferred_provider.value if self._preferred_provider else None
+        )
         if provider_name:
             try:
                 provider = LLMProvider(provider_name.lower())
@@ -214,10 +235,7 @@ class ProviderRegistry:
             if config and config.available:
                 available.append(config)
 
-        canonical_index = {
-            provider: index
-            for index, provider in enumerate(self.PRIORITY_ORDER)
-        }
+        canonical_index = {provider: index for index, provider in enumerate(self.PRIORITY_ORDER)}
         available.sort(
             key=lambda config: (
                 self._priority_overrides.get(config.provider, inf),
@@ -229,10 +247,7 @@ class ProviderRegistry:
 
     def get_health_status(self) -> dict[str, bool]:
         """Return availability state for each registered provider."""
-        return {
-            provider.value: config.available
-            for provider, config in self.providers.items()
-        }
+        return {provider.value: config.available for provider, config in self.providers.items()}
 
     def get_routing_state(self) -> dict[str, str | bool | None]:
         """Describe the currently configured routing posture."""

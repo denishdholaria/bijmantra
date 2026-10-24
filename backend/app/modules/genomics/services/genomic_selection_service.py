@@ -54,11 +54,7 @@ class GenomicSelectionService:
         - σg = genetic standard deviation
     """
 
-    def calculate_g_matrix(
-        self,
-        markers: list[list[int]],
-        ploidy: int = 2
-    ) -> dict[str, Any]:
+    def calculate_g_matrix(self, markers: list[list[int]], ploidy: int = 2) -> dict[str, Any]:
         """
         Calculate VanRaden Genomic Relationship Matrix (G).
 
@@ -93,7 +89,7 @@ class GenomicSelectionService:
             return {
                 "matrix": np.zeros((n_ind, n_ind)).tolist(),
                 "mean_diagonal": 0.0,
-                "n_markers_used": n_markers
+                "n_markers_used": n_markers,
             }
 
         # G = ZZ' / denominator
@@ -102,14 +98,11 @@ class GenomicSelectionService:
         return {
             "matrix": G.tolist(),
             "mean_diagonal": float(np.mean(np.diag(G))),
-            "n_markers_used": n_markers
+            "n_markers_used": n_markers,
         }
 
     def run_gblup(
-        self,
-        phenotypes: list[float],
-        g_matrix: list[list[float]],
-        heritability: float
+        self, phenotypes: list[float], g_matrix: list[list[float]], heritability: float
     ) -> dict[str, Any]:
         """
         Run GBLUP analysis.
@@ -171,17 +164,17 @@ class GenomicSelectionService:
                 "reliability": reliabilities.tolist(),
                 "genetic_variance": var_gebv,
                 "error_variance": var_e,
-                "mean": float(mu)
+                "mean": float(mu),
             }
 
         except linalg.LinAlgError:
-             return {
+            return {
                 "gebv": [0.0] * n,
                 "reliability": [0.0] * n,
                 "genetic_variance": 0.0,
                 "error_variance": 0.0,
                 "mean": float(mu),
-                "error": "Singular matrix encountered"
+                "error": "Singular matrix encountered",
             }
 
     def run_rrblup(
@@ -264,8 +257,7 @@ class GenomicSelectionService:
             denom = np.maximum(denom, 1e-10)
 
             # REML log-likelihood (up to constant)
-            ll = -0.5 * np.sum(np.log(denom)) - \
-                 0.5 * (n - 1) * np.log(np.sum(Uty**2 / denom))
+            ll = -0.5 * np.sum(np.log(denom)) - 0.5 * (n - 1) * np.log(np.sum(Uty**2 / denom))
 
             if ll > best_ll:
                 best_ll = ll
@@ -388,9 +380,7 @@ class GenomicSelectionService:
 
             for fold_idx in range(n_folds):
                 test_idx = folds[fold_idx]
-                train_idx = np.concatenate(
-                    [folds[j] for j in range(n_folds) if j != fold_idx]
-                )
+                train_idx = np.concatenate([folds[j] for j in range(n_folds) if j != fold_idx])
 
                 M_train = M[train_idx]
                 y_train = y[train_idx]
@@ -400,9 +390,7 @@ class GenomicSelectionService:
                 try:
                     if method == "rrblup":
                         # Train rrBLUP on training set
-                        result = self.run_rrblup(
-                            M_train.tolist(), y_train.tolist()
-                        )
+                        result = self.run_rrblup(M_train.tolist(), y_train.tolist())
                         if "error" in result:
                             all_accuracies.append(0.0)
                             continue
@@ -422,9 +410,7 @@ class GenomicSelectionService:
 
                         # Run GBLUP on training set
                         h2_est = 0.5  # Default; could be estimated
-                        gblup_result = self.run_gblup(
-                            y_train.tolist(), G_train.tolist(), h2_est
-                        )
+                        gblup_result = self.run_gblup(y_train.tolist(), G_train.tolist(), h2_est)
                         if "error" in gblup_result:
                             all_accuracies.append(0.0)
                             continue
@@ -441,9 +427,9 @@ class GenomicSelectionService:
                         denom = max(denom, 1e-10)
 
                         G_test_train = (Z_test @ Z_train.T) / denom
-                        G_train_inv_approx = G_train + (
-                            (1 - h2_est) / h2_est
-                        ) * np.eye(len(y_train))
+                        G_train_inv_approx = G_train + ((1 - h2_est) / h2_est) * np.eye(
+                            len(y_train)
+                        )
 
                         # GEBV_test = G_test_train × V⁻¹ × y_centered
                         y_centered_train = y_train - mu
@@ -528,7 +514,7 @@ class GenomicSelectionService:
                 "accuracy": m.accuracy,
                 "status": m.status,
                 "created_at": m.created_at.isoformat() if m.created_at else None,
-                "metrics": m.metrics
+                "metrics": m.metrics,
             }
             for m in models
         ]
@@ -585,10 +571,7 @@ class GenomicSelectionService:
         }
 
     async def create_model_record(
-        self,
-        db: AsyncSession,
-        organization_id: int,
-        model_data: dict[str, Any]
+        self, db: AsyncSession, organization_id: int, model_data: dict[str, Any]
     ) -> dict[str, Any]:
         """
         Create a new GS model record.
@@ -612,7 +595,7 @@ class GenomicSelectionService:
             error_variance=model_data.get("error_variance"),
             metrics=model_data.get("metrics"),
             file_path=model_data.get("file_path"),
-            status=model_data.get("status", "TRAINING")
+            status=model_data.get("status", "TRAINING"),
         )
 
         db.add(new_model)
@@ -761,7 +744,7 @@ class GenomicSelectionService:
             "selection_differential": round(i, 3),
             "accuracy": accuracy,
             "heritability": heritability,
-            "genetic_variance": round(genetic_std ** 2, 3),
+            "genetic_variance": round(genetic_std**2, 3),
             "expected_response": round(response, 3),
             "response_percent": round((response / 5) * 100, 1),  # Assuming mean of 5
         }
@@ -797,12 +780,10 @@ class GenomicSelectionService:
         """
         # Query parent germplasm
         stmt1 = select(Germplasm).where(
-            Germplasm.organization_id == organization_id,
-            Germplasm.germplasm_db_id == parent1_id
+            Germplasm.organization_id == organization_id, Germplasm.germplasm_db_id == parent1_id
         )
         stmt2 = select(Germplasm).where(
-            Germplasm.organization_id == organization_id,
-            Germplasm.germplasm_db_id == parent2_id
+            Germplasm.organization_id == organization_id, Germplasm.germplasm_db_id == parent2_id
         )
 
         result1 = await db.execute(stmt1)
@@ -852,9 +833,7 @@ class GenomicSelectionService:
             Dictionary with summary statistics
         """
         # Count germplasm with genotype data
-        stmt = select(func.count(CallSet.id)).where(
-            CallSet.organization_id == organization_id
-        )
+        stmt = select(func.count(CallSet.id)).where(CallSet.organization_id == organization_id)
         result = await db.execute(stmt)
         genotyped_count = result.scalar() or 0
 
@@ -968,9 +947,11 @@ class GenomicSelectionService:
         Returns:
             List of trait names
         """
-        stmt = select(ObservationVariable.trait_name).where(
-            ObservationVariable.organization_id == organization_id
-        ).distinct()
+        stmt = (
+            select(ObservationVariable.trait_name)
+            .where(ObservationVariable.organization_id == organization_id)
+            .distinct()
+        )
 
         result = await db.execute(stmt)
         traits = [row[0] for row in result.fetchall() if row[0]]

@@ -44,10 +44,7 @@ class GeneticDiversityService:
         that has associated genotype data.
         """
         # Query programs that have germplasm with samples
-        stmt = (
-            select(Program)
-            .where(Program.organization_id == organization_id)
-        )
+        stmt = select(Program).where(Program.organization_id == organization_id)
 
         if program_id:
             stmt = stmt.where(Program.id == program_id)
@@ -66,7 +63,7 @@ class GeneticDiversityService:
                 .where(
                     and_(
                         Germplasm.organization_id == organization_id,
-                        Germplasm.program_id == prog.id
+                        Germplasm.program_id == prog.id,
                     )
                 )
             )
@@ -74,14 +71,16 @@ class GeneticDiversityService:
             sample_count = count_result.scalar() or 0
 
             if sample_count > 0:
-                populations.append({
-                    "id": f"prog-{prog.id}",
-                    "program_id": prog.id,
-                    "name": prog.program_name or f"Program {prog.id}",
-                    "description": prog.objective or "",
-                    "size": sample_count,
-                    "crop": prog.common_crop_name or "Unknown",
-                })
+                populations.append(
+                    {
+                        "id": f"prog-{prog.id}",
+                        "program_id": prog.id,
+                        "name": prog.program_name or f"Program {prog.id}",
+                        "description": prog.objective or "",
+                        "size": sample_count,
+                        "crop": prog.common_crop_name or "Unknown",
+                    }
+                )
 
         # Filter by crop if specified
         if crop:
@@ -90,10 +89,7 @@ class GeneticDiversityService:
         return populations
 
     async def get_population(
-        self,
-        db: AsyncSession,
-        organization_id: int,
-        population_id: str
+        self, db: AsyncSession, organization_id: int, population_id: str
     ) -> dict[str, Any] | None:
         """Get a single population by ID."""
         # Parse program ID from population_id (format: "prog-{id}")
@@ -106,9 +102,7 @@ class GeneticDiversityService:
             return None
 
         populations = await self.list_populations(
-            db=db,
-            organization_id=organization_id,
-            program_id=prog_id
+            db=db, organization_id=organization_id, program_id=prog_id
         )
 
         return populations[0] if populations else None
@@ -167,7 +161,9 @@ class GeneticDiversityService:
                 "sample_size": 0,
                 "metrics": [],
                 "message": "No genotype data available for this population",
-                "recommendations": ["Upload genotype data (VCF/HapMap) to enable diversity analysis"]
+                "recommendations": [
+                    "Upload genotype data (VCF/HapMap) to enable diversity analysis"
+                ],
             }
 
         # Group calls by variant (locus)
@@ -192,7 +188,7 @@ class GeneticDiversityService:
                 "sample_size": sample_size,
                 "metrics": [],
                 "message": "No variant data available",
-                "recommendations": ["Ensure variants are loaded with genotype calls"]
+                "recommendations": ["Ensure variants are loaded with genotype calls"],
             }
 
         # Calculate metrics per locus
@@ -211,7 +207,7 @@ class GeneticDiversityService:
             allele_counts.append(len(allele_freq))
 
             # Expected heterozygosity: He = 1 - Σ(pi²)
-            he = 1.0 - sum(p ** 2 for p in allele_freq.values())
+            he = 1.0 - sum(p**2 for p in allele_freq.values())
             he_values.append(he)
 
             # Observed heterozygosity: proportion of heterozygotes
@@ -275,13 +271,15 @@ class GeneticDiversityService:
             "sample_size": sample_size,
             "loci_analyzed": num_loci,
             "metrics": metrics,
-            "recommendations": self._generate_recommendations({
-                "expected_heterozygosity": avg_he,
-                "observed_heterozygosity": avg_ho,
-                "inbreeding_coefficient": f_value,
-                "allelic_richness": avg_alleles,
-                "polymorphic_loci_percent": poly_percent,
-            }),
+            "recommendations": self._generate_recommendations(
+                {
+                    "expected_heterozygosity": avg_he,
+                    "observed_heterozygosity": avg_ho,
+                    "inbreeding_coefficient": f_value,
+                    "allelic_richness": avg_alleles,
+                    "polymorphic_loci_percent": poly_percent,
+                }
+            ),
         }
 
     def _calculate_allele_frequencies(self, genotypes: list[str]) -> dict[str, float]:
@@ -367,57 +365,62 @@ class GeneticDiversityService:
 
         f = metrics.get("inbreeding_coefficient", 0)
         if f > 0.1:
-            recommendations.append("High inbreeding detected. Consider introducing new genetic material from diverse sources.")
+            recommendations.append(
+                "High inbreeding detected. Consider introducing new genetic material from diverse sources."
+            )
         elif f > 0.05:
-            recommendations.append("Monitor inbreeding coefficient to prevent inbreeding depression.")
+            recommendations.append(
+                "Monitor inbreeding coefficient to prevent inbreeding depression."
+            )
 
         he = metrics.get("expected_heterozygosity", 0)
         ho = metrics.get("observed_heterozygosity", 0)
         if ho < he * 0.8 and he > 0:
-            recommendations.append("Observed heterozygosity is lower than expected. Check for population substructure or selection pressure.")
+            recommendations.append(
+                "Observed heterozygosity is lower than expected. Check for population substructure or selection pressure."
+            )
 
         ar = metrics.get("allelic_richness", 0)
         if ar < 3.0:
-            recommendations.append("Low allelic richness. Consider introgression from diverse germplasm sources.")
+            recommendations.append(
+                "Low allelic richness. Consider introgression from diverse germplasm sources."
+            )
 
         poly = metrics.get("polymorphic_loci_percent", 0)
         if poly < 80:
-            recommendations.append("Consider increasing marker density for better diversity assessment.")
+            recommendations.append(
+                "Consider increasing marker density for better diversity assessment."
+            )
 
         if not recommendations:
-            recommendations.append("Genetic diversity levels appear adequate for breeding purposes.")
+            recommendations.append(
+                "Genetic diversity levels appear adequate for breeding purposes."
+            )
 
-        recommendations.append("Maintain effective population size (Ne) above 50 to minimize genetic drift.")
+        recommendations.append(
+            "Maintain effective population size (Ne) above 50 to minimize genetic drift."
+        )
 
         return recommendations
 
-    async def get_statistics(
-        self,
-        db: AsyncSession,
-        organization_id: int
-    ) -> dict[str, Any]:
+    async def get_statistics(self, db: AsyncSession, organization_id: int) -> dict[str, Any]:
         """Get summary statistics for genetic diversity data."""
         # Count samples with genotype data
-        sample_count_stmt = (
-            select(func.count(func.distinct(CallSet.sample_id)))
-            .where(CallSet.organization_id == organization_id)
+        sample_count_stmt = select(func.count(func.distinct(CallSet.sample_id))).where(
+            CallSet.organization_id == organization_id
         )
         sample_result = await db.execute(sample_count_stmt)
         genotyped_samples = sample_result.scalar() or 0
 
         # Count variants
-        variant_count_stmt = (
-            select(func.count(Variant.id))
-            .where(Variant.organization_id == organization_id)
+        variant_count_stmt = select(func.count(Variant.id)).where(
+            Variant.organization_id == organization_id
         )
         variant_result = await db.execute(variant_count_stmt)
         total_variants = variant_result.scalar() or 0
 
         # Count calls
-        call_count_stmt = (
-            select(func.count(Call.id))
-            .where(Call.organization_id == organization_id)
-        )
+        call_count_stmt = select(func.count(Call.id)).where(Call.organization_id == organization_id)
         call_result = await db.execute(call_count_stmt)
         total_calls = call_result.scalar() or 0
 

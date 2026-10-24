@@ -1,21 +1,23 @@
 """
 BrAPI v2.1 Germplasm Attribute Values Endpoints
 GET/POST /attributevalues
-GET/PUT /attributevalues/{attributeValueDbId}
+GET/PUT/DELETE /attributevalues/{attributeValueDbId}
 
-PRODUCTION-READY: All data from database, no in-memory mock data.
+LEGACY PROTOTYPE: database-backed path with no in-memory mock data.
 """
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel
 from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.middleware.tenant_context import get_tenant_db
+from app.core.rls import set_tenant_context
+from brain.shared import get_tenant_db
 from app.models.brapi_phenotyping import GermplasmAttributeDefinition, GermplasmAttributeValue
 from app.models.germplasm import Germplasm
+from app.modules.germplasm.services.attribute_service import GermplasmAttributeService
 
 
 router = APIRouter()
@@ -263,3 +265,30 @@ async def update_attribute_value(
     await db.refresh(existing)
 
     return create_response(model_to_response(existing))
+
+
+@router.delete("/attributevalues/{attributeValueDbId}", status_code=200)
+async def delete_attribute_value(
+    attributeValueDbId: str,
+    request: Request,
+    db: AsyncSession = Depends(get_tenant_db)
+):
+    """
+    Delete an attribute value.
+
+    BrAPI Endpoint: DELETE /attributevalues/{attributeValueDbId}
+    """
+    org_id = getattr(request.state, "organization_id", None)
+    is_superuser = getattr(request.state, "is_superuser", False)
+    await set_tenant_context(
+        db, org_id, is_superuser, user_id=getattr(request.state, "user_id", None)
+    )
+
+    success = await GermplasmAttributeService.delete_attribute_value(
+        db, attributeValueDbId, organization_id=org_id if not is_superuser else None
+    )
+
+    if not success:
+        raise HTTPException(status_code=404, detail="Attribute value not found")
+
+    return create_response({"message": "Attribute value deleted successfully"}, total_count=1)

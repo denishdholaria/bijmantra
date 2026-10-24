@@ -30,6 +30,7 @@ class SequenceType(StrEnum):
 @dataclass
 class SequenceStats:
     """Statistics for a nucleotide sequence"""
+
     length: int
     gc_content: float
     at_content: float
@@ -59,6 +60,7 @@ class SequenceStats:
 @dataclass
 class PrimerResult:
     """Primer design result"""
+
     sequence: str
     length: int
     tm: float
@@ -102,6 +104,7 @@ class PrimerResult:
 @dataclass
 class RestrictionSite:
     """Restriction enzyme cut site"""
+
     enzyme: str
     position: int
     recognition_seq: str
@@ -272,11 +275,13 @@ class BioinformaticsService:
                 if i + length > len(seq):
                     break
 
-                primer_seq = seq[i:i + length]
+                primer_seq = seq[i : i + length]
                 primer = self._evaluate_primer(primer_seq)
 
-                if (tm_range[0] <= primer.tm <= tm_range[1] and
-                    gc_range[0] <= primer.gc_content <= gc_range[1]):
+                if (
+                    tm_range[0] <= primer.tm <= tm_range[1]
+                    and gc_range[0] <= primer.gc_content <= gc_range[1]
+                ):
                     forward_primers.append(primer)
 
         # Design reverse primers (downstream of target)
@@ -288,11 +293,13 @@ class BioinformaticsService:
                 if i + length > len(seq):
                     break
 
-                primer_seq = self.reverse_complement(seq[i:i + length])
+                primer_seq = self.reverse_complement(seq[i : i + length])
                 primer = self._evaluate_primer(primer_seq)
 
-                if (tm_range[0] <= primer.tm <= tm_range[1] and
-                    gc_range[0] <= primer.gc_content <= gc_range[1]):
+                if (
+                    tm_range[0] <= primer.tm <= tm_range[1]
+                    and gc_range[0] <= primer.gc_content <= gc_range[1]
+                ):
                     reverse_primers.append(primer)
 
         # Sort by quality
@@ -333,8 +340,11 @@ class BioinformaticsService:
         for i in range(len(seq1)):
             for j in range(len(seq2)):
                 comp = 0
-                while (i + comp < len(seq1) and j + comp < len(seq2) and
-                       self._is_complement(seq1[i + comp], seq2[j + comp])):
+                while (
+                    i + comp < len(seq1)
+                    and j + comp < len(seq2)
+                    and self._is_complement(seq1[i + comp], seq2[j + comp])
+                ):
                     comp += 1
                 max_comp = max(max_comp, comp)
         return max_comp
@@ -354,17 +364,15 @@ class BioinformaticsService:
         max_hairpin = 0
         for loop_size in range(4, 8):
             for i in range(length - loop_size - 4):
-                stem1 = sequence[i:i + 4]
-                stem2 = self.reverse_complement(sequence[i + 4 + loop_size:i + 8 + loop_size])
+                stem1 = sequence[i : i + 4]
+                stem2 = self.reverse_complement(sequence[i + 4 + loop_size : i + 8 + loop_size])
                 matches = sum(1 for a, b in zip(stem1, stem2, strict=False) if a == b)
                 max_hairpin = max(max_hairpin, matches)
 
         return max_hairpin
 
     def find_restriction_sites(
-        self,
-        sequence: str,
-        enzymes: list[str] | None = None
+        self, sequence: str, enzymes: list[str] | None = None
     ) -> list[RestrictionSite]:
         """
         Find restriction enzyme cut sites in sequence
@@ -390,13 +398,15 @@ class BioinformaticsService:
 
             # Find all occurrences
             for match in re.finditer(pattern, seq):
-                sites.append(RestrictionSite(
-                    enzyme=enzyme,
-                    position=match.start(),
-                    recognition_seq=pattern,
-                    cut_position=match.start() + info["cut"],
-                    overhang=info["overhang"],
-                ))
+                sites.append(
+                    RestrictionSite(
+                        enzyme=enzyme,
+                        position=match.start(),
+                        recognition_seq=pattern,
+                        cut_position=match.start() + info["cut"],
+                        overhang=info["overhang"],
+                    )
+                )
 
         sites.sort(key=lambda s: s.position)
         return sites
@@ -413,22 +423,70 @@ class BioinformaticsService:
             Amino acid sequence
         """
         codon_table = {
-            "TTT": "F", "TTC": "F", "TTA": "L", "TTG": "L",
-            "TCT": "S", "TCC": "S", "TCA": "S", "TCG": "S",
-            "TAT": "Y", "TAC": "Y", "TAA": "*", "TAG": "*",
-            "TGT": "C", "TGC": "C", "TGA": "*", "TGG": "W",
-            "CTT": "L", "CTC": "L", "CTA": "L", "CTG": "L",
-            "CCT": "P", "CCC": "P", "CCA": "P", "CCG": "P",
-            "CAT": "H", "CAC": "H", "CAA": "Q", "CAG": "Q",
-            "CGT": "R", "CGC": "R", "CGA": "R", "CGG": "R",
-            "ATT": "I", "ATC": "I", "ATA": "I", "ATG": "M",
-            "ACT": "T", "ACC": "T", "ACA": "T", "ACG": "T",
-            "AAT": "N", "AAC": "N", "AAA": "K", "AAG": "K",
-            "AGT": "S", "AGC": "S", "AGA": "R", "AGG": "R",
-            "GTT": "V", "GTC": "V", "GTA": "V", "GTG": "V",
-            "GCT": "A", "GCC": "A", "GCA": "A", "GCG": "A",
-            "GAT": "D", "GAC": "D", "GAA": "E", "GAG": "E",
-            "GGT": "G", "GGC": "G", "GGA": "G", "GGG": "G",
+            "TTT": "F",
+            "TTC": "F",
+            "TTA": "L",
+            "TTG": "L",
+            "TCT": "S",
+            "TCC": "S",
+            "TCA": "S",
+            "TCG": "S",
+            "TAT": "Y",
+            "TAC": "Y",
+            "TAA": "*",
+            "TAG": "*",
+            "TGT": "C",
+            "TGC": "C",
+            "TGA": "*",
+            "TGG": "W",
+            "CTT": "L",
+            "CTC": "L",
+            "CTA": "L",
+            "CTG": "L",
+            "CCT": "P",
+            "CCC": "P",
+            "CCA": "P",
+            "CCG": "P",
+            "CAT": "H",
+            "CAC": "H",
+            "CAA": "Q",
+            "CAG": "Q",
+            "CGT": "R",
+            "CGC": "R",
+            "CGA": "R",
+            "CGG": "R",
+            "ATT": "I",
+            "ATC": "I",
+            "ATA": "I",
+            "ATG": "M",
+            "ACT": "T",
+            "ACC": "T",
+            "ACA": "T",
+            "ACG": "T",
+            "AAT": "N",
+            "AAC": "N",
+            "AAA": "K",
+            "AAG": "K",
+            "AGT": "S",
+            "AGC": "S",
+            "AGA": "R",
+            "AGG": "R",
+            "GTT": "V",
+            "GTC": "V",
+            "GTA": "V",
+            "GTG": "V",
+            "GCT": "A",
+            "GCC": "A",
+            "GCA": "A",
+            "GCG": "A",
+            "GAT": "D",
+            "GAC": "D",
+            "GAA": "E",
+            "GAG": "E",
+            "GGT": "G",
+            "GGC": "G",
+            "GGA": "G",
+            "GGG": "G",
         }
 
         seq = self.clean_sequence(sequence)
@@ -436,7 +494,7 @@ class BioinformaticsService:
 
         protein = []
         for i in range(0, len(seq) - 2, 3):
-            codon = seq[i:i + 3]
+            codon = seq[i : i + 3]
             aa = codon_table.get(codon, "X")
             protein.append(aa)
 

@@ -54,6 +54,7 @@ class AcquisitionSource(StrEnum):
 @dataclass
 class CollectionSite:
     """Collection site information"""
+
     country: str  # ISO 3166-1 alpha-3
     state_province: str
     municipality: str
@@ -83,6 +84,7 @@ class CollectionSite:
 @dataclass
 class GermplasmPassport:
     """MCPD-compliant germplasm passport"""
+
     accession_id: str  # ACCENUMB
     accession_name: str  # ACCENAME
     genus: str  # GENUS
@@ -111,7 +113,8 @@ class GermplasmPassport:
                 "species": self.species,
                 "species_authority": self.species_authority,
                 "subtaxa": self.subtaxa,
-                "full_name": f"{self.genus} {self.species}" + (f" {self.subtaxa}" if self.subtaxa else ""),
+                "full_name": f"{self.genus} {self.species}"
+                + (f" {self.subtaxa}" if self.subtaxa else ""),
             },
             "common_name": self.common_name,
             "biological_status": self.biological_status.value,
@@ -338,8 +341,9 @@ class GermplasmPassportService:
             "by_genus": by_genus,
             "by_biological_status": by_status,
             "by_country": by_country,
-            "with_coordinates": sum(1 for p in passports.values()
-                                   if p.collection_site and p.collection_site.latitude),
+            "with_coordinates": sum(
+                1 for p in passports.values() if p.collection_site and p.collection_site.latitude
+            ),
         }
 
     def _passports_for_organization(self, organization_id: int) -> dict[str, GermplasmPassport]:

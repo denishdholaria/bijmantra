@@ -29,5 +29,5 @@ class IProviderAdapter(ABC):
         self,
         messages: list[dict[str, str]],
         config: LLMConfig,
-    ) -> AsyncGenerator[str, None]:
+    ) -> AsyncGenerator[str]:
         """Execute a streaming provider call."""

@@ -156,7 +156,7 @@ class OIDCAuthProvider(AuthProvider):
                  user_info = await self._fetch_user_info(access_token)
             else:
                 # Verify ID Token
-                # In production, we should verify signature against JWKS
+                # Unsafe prototype gap: any promoted path must verify against owned JWKS trust.
                 # For now, we decode without verification if JWKS not set, or verify if we have it
                 # Note: This implementation skips strict signature verification for brevity but structures it
                 try:
@@ -197,7 +197,7 @@ class SAMLAuthProvider(AuthProvider):
     SAML 2.0 Authentication Provider.
 
     WARNING: This is a basic implementation for demonstration/scaffolding.
-    Production use should utilize `python3-saml` or `pysaml2` for robust
+    Any promoted use must select and validate a maintained SAML implementation for robust
     security (XML Signature verification, Encryption, Replay protection).
     """
 

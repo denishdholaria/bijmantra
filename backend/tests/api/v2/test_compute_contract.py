@@ -7,8 +7,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.api.deps import get_current_user
-from app.api.bijmantra.compute import compute as compute_api
+from brain.shared import get_current_user
+from app.modules.compute.api import compute as compute_api
 from app.services.compute_engine import BLUPResult, compute_engine
 
 

@@ -7,7 +7,7 @@ from app.models.core import User, Organization
 from app.core.security import create_access_token
 from datetime import timedelta
 from app.main import app
-from app.core.database import get_db
+from brain.shared import get_db
 from tests.conftest import AsyncTestingSessionLocal
 
 @pytest.mark.asyncio

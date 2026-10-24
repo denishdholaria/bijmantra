@@ -28,12 +28,14 @@ try:
     from sklearn.decomposition import PCA
     from sklearn.manifold import TSNE
     from sklearn.preprocessing import RobustScaler
+
     SKLEARN_AVAILABLE = True
 except ImportError:
     SKLEARN_AVAILABLE = False
 
 try:
     import umap
+
     UMAP_AVAILABLE = True
 except ImportError:
     UMAP_AVAILABLE = False
@@ -44,6 +46,7 @@ logger = logging.getLogger(__name__)
 @dataclass
 class ReductionResult:
     """Standardized result container for dimensionality reduction"""
+
     projection: list[list[float]]  # n_samples x n_components
     components: list[list[float]] | None = None  # loadings (PCA only)
     variance_explained: list[float] | None = None  # (PCA only)
@@ -65,7 +68,9 @@ class DimensionalityReductionService:
         if not UMAP_AVAILABLE:
             logger.warning("umap-learn not found. UMAP will fail.")
 
-    def _prepare_data(self, data: np.ndarray, impute: bool = True, scale: bool = True) -> np.ndarray:
+    def _prepare_data(
+        self, data: np.ndarray, impute: bool = True, scale: bool = True
+    ) -> np.ndarray:
         """
         Preprocess data: impute NaNs and scale.
 
@@ -90,10 +95,7 @@ class DimensionalityReductionService:
         return X
 
     def run_pca(
-        self,
-        data: list[list[float]] | np.ndarray,
-        n_components: int = 10,
-        scale: bool = True
+        self, data: list[list[float]] | np.ndarray, n_components: int = 10, scale: bool = True
     ) -> dict[str, Any]:
         """
         Run Principal Component Analysis (PCA).
@@ -118,7 +120,9 @@ class DimensionalityReductionService:
         actual_n = min(n_components, n_samples, n_features)
 
         try:
-            pca = PCA(n_components=actual_n, svd_solver='randomized', iterated_power=6, random_state=42)
+            pca = PCA(
+                n_components=actual_n, svd_solver="randomized", iterated_power=6, random_state=42
+            )
             scores = pca.fit_transform(X)
 
             return {
@@ -128,7 +132,7 @@ class DimensionalityReductionService:
                 "loadings": pca.components_.tolist(),  # The eigenvectors (n x n_features)
                 "variance_explained": pca.explained_variance_ratio_.tolist(),
                 "cumulative_variance": np.cumsum(pca.explained_variance_ratio_).tolist(),
-                "eigenvalues": pca.explained_variance_.tolist()
+                "eigenvalues": pca.explained_variance_.tolist(),
             }
         except Exception as e:
             logger.error(f"PCA failed: {str(e)}")
@@ -141,7 +145,7 @@ class DimensionalityReductionService:
         n_neighbors: int = 15,
         min_dist: float = 0.1,
         metric: str = "euclidean",
-        scale: bool = True
+        scale: bool = True,
     ) -> dict[str, Any]:
         """
         Run Uniform Manifold Approximation and Projection (UMAP).
@@ -171,7 +175,7 @@ class DimensionalityReductionService:
                 min_dist=min_dist,
                 metric=metric,
                 random_state=42,
-                n_jobs=1  # Prevent threading issues in async context
+                n_jobs=1,  # Prevent threading issues in async context
             )
             embedding = reducer.fit_transform(X)
 
@@ -179,11 +183,7 @@ class DimensionalityReductionService:
                 "method": "UMAP",
                 "n_components": n_components,
                 "embedding": embedding.tolist(),
-                "parameters": {
-                    "n_neighbors": n_neighbors,
-                    "min_dist": min_dist,
-                    "metric": metric
-                }
+                "parameters": {"n_neighbors": n_neighbors, "min_dist": min_dist, "metric": metric},
             }
         except Exception as e:
             logger.error(f"UMAP failed: {str(e)}")
@@ -195,7 +195,7 @@ class DimensionalityReductionService:
         n_components: int = 2,
         perplexity: float = 30.0,
         learning_rate: float = 200.0,
-        scale: bool = True
+        scale: bool = True,
     ) -> dict[str, Any]:
         """
         Run t-SNE (t-Distributed Stochastic Neighbor Embedding).
@@ -225,9 +225,9 @@ class DimensionalityReductionService:
                 n_components=n_components,
                 perplexity=adj_perplexity,
                 learning_rate=learning_rate,
-                init='pca',
+                init="pca",
                 random_state=42,
-                n_jobs=1
+                n_jobs=1,
             )
             embedding = tsne.fit_transform(X)
 
@@ -235,10 +235,7 @@ class DimensionalityReductionService:
                 "method": "t-SNE",
                 "n_components": n_components,
                 "embedding": embedding.tolist(),
-                "parameters": {
-                    "perplexity": adj_perplexity,
-                    "learning_rate": learning_rate
-                }
+                "parameters": {"perplexity": adj_perplexity, "learning_rate": learning_rate},
             }
         except Exception as e:
             logger.error(f"t-SNE failed: {str(e)}")
@@ -252,7 +249,7 @@ class DimensionalityReductionService:
         self,
         genotypes: list[list[int]] | np.ndarray,
         method: str = "modified_rogers",
-        ploidy: int = 2
+        ploidy: int = 2,
     ) -> dict[str, Any]:
         """
         Compute genetic distance matrix between individuals.
@@ -328,6 +325,7 @@ class DimensionalityReductionService:
                 # Use sklearn pairwise_distances if available, else numpy broadcast
                 if SKLEARN_AVAILABLE:
                     from sklearn.metrics.pairwise import manhattan_distances
+
                     manhattan = manhattan_distances(G)
                 else:
                     manhattan = np.sum(np.abs(G[:, None] - G[None, :]), axis=2)
@@ -364,12 +362,13 @@ class DimensionalityReductionService:
                 "matrix": dist_matrix.tolist(),
                 "method": method,
                 "n_samples": n,
-                "n_markers": m
+                "n_markers": m,
             }
 
         except Exception as e:
             logger.error(f"Distance calculation failed: {str(e)}")
             return {"error": f"Distance calculation failed: {str(e)}"}
+
 
 # Global instance
 dimensionality_reduction = DimensionalityReductionService()

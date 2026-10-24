@@ -4,8 +4,8 @@ from types import SimpleNamespace
 import pytest
 from httpx import AsyncClient
 
-from app.api.bijmantra.research import proposals as proposals_api
-from app.api.bijmantra.collaboration import team_management
+from app.modules.research.api import proposals as proposals_api
+from app.modules.collaboration.api import team_management
 from app.models.core import User
 from app.models.proposal import ActionType, ProposalStatus
 from app.modules.breeding.services.cross_service import CrossService

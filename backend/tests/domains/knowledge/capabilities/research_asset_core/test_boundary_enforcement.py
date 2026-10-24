@@ -4,8 +4,8 @@ from tests.utils.capability_boundary import assert_no_forbidden_imports, python_
 
 
 LEGACY_RESEARCH_ASSET_MODULES = (
-    "app.api.bijmantra.data.fair_metadata",
-    "app.api.bijmantra.data.federated_assets",
+    "app.modules.data.api.fair_metadata",
+    "app.modules.data.api.federated_assets",
     "app.schemas.fair_metadata",
     "app.schemas.federated_assets",
     "app.services.fair_metadata_service",
@@ -40,8 +40,8 @@ def test_research_asset_capability_never_imports_legacy_shims() -> None:
 def test_production_code_does_not_depend_on_legacy_research_asset_shims() -> None:
     backend_root = _backend_root()
     allowed_shim_paths = {
-        backend_root / "app/api/bijmantra/data/fair_metadata.py",
-        backend_root / "app/api/bijmantra/data/federated_assets.py",
+        backend_root / "app/modules/data/api/fair_metadata.py",
+        backend_root / "app/modules/data/api/federated_assets.py",
         backend_root / "app/schemas/fair_metadata.py",
         backend_root / "app/schemas/federated_assets.py",
         backend_root / "app/services/fair_metadata_service.py",

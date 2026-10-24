@@ -198,7 +198,7 @@ RLS_ENABLED_TABLES = [
     "bio_qtls",
     "bio_candidate_genes",
     # ============================================
-    # ADR-006: Previously unregistered tables
+    # Previously unregistered tables
     # These tables have organization_id but were missing from RLS.
     # Added: 2026-03-13 (Architecture Remediation Phase 2)
     # ============================================
@@ -273,7 +273,7 @@ RLS_ENABLED_TABLES = [
     "policy_adoptions",
     # Storage
     "storage_locations",
-    # DevGuru (ADR-006: only tables with explicit organization_id ownership)
+    # DevGuru (only tables with explicit organization_id ownership)
     "research_projects",
     "paper_experiment_links",
     "writing_sessions",

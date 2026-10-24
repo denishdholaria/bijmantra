@@ -75,16 +75,15 @@ class CropOntologySyncWorker:
                     else:
                         break
                 except httpx.HTTPError as e:
-                    logger.error(f"Failed to fetch variables page {page} for {ontology_id}: {str(e)}")
+                    logger.error(
+                        f"Failed to fetch variables page {page} for {ontology_id}: {str(e)}"
+                    )
                     raise
 
         return all_variables
 
     async def sync_ontology(
-        self,
-        ontology_id: str,
-        organization_id: int,
-        session: AsyncSession
+        self, ontology_id: str, organization_id: int, session: AsyncSession
     ) -> dict[str, int]:
         """
         Sync ontology variables to local database.
@@ -107,9 +106,11 @@ class CropOntologySyncWorker:
         updated_count = 0
 
         # Collect IDs to sync
-        ids = [v.get("observationVariableDbId") for v in variables if v.get("observationVariableDbId")]
+        ids = [
+            v.get("observationVariableDbId") for v in variables if v.get("observationVariableDbId")
+        ]
         if not ids:
-             return {"created": 0, "updated": 0, "errors": 0}
+            return {"created": 0, "updated": 0, "errors": 0}
 
         # Fetch existing variables in batch
         existing_vars = {}
@@ -118,7 +119,7 @@ class CropOntologySyncWorker:
         unique_ids = list(set(ids))
 
         for i in range(0, len(unique_ids), chunk_size):
-            chunk_ids = unique_ids[i:i + chunk_size]
+            chunk_ids = unique_ids[i : i + chunk_size]
             stmt = select(ObservationVariable).where(
                 ObservationVariable.observation_variable_db_id.in_(chunk_ids)
             )
@@ -163,7 +164,9 @@ class CropOntologySyncWorker:
                 "observation_variable_name": var_data.get("observationVariableName"),
                 "common_crop_name": var_data.get("crop"),
                 "default_value": var_data.get("defaultValue"),
-                "document_ids": [var_data.get("documentationURL")] if var_data.get("documentationURL") else [],
+                "document_ids": [var_data.get("documentationURL")]
+                if var_data.get("documentationURL")
+                else [],
                 "growth_stage": var_data.get("growthStage"),
                 "institution": var_data.get("institution"),
                 "language": var_data.get("language"),
@@ -171,35 +174,29 @@ class CropOntologySyncWorker:
                 "status": var_data.get("status"),
                 "submission_timestamp": var_data.get("submissionTimestamp"),
                 "synonyms": var_data.get("synonyms"),
-
                 # Trait info
                 "trait_db_id": trait.get("traitDbId"),
                 "trait_name": trait.get("traitName"),
                 "trait_description": trait.get("description"),
                 "trait_class": trait.get("class"),
-
                 # Method info
                 "method_db_id": method.get("methodDbId"),
                 "method_name": method.get("methodName"),
                 "method_description": method.get("description"),
                 "method_class": method.get("class"),
                 "formula": method.get("formula"),
-
                 # Scale info
                 "scale_db_id": scale.get("scaleDbId"),
                 "scale_name": scale.get("scaleName"),
                 "data_type": scale.get("dataType"),
                 "decimal_places": scale.get("decimalPlaces"),
                 "valid_values": scale.get("validValues"),
-
                 # Ontology
                 "ontology_db_id": ontology_fields["ontology_db_id"],
                 "ontology_name": ontology_fields["ontology_name"],
                 "ontology_term_id": ontology_fields["ontology_term_id"],
                 "ontology_version": ontology_fields["ontology_version"],
-                "ontology_documentation_links": ontology_fields[
-                    "ontology_documentation_links"
-                ],
+                "ontology_documentation_links": ontology_fields["ontology_documentation_links"],
             }
 
             if db_id in existing_vars:

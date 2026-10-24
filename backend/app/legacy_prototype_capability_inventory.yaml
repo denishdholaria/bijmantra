@@ -1,0 +1,133 @@
+classification: legacy_python_prototype_requirements_seed
+authority: none
+purpose: candidate vocabulary for the realistic 1000-plus-module architecture catalog
+source: observed folders and concepts in the unfinished Python and React prototypes
+
+forbidden_inferences:
+  - a listed item is complete, validated, active, or production-ready
+  - a listed grouping is a destination domain, capability pack, cell, service, shard, database, or deployment
+  - a source folder owns destination data or contracts
+  - every item must be migrated or implemented
+
+required_next_step: >
+  Re-evaluate each candidate against real scientific and operational workflows,
+  remove duplicates, assign one capability and data owner, map dependencies, and
+  test alternative cell groupings in simulation before implementation.
+
+capability_vocabulary:
+  breeding:
+    - breeding_programs
+    - crossing_projects
+    - crossing_planner
+    - planned_crosses
+    - parent_selection
+    - progeny_and_pedigree
+    - selection_decisions
+    - breeding_values
+    - genetic_gain
+    - speed_breeding
+    - doubled_haploid
+    - breeding_pipeline
+    - genomic_selection_strategy
+  germplasm:
+    - germplasm_identity
+    - accession_passport
+    - accession_passport_mcpd
+    - germplasm_collection
+    - germplasm_search
+    - germplasm_attributes
+    - pedigree_links
+    - seed_bank_accessions
+    - seed_lots
+    - seed_inventory
+    - storage_vaults
+    - material_transfer_agreements
+    - barcode_and_labeling
+    - traceability
+  phenotyping:
+    - trait_catalog
+    - observation_variables
+    - scales_and_methods
+    - observation_units
+    - observations
+    - field_data_collection
+    - phenotype_comparison
+    - image_metadata
+    - plant_vision_annotation
+    - morphology
+    - nirs_analysis
+    - trait_ontology_mapping
+  field_operations:
+    - trials
+    - trial_analysis
+    - studies
+    - locations
+    - seasons
+    - field_layout
+    - field_book
+    - field_planning
+    - nursery_management
+    - crop_calendar
+    - agronomy_operations
+    - irrigation
+    - harvest
+    - weather
+    - soil
+    - sensor_networks
+    - uav_and_field_scans
+    - disease_and_stress_monitoring
+    - resource_management
+  intelligence:
+    - knowledge_graph
+    - reevu_chat
+    - ai_configuration
+    - vector_search
+    - retrieval_and_evidence
+    - ontology_reasoning
+    - analytics_dashboards
+    - compute_orchestration
+    - genomic_compute_engines
+    - statistical_models
+    - simulation
+    - model_registry
+    - fair_federated_retrieval
+  commercial:
+    - commercial_catalog
+    - warehouse
+    - dispatch
+    - orders
+    - cost_analysis
+    - pricing_and_market_analysis
+    - compliance_tracking
+    - licensing
+    - marketplace
+    - label_printing_business_flow
+  knowledge:
+    - research_asset_core
+    - training_hub
+    - protocol_library
+    - documentation_intelligence
+    - help_center
+    - glossary
+    - research_publication_tracking
+    - educational_content
+
+cross_cutting_candidates:
+  - identity_and_access
+  - tenancy_and_policy
+  - audit_and_security_events
+  - organizations_and_people
+  - events_and_workflows
+  - observability_and_health
+  - scientific_provenance
+
+standards_candidates:
+  - BrAPI
+  - MCPD
+  - MIAPPE
+  - FAIR
+  - W3C_PROV
+  - Crop_Ontology
+  - CG_Core
+  - AgGateway
+  - Darwin_Core

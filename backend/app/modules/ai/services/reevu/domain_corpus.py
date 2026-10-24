@@ -8,6 +8,7 @@ cross-domain queries, negation, and natural language descriptions.
 
 from __future__ import annotations
 
+
 DOMAIN_CORPUS: dict[str, list[str]] = {
     "trials": [
         # Explicit queries

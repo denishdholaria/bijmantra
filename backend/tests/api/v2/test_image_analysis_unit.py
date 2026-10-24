@@ -3,7 +3,7 @@ import pytest
 from unittest.mock import MagicMock, patch, ANY
 from fastapi import UploadFile
 from fastapi.testclient import TestClient
-from app.api.bijmantra.phenotyping.image_analysis import router
+from app.modules.phenotyping.api.image_analysis import router
 
 # Setup a minimal app for testing
 from fastapi import FastAPI
@@ -12,7 +12,7 @@ app = FastAPI()
 app.include_router(router)
 
 # Mock authentication dependency
-from app.api.deps import get_current_user
+from brain.shared import get_current_user
 from app.models.core import User
 
 def override_get_current_user():
@@ -26,19 +26,19 @@ client = TestClient(app)
 
 @pytest.fixture
 def mock_tempfile():
-    with patch("app.api.bijmantra.phenotyping.image_analysis.tempfile") as mock:
+    with patch("app.modules.phenotyping.api.image_analysis.tempfile") as mock:
         yield mock
 
 
 @pytest.fixture
 def mock_shutil():
-    with patch("app.api.bijmantra.phenotyping.image_analysis.shutil") as mock:
+    with patch("app.modules.phenotyping.api.image_analysis.shutil") as mock:
         yield mock
 
 
 @pytest.fixture
 def mock_os():
-    with patch("app.api.bijmantra.phenotyping.image_analysis.os") as mock:
+    with patch("app.modules.phenotyping.api.image_analysis.os") as mock:
         # Mock os.path completely but wire up splitext to real one
         mock.path.splitext.side_effect = os.path.splitext
         yield mock
@@ -46,7 +46,7 @@ def mock_os():
 
 @pytest.fixture
 def mock_spectral():
-    with patch("app.api.bijmantra.phenotyping.image_analysis.spectral_indices") as mock:
+    with patch("app.modules.phenotyping.api.image_analysis.spectral_indices") as mock:
         yield mock
 
 

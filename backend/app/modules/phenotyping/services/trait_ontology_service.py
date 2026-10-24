@@ -40,6 +40,7 @@ class TraitCategory(StrEnum):
 @dataclass
 class Scale:
     """Measurement scale definition"""
+
     scale_id: str
     name: str
     scale_type: ScaleType
@@ -69,6 +70,7 @@ class Scale:
 @dataclass
 class Method:
     """Measurement method definition"""
+
     method_id: str
     name: str
     description: str
@@ -88,6 +90,7 @@ class Method:
 @dataclass
 class Trait:
     """Trait definition"""
+
     trait_id: str
     name: str
     description: str
@@ -109,6 +112,7 @@ class Trait:
 @dataclass
 class Variable:
     """Observation variable (trait + method + scale)"""
+
     variable_id: str
     name: str
     trait: Trait
@@ -143,21 +147,126 @@ class TraitOntologyService:
         """Initialize common plant breeding traits"""
         # Agronomic traits
         common_traits = [
-            Trait("T001", "Plant Height", "Height of plant from ground to tip", TraitCategory.MORPHOLOGICAL, "CO_320:0000001", ["height", "PH"]),
-            Trait("T002", "Days to Flowering", "Days from sowing to 50% flowering", TraitCategory.PHENOLOGICAL, "CO_320:0000002", ["DTF", "flowering time"]),
-            Trait("T003", "Days to Maturity", "Days from sowing to physiological maturity", TraitCategory.PHENOLOGICAL, "CO_320:0000003", ["DTM", "maturity"]),
-            Trait("T004", "Grain Yield", "Grain yield per unit area", TraitCategory.AGRONOMIC, "CO_320:0000004", ["yield", "GY"]),
-            Trait("T005", "1000 Grain Weight", "Weight of 1000 grains", TraitCategory.AGRONOMIC, "CO_320:0000005", ["TGW", "seed weight"]),
-            Trait("T006", "Tiller Number", "Number of productive tillers per plant", TraitCategory.MORPHOLOGICAL, "CO_320:0000006", ["tillers"]),
-            Trait("T007", "Panicle Length", "Length of panicle", TraitCategory.MORPHOLOGICAL, "CO_320:0000007", ["PL"]),
-            Trait("T008", "Grain Length", "Length of grain", TraitCategory.QUALITY, "CO_320:0000008", ["GL"]),
-            Trait("T009", "Grain Width", "Width of grain", TraitCategory.QUALITY, "CO_320:0000009", ["GW"]),
-            Trait("T010", "Protein Content", "Grain protein percentage", TraitCategory.BIOCHEMICAL, "CO_320:0000010", ["protein"]),
-            Trait("T011", "Amylose Content", "Grain amylose percentage", TraitCategory.BIOCHEMICAL, "CO_320:0000011", ["amylose"]),
-            Trait("T012", "Disease Score", "Disease severity score", TraitCategory.STRESS, "CO_320:0000012", ["disease"]),
-            Trait("T013", "Drought Tolerance", "Drought tolerance score", TraitCategory.STRESS, "CO_320:0000013", ["drought"]),
-            Trait("T014", "Lodging Score", "Lodging resistance score", TraitCategory.AGRONOMIC, "CO_320:0000014", ["lodging"]),
-            Trait("T015", "Chlorophyll Content", "Leaf chlorophyll content (SPAD)", TraitCategory.PHYSIOLOGICAL, "CO_320:0000015", ["SPAD", "greenness"]),
+            Trait(
+                "T001",
+                "Plant Height",
+                "Height of plant from ground to tip",
+                TraitCategory.MORPHOLOGICAL,
+                "CO_320:0000001",
+                ["height", "PH"],
+            ),
+            Trait(
+                "T002",
+                "Days to Flowering",
+                "Days from sowing to 50% flowering",
+                TraitCategory.PHENOLOGICAL,
+                "CO_320:0000002",
+                ["DTF", "flowering time"],
+            ),
+            Trait(
+                "T003",
+                "Days to Maturity",
+                "Days from sowing to physiological maturity",
+                TraitCategory.PHENOLOGICAL,
+                "CO_320:0000003",
+                ["DTM", "maturity"],
+            ),
+            Trait(
+                "T004",
+                "Grain Yield",
+                "Grain yield per unit area",
+                TraitCategory.AGRONOMIC,
+                "CO_320:0000004",
+                ["yield", "GY"],
+            ),
+            Trait(
+                "T005",
+                "1000 Grain Weight",
+                "Weight of 1000 grains",
+                TraitCategory.AGRONOMIC,
+                "CO_320:0000005",
+                ["TGW", "seed weight"],
+            ),
+            Trait(
+                "T006",
+                "Tiller Number",
+                "Number of productive tillers per plant",
+                TraitCategory.MORPHOLOGICAL,
+                "CO_320:0000006",
+                ["tillers"],
+            ),
+            Trait(
+                "T007",
+                "Panicle Length",
+                "Length of panicle",
+                TraitCategory.MORPHOLOGICAL,
+                "CO_320:0000007",
+                ["PL"],
+            ),
+            Trait(
+                "T008",
+                "Grain Length",
+                "Length of grain",
+                TraitCategory.QUALITY,
+                "CO_320:0000008",
+                ["GL"],
+            ),
+            Trait(
+                "T009",
+                "Grain Width",
+                "Width of grain",
+                TraitCategory.QUALITY,
+                "CO_320:0000009",
+                ["GW"],
+            ),
+            Trait(
+                "T010",
+                "Protein Content",
+                "Grain protein percentage",
+                TraitCategory.BIOCHEMICAL,
+                "CO_320:0000010",
+                ["protein"],
+            ),
+            Trait(
+                "T011",
+                "Amylose Content",
+                "Grain amylose percentage",
+                TraitCategory.BIOCHEMICAL,
+                "CO_320:0000011",
+                ["amylose"],
+            ),
+            Trait(
+                "T012",
+                "Disease Score",
+                "Disease severity score",
+                TraitCategory.STRESS,
+                "CO_320:0000012",
+                ["disease"],
+            ),
+            Trait(
+                "T013",
+                "Drought Tolerance",
+                "Drought tolerance score",
+                TraitCategory.STRESS,
+                "CO_320:0000013",
+                ["drought"],
+            ),
+            Trait(
+                "T014",
+                "Lodging Score",
+                "Lodging resistance score",
+                TraitCategory.AGRONOMIC,
+                "CO_320:0000014",
+                ["lodging"],
+            ),
+            Trait(
+                "T015",
+                "Chlorophyll Content",
+                "Leaf chlorophyll content (SPAD)",
+                TraitCategory.PHYSIOLOGICAL,
+                "CO_320:0000015",
+                ["SPAD", "greenness"],
+            ),
         ]
 
         for trait in common_traits:
@@ -167,18 +276,34 @@ class TraitOntologyService:
         common_scales = [
             Scale("S001", "Centimeters", ScaleType.NUMERICAL, "cm", 0, 500, decimal_places=1),
             Scale("S002", "Days", ScaleType.NUMERICAL, "days", 0, 365, decimal_places=0),
-            Scale("S003", "Kilograms per hectare", ScaleType.NUMERICAL, "kg/ha", 0, 20000, decimal_places=0),
+            Scale(
+                "S003",
+                "Kilograms per hectare",
+                ScaleType.NUMERICAL,
+                "kg/ha",
+                0,
+                20000,
+                decimal_places=0,
+            ),
             Scale("S004", "Grams", ScaleType.NUMERICAL, "g", 0, 100, decimal_places=2),
             Scale("S005", "Percentage", ScaleType.NUMERICAL, "%", 0, 100, decimal_places=1),
             Scale("S006", "Count", ScaleType.NUMERICAL, "count", 0, 1000, decimal_places=0),
             Scale("S007", "Millimeters", ScaleType.NUMERICAL, "mm", 0, 100, decimal_places=2),
-            Scale("S008", "1-9 Scale", ScaleType.ORDINAL, "", 1, 9, categories=[
-                {"value": "1", "label": "Highly resistant/Excellent"},
-                {"value": "3", "label": "Resistant/Good"},
-                {"value": "5", "label": "Moderately resistant/Average"},
-                {"value": "7", "label": "Susceptible/Poor"},
-                {"value": "9", "label": "Highly susceptible/Very poor"},
-            ]),
+            Scale(
+                "S008",
+                "1-9 Scale",
+                ScaleType.ORDINAL,
+                "",
+                1,
+                9,
+                categories=[
+                    {"value": "1", "label": "Highly resistant/Excellent"},
+                    {"value": "3", "label": "Resistant/Good"},
+                    {"value": "5", "label": "Moderately resistant/Average"},
+                    {"value": "7", "label": "Susceptible/Poor"},
+                    {"value": "9", "label": "Highly susceptible/Very poor"},
+                ],
+            ),
             Scale("S009", "SPAD units", ScaleType.NUMERICAL, "SPAD", 0, 70, decimal_places=1),
         ]
 
@@ -187,11 +312,21 @@ class TraitOntologyService:
 
         # Common methods
         common_methods = [
-            Method("M001", "Ruler measurement", "Measure with ruler from base to tip", "", "Standard method"),
+            Method(
+                "M001",
+                "Ruler measurement",
+                "Measure with ruler from base to tip",
+                "",
+                "Standard method",
+            ),
             Method("M002", "Visual counting", "Count by visual observation", "", "Standard method"),
             Method("M003", "Weighing", "Weigh using precision balance", "", "Standard method"),
-            Method("M004", "NIR spectroscopy", "Near-infrared spectroscopy analysis", "", "AACC Method"),
-            Method("M005", "Visual scoring", "Score using standard evaluation scale", "", "IRRI SES"),
+            Method(
+                "M004", "NIR spectroscopy", "Near-infrared spectroscopy analysis", "", "AACC Method"
+            ),
+            Method(
+                "M005", "Visual scoring", "Score using standard evaluation scale", "", "IRRI SES"
+            ),
             Method("M006", "SPAD meter", "Measure with SPAD-502 chlorophyll meter", "", "Minolta"),
         ]
 
@@ -205,7 +340,7 @@ class TraitOntologyService:
         description: str,
         category: str,
         ontology_id: str = "",
-        synonyms: list[str] = None
+        synonyms: list[str] = None,
     ) -> Trait:
         """Register a new trait"""
         trait = Trait(
@@ -228,7 +363,7 @@ class TraitOntologyService:
         min_value: float | None = None,
         max_value: float | None = None,
         categories: list[dict[str, str]] | None = None,
-        decimal_places: int = 2
+        decimal_places: int = 2,
     ) -> Scale:
         """Register a new scale"""
         scale = Scale(
@@ -245,12 +380,7 @@ class TraitOntologyService:
         return scale
 
     def register_method(
-        self,
-        method_id: str,
-        name: str,
-        description: str,
-        formula: str = "",
-        reference: str = ""
+        self, method_id: str, name: str, description: str, formula: str = "", reference: str = ""
     ) -> Method:
         """Register a new method"""
         method = Method(
@@ -264,12 +394,7 @@ class TraitOntologyService:
         return method
 
     def create_variable(
-        self,
-        variable_id: str,
-        name: str,
-        trait_id: str,
-        method_id: str,
-        scale_id: str
+        self, variable_id: str, name: str, trait_id: str, method_id: str, scale_id: str
     ) -> Variable:
         """Create an observation variable"""
         if trait_id not in self.traits:
@@ -289,10 +414,7 @@ class TraitOntologyService:
         self.variables[variable_id] = variable
         return variable
 
-    def list_traits(
-        self,
-        category: str | None = None
-    ) -> list[dict[str, Any]]:
+    def list_traits(self, category: str | None = None) -> list[dict[str, Any]]:
         """List traits with optional category filter"""
         result = []
         for trait in self.traits.values():
@@ -319,7 +441,11 @@ class TraitOntologyService:
         results = []
 
         for trait in self.traits.values():
-            if query_lower in trait.name.lower() or trait.synonyms and any(query_lower in s.lower() for s in trait.synonyms):
+            if (
+                query_lower in trait.name.lower()
+                or trait.synonyms
+                and any(query_lower in s.lower() for s in trait.synonyms)
+            ):
                 results.append(trait.to_dict())
 
         return results

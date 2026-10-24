@@ -117,9 +117,13 @@ class PhenotypeInterpretationService:
             entity_roles.setdefault(record.entity_db_id, record.role_hint or "candidate")
             trait_names.setdefault(record.trait_key, record.trait_name or record.trait_key)
             trait_units.setdefault(record.trait_key, record.unit)
-            value_groups.setdefault(record.entity_db_id, {}).setdefault(record.trait_key, []).append(record.value)
+            value_groups.setdefault(record.entity_db_id, {}).setdefault(
+                record.trait_key, []
+            ).append(record.value)
             if record.observation_ref:
-                ref_groups.setdefault(record.entity_db_id, {}).setdefault(record.trait_key, []).append(record.observation_ref)
+                ref_groups.setdefault(record.entity_db_id, {}).setdefault(
+                    record.trait_key, []
+                ).append(record.observation_ref)
 
         ordered_entity_ids: list[str] = []
         seen_entity_ids: set[str] = set()
@@ -148,7 +152,9 @@ class PhenotypeInterpretationService:
                 if baseline_entity_id and entity_id != baseline_entity_id and baseline_values:
                     baseline_mean = sum(baseline_values) / len(baseline_values)
                     if baseline_mean != 0:
-                        delta_percent = round(((mean_value - baseline_mean) / baseline_mean) * 100, 1)
+                        delta_percent = round(
+                            ((mean_value - baseline_mean) / baseline_mean) * 100, 1
+                        )
                 metric_models.append(
                     PhenotypeInterpretationEntityMetric(
                         trait_key=trait_key,
@@ -188,7 +194,11 @@ class PhenotypeInterpretationService:
             trait_subject_means[trait_key] = subject_means
             mean_value = sum(subject_means) / len(subject_means)
             std_value = _sample_std(subject_means)
-            observation_count = sum(len(value_groups[entity_id][trait_key]) for entity_id in ordered_entity_ids if trait_key in value_groups.get(entity_id, {}))
+            observation_count = sum(
+                len(value_groups[entity_id][trait_key])
+                for entity_id in ordered_entity_ids
+                if trait_key in value_groups.get(entity_id, {})
+            )
             cv_value = (std_value / mean_value * 100) if mean_value != 0 else None
             trait_models.append(
                 PhenotypeInterpretationTrait(
@@ -205,8 +215,12 @@ class PhenotypeInterpretationService:
                 )
             )
 
-        selected_primary_trait = primary_trait_key if primary_trait_key in trait_subject_means else None
-        selected_primary_trait = selected_primary_trait or _select_primary_trait_key(trait_subject_means, trait_names)
+        selected_primary_trait = (
+            primary_trait_key if primary_trait_key in trait_subject_means else None
+        )
+        selected_primary_trait = selected_primary_trait or _select_primary_trait_key(
+            trait_subject_means, trait_names
+        )
 
         if not sorted_records:
             warnings.append("No numeric observations available for interpretation.")
@@ -218,7 +232,11 @@ class PhenotypeInterpretationService:
             ranked_entities = []
             for entity in entities:
                 metric = next(
-                    (metric for metric in entity.metrics if metric.trait_key == selected_primary_trait),
+                    (
+                        metric
+                        for metric in entity.metrics
+                        if metric.trait_key == selected_primary_trait
+                    ),
                     None,
                 )
                 if metric is None:
@@ -233,9 +251,15 @@ class PhenotypeInterpretationService:
                 )
             )
             for rank, (entity, metric) in enumerate(ranked_entities, start=1):
-                trait_refs = sorted(set(ref_groups.get(entity.entity_db_id, {}).get(metric.trait_key, [])))
+                trait_refs = sorted(
+                    set(ref_groups.get(entity.entity_db_id, {}).get(metric.trait_key, []))
+                )
                 rationale = f"{metric.trait_name} mean {metric.mean:.4f} from {metric.observation_count} observations"
-                if metric.delta_percent_vs_baseline is not None and baseline_entity_id and baseline_entity_id != entity.entity_db_id:
+                if (
+                    metric.delta_percent_vs_baseline is not None
+                    and baseline_entity_id
+                    and baseline_entity_id != entity.entity_db_id
+                ):
                     rationale = f"{rationale}; {metric.delta_percent_vs_baseline:+.1f}% vs baseline"
                 ranking.append(
                     PhenotypeInterpretationRankingItem(
@@ -256,10 +280,13 @@ class PhenotypeInterpretationService:
         if baseline_entity_id and baseline_entity_id in entity_names:
             baseline = PhenotypeInterpretationBaseline(
                 entity_db_id=baseline_entity_id,
-                entity_name=baseline_entity_name or entity_names.get(baseline_entity_id, baseline_entity_id),
+                entity_name=baseline_entity_name
+                or entity_names.get(baseline_entity_id, baseline_entity_id),
                 selection_method=baseline_selection or "explicit",
             )
-            if selected_primary_trait and selected_primary_trait not in entity_means.get(baseline_entity_id, {}):
+            if selected_primary_trait and selected_primary_trait not in entity_means.get(
+                baseline_entity_id, {}
+            ):
                 warnings.append("Baseline entity has no observations for the primary trait.")
 
         default_evidence_refs = sorted(
@@ -284,7 +311,9 @@ class PhenotypeInterpretationService:
             scope=scope,
             methodology=methodology,
             primary_trait_key=selected_primary_trait,
-            primary_trait_name=trait_names.get(selected_primary_trait) if selected_primary_trait else None,
+            primary_trait_name=trait_names.get(selected_primary_trait)
+            if selected_primary_trait
+            else None,
             summary=PhenotypeInterpretationSummary(
                 entity_count=len(entities),
                 trait_count=len(trait_models),

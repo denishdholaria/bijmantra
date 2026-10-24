@@ -44,6 +44,7 @@ class ActivityType(StrEnum):
 @dataclass
 class CropProfile:
     """Crop growth profile"""
+
     crop_id: str
     name: str
     species: str
@@ -68,6 +69,7 @@ class CropProfile:
 @dataclass
 class PlantingEvent:
     """Planting event record"""
+
     event_id: str
     crop_id: str
     trial_id: str
@@ -96,6 +98,7 @@ class PlantingEvent:
 @dataclass
 class ScheduledActivity:
     """Scheduled field activity"""
+
     activity_id: str
     event_id: str
     activity_type: ActivityType
@@ -235,7 +238,7 @@ class CropCalendarService:
         base_temperature: float,
         optimal_temp_min: float,
         optimal_temp_max: float,
-        growth_stages: dict[str, int]
+        growth_stages: dict[str, int],
     ) -> CropProfile:
         """Register a new crop profile"""
         profile = CropProfile(
@@ -258,7 +261,7 @@ class CropCalendarService:
         sowing_date: str,
         location: str,
         area_hectares: float,
-        notes: str = ""
+        notes: str = "",
     ) -> PlantingEvent:
         """
         Create a planting event
@@ -303,8 +306,16 @@ class CropCalendarService:
             (ActivityType.IRRIGATION, 35, "Irrigation check"),
             (ActivityType.PEST_CONTROL, 45, "Pest/disease scouting"),
             (ActivityType.DATA_COLLECTION, 50, "Mid-season data collection"),
-            (ActivityType.OBSERVATION, profile.growth_stages.get("flowering", 70), "Flowering observation"),
-            (ActivityType.DATA_COLLECTION, profile.growth_stages.get("maturity", 100) - 10, "Pre-harvest data collection"),
+            (
+                ActivityType.OBSERVATION,
+                profile.growth_stages.get("flowering", 70),
+                "Flowering observation",
+            ),
+            (
+                ActivityType.DATA_COLLECTION,
+                profile.growth_stages.get("maturity", 100) - 10,
+                "Pre-harvest data collection",
+            ),
             (ActivityType.HARVEST, profile.days_to_maturity, "Harvest"),
         ]
 
@@ -321,11 +332,7 @@ class CropCalendarService:
             )
             self.activities[activity_id] = activity
 
-    def get_growth_stage(
-        self,
-        event_id: str,
-        check_date: str | None = None
-    ) -> dict[str, Any]:
+    def get_growth_stage(self, event_id: str, check_date: str | None = None) -> dict[str, Any]:
         """
         Get current growth stage for a planting event
         """
@@ -362,11 +369,7 @@ class CropCalendarService:
             "expected_harvest": event.expected_harvest.isoformat(),
         }
 
-    def calculate_gdd(
-        self,
-        crop_id: str,
-        daily_temps: list[dict[str, float]]
-    ) -> dict[str, Any]:
+    def calculate_gdd(self, crop_id: str, daily_temps: list[dict[str, float]]) -> dict[str, Any]:
         """
         Calculate Growing Degree Days (GDD)
 
@@ -389,13 +392,15 @@ class CropCalendarService:
             avg_temp = (day["temp_max"] + day["temp_min"]) / 2
             gdd = max(0, avg_temp - base_temp)
             total_gdd += gdd
-            daily_gdd.append({
-                "date": day.get("date", ""),
-                "temp_max": day["temp_max"],
-                "temp_min": day["temp_min"],
-                "gdd": round(gdd, 1),
-                "cumulative_gdd": round(total_gdd, 1),
-            })
+            daily_gdd.append(
+                {
+                    "date": day.get("date", ""),
+                    "temp_max": day["temp_max"],
+                    "temp_min": day["temp_min"],
+                    "gdd": round(gdd, 1),
+                    "cumulative_gdd": round(total_gdd, 1),
+                }
+            )
 
         return {
             "crop": profile.name,
@@ -406,9 +411,7 @@ class CropCalendarService:
         }
 
     def get_upcoming_activities(
-        self,
-        days_ahead: int = 14,
-        event_id: str | None = None
+        self, days_ahead: int = 14, event_id: str | None = None
     ) -> list[dict[str, Any]]:
         """Get upcoming activities within specified days"""
         today = date.today()
@@ -422,20 +425,18 @@ class CropCalendarService:
                 continue
             if today <= activity.scheduled_date <= end_date:
                 event = self.planting_events.get(activity.event_id)
-                upcoming.append({
-                    **activity.to_dict(),
-                    "trial_id": event.trial_id if event else None,
-                    "location": event.location if event else None,
-                    "days_until": (activity.scheduled_date - today).days,
-                })
+                upcoming.append(
+                    {
+                        **activity.to_dict(),
+                        "trial_id": event.trial_id if event else None,
+                        "location": event.location if event else None,
+                        "days_until": (activity.scheduled_date - today).days,
+                    }
+                )
 
         return sorted(upcoming, key=lambda x: x["scheduled_date"])
 
-    def complete_activity(
-        self,
-        activity_id: str,
-        notes: str = ""
-    ) -> ScheduledActivity:
+    def complete_activity(self, activity_id: str, notes: str = "") -> ScheduledActivity:
         """Mark an activity as completed"""
         if activity_id not in self.activities:
             raise ValueError(f"Activity {activity_id} not found")
@@ -447,11 +448,7 @@ class CropCalendarService:
 
         return activity
 
-    def get_calendar_view(
-        self,
-        start_date: str,
-        end_date: str
-    ) -> dict[str, Any]:
+    def get_calendar_view(self, start_date: str, end_date: str) -> dict[str, Any]:
         """Get calendar view of all events and activities"""
         start = date.fromisoformat(start_date)
         end = date.fromisoformat(end_date)
@@ -470,34 +467,40 @@ class CropCalendarService:
             if start <= event.sowing_date <= end:
                 date_key = event.sowing_date.isoformat()
                 if date_key in calendar:
-                    calendar[date_key]["events"].append({
-                        "type": "sowing",
-                        "event_id": event.event_id,
-                        "crop_id": event.crop_id,
-                        "trial_id": event.trial_id,
-                    })
+                    calendar[date_key]["events"].append(
+                        {
+                            "type": "sowing",
+                            "event_id": event.event_id,
+                            "crop_id": event.crop_id,
+                            "trial_id": event.trial_id,
+                        }
+                    )
 
             if start <= event.expected_harvest <= end:
                 date_key = event.expected_harvest.isoformat()
                 if date_key in calendar:
-                    calendar[date_key]["events"].append({
-                        "type": "harvest",
-                        "event_id": event.event_id,
-                        "crop_id": event.crop_id,
-                        "trial_id": event.trial_id,
-                    })
+                    calendar[date_key]["events"].append(
+                        {
+                            "type": "harvest",
+                            "event_id": event.event_id,
+                            "crop_id": event.crop_id,
+                            "trial_id": event.trial_id,
+                        }
+                    )
 
         # Add activities
         for activity in self.activities.values():
             if start <= activity.scheduled_date <= end:
                 date_key = activity.scheduled_date.isoformat()
                 if date_key in calendar:
-                    calendar[date_key]["activities"].append({
-                        "activity_id": activity.activity_id,
-                        "type": activity.activity_type.value,
-                        "description": activity.description,
-                        "completed": activity.completed,
-                    })
+                    calendar[date_key]["activities"].append(
+                        {
+                            "activity_id": activity.activity_id,
+                            "type": activity.activity_type.value,
+                            "description": activity.description,
+                            "completed": activity.completed,
+                        }
+                    )
 
         return {
             "start_date": start_date,
@@ -510,9 +513,7 @@ class CropCalendarService:
         return [p.to_dict() for p in self.crop_profiles.values()]
 
     def list_events(
-        self,
-        crop_id: str | None = None,
-        location: str | None = None
+        self, crop_id: str | None = None, location: str | None = None
     ) -> list[dict[str, Any]]:
         """List planting events with optional filters"""
         result = []

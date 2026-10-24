@@ -19,7 +19,7 @@ from app.api.brapi.v2 import (
     variantsets,
     vendor,
 )
-from app.api.deps import get_current_user
+from brain.shared import get_current_user
 
 
 brapi_genotyping_router = APIRouter(tags=["BrAPI Genotyping"], dependencies=[Depends(get_current_user)])

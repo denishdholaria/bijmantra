@@ -328,23 +328,6 @@ API_V2_ROUTES = [
     # ── MAS (Marker Assisted Selection) ───────────────────────────────────
     ("/api/v2/mas/markers", "mas"),
     ("/api/v2/mas/stats", "mas"),
-    # ── Metrics ───────────────────────────────────────────────────────────
-    ("/api/v2/metrics", "metrics"),
-    ("/api/v2/metrics/api", "metrics"),
-    ("/api/v2/metrics/badge/brapi", "metrics"),
-    ("/api/v2/metrics/badge/build", "metrics"),
-    ("/api/v2/metrics/badge/endpoints", "metrics"),
-    ("/api/v2/metrics/badge/pages", "metrics"),
-    ("/api/v2/metrics/badge/version", "metrics"),
-    ("/api/v2/metrics/build", "metrics"),
-    ("/api/v2/metrics/database", "metrics"),
-    ("/api/v2/metrics/milestones", "metrics"),
-    ("/api/v2/metrics/modules", "metrics"),
-    ("/api/v2/metrics/pages", "metrics"),
-    ("/api/v2/metrics/summary", "metrics"),
-    ("/api/v2/metrics/tech-stack", "metrics"),
-    ("/api/v2/metrics/version", "metrics"),
-    ("/api/v2/metrics/workspaces", "metrics"),
     # ── Molecular Breeding ────────────────────────────────────────────────
     ("/api/v2/molecular-breeding/lines", "molecular_breeding"),
     ("/api/v2/molecular-breeding/schemes", "molecular_breeding"),
@@ -460,14 +443,6 @@ API_V2_ROUTES = [
     ("/api/v2/progeny/parents", "progeny"),
     ("/api/v2/progeny/statistics", "progeny"),
     ("/api/v2/progeny/types", "progeny"),
-    # ── Progress ──────────────────────────────────────────────────────────
-    ("/api/v2/progress", "progress"),
-    ("/api/v2/progress/api-stats", "progress"),
-    ("/api/v2/progress/divisions", "progress"),
-    ("/api/v2/progress/features", "progress"),
-    ("/api/v2/progress/roadmap", "progress"),
-    ("/api/v2/progress/summary", "progress"),
-    ("/api/v2/progress/tech-stack", "progress"),
     # ── Proposals ─────────────────────────────────────────────────────────
     ("/api/v2/proposals/", "proposals"),
     # ── QTL Mapping ───────────────────────────────────────────────────────
@@ -747,10 +722,6 @@ SQLITE_INCOMPATIBLE = {
     "/api/v2/quick-entry/entries",  # SET LOCAL (RLS middleware)
     "/api/v2/integrations/",  # KeyError on missing config
     "/api/v2/integrations/available",  # tenant_db middleware
-    "/api/v2/metrics/build",  # Pydantic schema mismatch
-    "/api/v2/metrics/database",  # Pydantic schema mismatch
-    "/api/v2/metrics/pages",  # Pydantic schema mismatch
-    "/api/v2/metrics/summary",  # Pydantic schema mismatch
     "/api/v2/social/reputation/me",  # tenant_db middleware
     "/brapi/v2/attributes",  # asyncpg operators / event loop
     "/brapi/v2/attributes/categories",  # asyncpg operators / event loop
@@ -763,29 +734,6 @@ SQLITE_INCOMPATIBLE = {
 
 # Endpoints known to be public (no auth required)
 PUBLIC_ENDPOINTS = {
-    "/api/v2/metrics",
-    "/api/v2/metrics/api",
-    "/api/v2/metrics/badge/brapi",
-    "/api/v2/metrics/badge/build",
-    "/api/v2/metrics/badge/endpoints",
-    "/api/v2/metrics/badge/pages",
-    "/api/v2/metrics/badge/version",
-    "/api/v2/metrics/build",
-    "/api/v2/metrics/database",
-    "/api/v2/metrics/milestones",
-    "/api/v2/metrics/modules",
-    "/api/v2/metrics/pages",
-    "/api/v2/metrics/summary",
-    "/api/v2/metrics/tech-stack",
-    "/api/v2/metrics/version",
-    "/api/v2/metrics/workspaces",
-    "/api/v2/progress",
-    "/api/v2/progress/api-stats",
-    "/api/v2/progress/divisions",
-    "/api/v2/progress/features",
-    "/api/v2/progress/roadmap",
-    "/api/v2/progress/summary",
-    "/api/v2/progress/tech-stack",
     # Languages — intentionally public (no auth required)
     "/api/v2/languages",
     "/api/v2/languages/stats",
@@ -823,10 +771,10 @@ async def _smoke_clients():
     from sqlalchemy.ext.compiler import compiles
     from sqlalchemy.dialects.postgresql import ARRAY, JSONB
     from geoalchemy2 import Geometry
-    from app.models.base import Base
+    from brain.shared import Base
     from app.models.core import User, Organization
     from app.core.security import create_access_token
-    from app.core.database import get_db
+    from brain.shared import get_db
     from app.main import app as fastapi_app
 
     # SQLite compat

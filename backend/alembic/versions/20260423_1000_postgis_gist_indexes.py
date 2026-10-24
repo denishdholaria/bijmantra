@@ -18,7 +18,7 @@ Why GIST for geometry?
 Why CONCURRENTLY?
   CREATE INDEX CONCURRENTLY builds the index without holding a table lock,
   allowing reads and writes to continue during the build. This is essential
-  for production tables that may already contain data.
+  for legacy tables that may already contain rows.
 
   IMPORTANT: CREATE INDEX CONCURRENTLY cannot run inside a transaction block.
   This migration commits the implicit Alembic transaction before executing

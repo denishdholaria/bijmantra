@@ -26,7 +26,7 @@ class TrialNetworkService:
         season: str | None = None,
         status: str | None = None,
         country: str | None = None,
-        region: str | None = None
+        region: str | None = None,
     ) -> list[dict[str, Any]]:
         """Get trial sites from database with optional filters.
 
@@ -61,26 +61,34 @@ class TrialNetworkService:
             # Filter trials by season/status if specified
             trials = loc.trials
             if season:
-                trials = [t for t in trials if t.additional_info and t.additional_info.get("season") == season]
+                trials = [
+                    t
+                    for t in trials
+                    if t.additional_info and t.additional_info.get("season") == season
+                ]
             if status:
                 trials = [t for t in trials if (t.active if status == "active" else not t.active)]
 
             if not trials:
                 continue
 
-            sites.append({
-                "id": str(loc.id),
-                "name": loc.location_name,
-                "location": loc.institute_address or loc.location_name,
-                "country": loc.country_name or "Unknown",
-                "coordinates": self._extract_coordinates(loc),
-                "trials": len(trials),
-                "germplasm": 0,  # Would need to count from observation_units
-                "status": "active" if any(t.active for t in trials) else "completed",
-                "season": trials[0].additional_info.get("season") if trials and trials[0].additional_info else None,
-                "lead": None,  # Would need to join with Person
-                "region": loc.additional_info.get("region") if loc.additional_info else None,
-            })
+            sites.append(
+                {
+                    "id": str(loc.id),
+                    "name": loc.location_name,
+                    "location": loc.institute_address or loc.location_name,
+                    "country": loc.country_name or "Unknown",
+                    "coordinates": self._extract_coordinates(loc),
+                    "trials": len(trials),
+                    "germplasm": 0,  # Would need to count from observation_units
+                    "status": "active" if any(t.active for t in trials) else "completed",
+                    "season": trials[0].additional_info.get("season")
+                    if trials and trials[0].additional_info
+                    else None,
+                    "lead": None,  # Would need to join with Person
+                    "region": loc.additional_info.get("region") if loc.additional_info else None,
+                }
+            )
 
         # Apply region filter
         if region:
@@ -115,10 +123,7 @@ class TrialNetworkService:
         }
 
     async def get_site(
-        self,
-        db: AsyncSession,
-        organization_id: int,
-        site_id: str
+        self, db: AsyncSession, organization_id: int, site_id: str
     ) -> dict[str, Any] | None:
         """Get a specific site by ID.
 
@@ -148,10 +153,7 @@ class TrialNetworkService:
         return self._map_site_to_dict(loc)
 
     async def get_statistics(
-        self,
-        db: AsyncSession,
-        organization_id: int,
-        season: str | None = None
+        self, db: AsyncSession, organization_id: int, season: str | None = None
     ) -> dict[str, Any]:
         """Get network statistics from database.
 
@@ -166,7 +168,9 @@ class TrialNetworkService:
         from app.models.core import Location, Trial
 
         # Count locations
-        loc_stmt = select(func.count(Location.id)).where(Location.organization_id == organization_id)
+        loc_stmt = select(func.count(Location.id)).where(
+            Location.organization_id == organization_id
+        )
         loc_result = await db.execute(loc_stmt)
         total_sites = loc_result.scalar() or 0
 
@@ -199,15 +203,11 @@ class TrialNetworkService:
                 "completed": len(trials) - active_trials,
                 "planned": 0,
             },
-            "by_region": {}  # Would need to aggregate from location.additional_info
+            "by_region": {},  # Would need to aggregate from location.additional_info
         }
 
     async def get_shared_germplasm(
-        self,
-        db: AsyncSession,
-        organization_id: int,
-        min_sites: int = 1,
-        crop: str | None = None
+        self, db: AsyncSession, organization_id: int, min_sites: int = 1, crop: str | None = None
     ) -> list[dict[str, Any]]:
         """Get germplasm shared across multiple sites.
 
@@ -225,10 +225,7 @@ class TrialNetworkService:
         return []
 
     async def get_network_performance(
-        self,
-        db: AsyncSession,
-        organization_id: int,
-        trait: str | None = None
+        self, db: AsyncSession, organization_id: int, trait: str | None = None
     ) -> list[dict[str, Any]]:
         """Get network-wide performance metrics.
 
@@ -245,10 +242,7 @@ class TrialNetworkService:
         return []
 
     async def get_site_comparison(
-        self,
-        db: AsyncSession,
-        organization_id: int,
-        site_ids: list[str]
+        self, db: AsyncSession, organization_id: int, site_ids: list[str]
     ) -> dict[str, Any]:
         """Compare performance across selected sites.
 
@@ -303,14 +297,10 @@ class TrialNetworkService:
             "comparison": [
                 {"metric": "Total Trials", "values": {s["id"]: s["trials"] for s in sites}},
                 {"metric": "Status", "values": {s["id"]: s["status"] for s in sites}},
-            ]
+            ],
         }
 
-    async def get_countries(
-        self,
-        db: AsyncSession,
-        organization_id: int
-    ) -> list[dict[str, Any]]:
+    async def get_countries(self, db: AsyncSession, organization_id: int) -> list[dict[str, Any]]:
         """Get list of countries with trial sites.
 
         Args:
@@ -337,20 +327,18 @@ class TrialNetworkService:
 
         countries = []
         for row in rows:
-            countries.append({
-                "name": row.country_name,
-                "sites": row.sites,
-                "trials": 0,  # Would need a join to count
-                "region": None,
-            })
+            countries.append(
+                {
+                    "name": row.country_name,
+                    "sites": row.sites,
+                    "trials": 0,  # Would need a join to count
+                    "region": None,
+                }
+            )
 
         return countries
 
-    async def get_seasons(
-        self,
-        db: AsyncSession,
-        organization_id: int
-    ) -> list[dict[str, Any]]:
+    async def get_seasons(self, db: AsyncSession, organization_id: int) -> list[dict[str, Any]]:
         """Get available seasons from database.
 
         Args:
@@ -375,7 +363,9 @@ class TrialNetworkService:
             {
                 "id": s.season_db_id or str(s.id),
                 "name": s.season_name,
-                "status": "active" if s.additional_info and s.additional_info.get("status") == "active" else "completed",
+                "status": "active"
+                if s.additional_info and s.additional_info.get("status") == "active"
+                else "completed",
             }
             for s in seasons
         ]

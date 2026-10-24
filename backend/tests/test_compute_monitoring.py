@@ -6,7 +6,7 @@ import pytest
 from datetime import datetime, UTC
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from app.api.bijmantra.monitoring.monitoring import (
+from app.modules.monitoring.api.monitoring import (
     get_compute_dashboard,
     get_job_execution_metrics,
     get_worker_utilization_metrics,
@@ -19,7 +19,7 @@ from app.services.task_queue import ComputeType, TaskStatus
 @pytest.fixture
 def mock_task_queue():
     """Mock task queue with sample data"""
-    with patch("app.api.bijmantra.monitoring.monitoring.task_queue") as mock:
+    with patch("app.modules.monitoring.api.monitoring.task_queue") as mock:
         mock.get_stats.return_value = {
             "total_tasks": 100,
             "pending": 10,
@@ -49,7 +49,7 @@ def mock_task_queue():
 @pytest.fixture
 def mock_redis():
     """Mock Redis client"""
-    with patch("app.api.bijmantra.monitoring.monitoring.redis_client") as mock:
+    with patch("app.modules.monitoring.api.monitoring.redis_client") as mock:
         mock.keys = AsyncMock(return_value=[])
         mock.get = AsyncMock(return_value=None)
         yield mock

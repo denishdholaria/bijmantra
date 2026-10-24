@@ -23,6 +23,7 @@ logger = logging.getLogger(__name__)
 @dataclass
 class PlotAssignment:
     """Single plot assignment"""
+
     plot_id: int
     row: int
     column: int
@@ -44,6 +45,7 @@ class PlotAssignment:
 @dataclass
 class TrialDesign:
     """Complete trial design"""
+
     design_type: str
     n_genotypes: int
     n_blocks: int
@@ -73,10 +75,7 @@ class TrialDesignService:
         self.rng = random.Random(seed)
 
     def rcbd(
-        self,
-        genotypes: list[str],
-        n_blocks: int,
-        field_rows: int | None = None
+        self, genotypes: list[str], n_blocks: int, field_rows: int | None = None
     ) -> TrialDesign:
         """
         Generate Randomized Complete Block Design
@@ -113,13 +112,15 @@ class TrialDesignService:
                 row = overall_idx // plots_per_row + 1
                 col = overall_idx % plots_per_row + 1
 
-                plots.append(PlotAssignment(
-                    plot_id=plot_id,
-                    row=row,
-                    column=col,
-                    block=block,
-                    genotype=geno,
-                ))
+                plots.append(
+                    PlotAssignment(
+                        plot_id=plot_id,
+                        row=row,
+                        column=col,
+                        block=block,
+                        genotype=geno,
+                    )
+                )
                 plot_id += 1
 
         return TrialDesign(
@@ -130,12 +131,7 @@ class TrialDesignService:
             plots=plots,
         )
 
-    def alpha_lattice(
-        self,
-        genotypes: list[str],
-        n_blocks: int,
-        block_size: int
-    ) -> TrialDesign:
+    def alpha_lattice(self, genotypes: list[str], n_blocks: int, block_size: int) -> TrialDesign:
         """
         Generate Alpha-Lattice (Resolvable Incomplete Block) Design
 
@@ -180,14 +176,16 @@ class TrialDesignService:
                 for i, geno in enumerate(block_genos):
                     is_check = geno.startswith("CHECK_")
 
-                    plots.append(PlotAssignment(
-                        plot_id=plot_id,
-                        row=(rep - 1) * n_iblocks + iblock + 1,
-                        column=i + 1,
-                        block=rep,
-                        genotype=geno,
-                        is_check=is_check,
-                    ))
+                    plots.append(
+                        PlotAssignment(
+                            plot_id=plot_id,
+                            row=(rep - 1) * n_iblocks + iblock + 1,
+                            column=i + 1,
+                            block=rep,
+                            genotype=geno,
+                            is_check=is_check,
+                        )
+                    )
                     plot_id += 1
 
         return TrialDesign(
@@ -203,7 +201,7 @@ class TrialDesignService:
         test_genotypes: list[str],
         check_genotypes: list[str],
         n_blocks: int,
-        checks_per_block: int = 1
+        checks_per_block: int = 1,
     ) -> TrialDesign:
         """
         Generate Augmented Design (Modified Augmented Design)
@@ -248,14 +246,16 @@ class TrialDesignService:
             self.rng.shuffle(block_entries)
 
             for i, (geno, is_check) in enumerate(block_entries):
-                plots.append(PlotAssignment(
-                    plot_id=plot_id,
-                    row=block,
-                    column=i + 1,
-                    block=block,
-                    genotype=geno,
-                    is_check=is_check,
-                ))
+                plots.append(
+                    PlotAssignment(
+                        plot_id=plot_id,
+                        row=block,
+                        column=i + 1,
+                        block=block,
+                        genotype=geno,
+                        is_check=is_check,
+                    )
+                )
                 plot_id += 1
 
         return TrialDesign(
@@ -267,10 +267,7 @@ class TrialDesignService:
         )
 
     def split_plot(
-        self,
-        main_treatments: list[str],
-        sub_treatments: list[str],
-        n_blocks: int
+        self, main_treatments: list[str], sub_treatments: list[str], n_blocks: int
     ) -> TrialDesign:
         """
         Generate Split-Plot Design
@@ -303,13 +300,15 @@ class TrialDesignService:
                 self.rng.shuffle(sub_order)
 
                 for sub_idx, sub_trt in enumerate(sub_order):
-                    plots.append(PlotAssignment(
-                        plot_id=plot_id,
-                        row=(block - 1) * n_main + main_idx + 1,
-                        column=sub_idx + 1,
-                        block=block,
-                        genotype=f"{main_trt}:{sub_trt}",
-                    ))
+                    plots.append(
+                        PlotAssignment(
+                            plot_id=plot_id,
+                            row=(block - 1) * n_main + main_idx + 1,
+                            column=sub_idx + 1,
+                            block=block,
+                            genotype=f"{main_trt}:{sub_trt}",
+                        )
+                    )
                     plot_id += 1
 
         return TrialDesign(
@@ -320,11 +319,7 @@ class TrialDesignService:
             plots=plots,
         )
 
-    def crd(
-        self,
-        genotypes: list[str],
-        n_reps: int
-    ) -> TrialDesign:
+    def crd(self, genotypes: list[str], n_reps: int) -> TrialDesign:
         """
         Generate Completely Randomized Design
 
@@ -349,13 +344,15 @@ class TrialDesignService:
 
         plots = []
         for i, geno in enumerate(all_genos):
-            plots.append(PlotAssignment(
-                plot_id=i + 1,
-                row=i // n_cols + 1,
-                column=i % n_cols + 1,
-                block=1,  # No blocking in CRD
-                genotype=geno,
-            ))
+            plots.append(
+                PlotAssignment(
+                    plot_id=i + 1,
+                    row=i // n_cols + 1,
+                    column=i % n_cols + 1,
+                    block=1,  # No blocking in CRD
+                    genotype=geno,
+                )
+            )
 
         return TrialDesign(
             design_type="CRD",
@@ -370,7 +367,7 @@ class TrialDesignService:
         design: TrialDesign,
         plot_width: float = 1.5,
         plot_length: float = 5.0,
-        alley_width: float = 0.5
+        alley_width: float = 0.5,
     ) -> dict[str, Any]:
         """
         Generate field map with coordinates
@@ -392,13 +389,15 @@ class TrialDesignService:
             x = (plot.column - 1) * (plot_width + alley_width)
             y = (plot.row - 1) * (plot_length + alley_width)
 
-            field_map.append({
-                **plot.to_dict(),
-                "x_meters": round(x, 2),
-                "y_meters": round(y, 2),
-                "width_meters": plot_width,
-                "length_meters": plot_length,
-            })
+            field_map.append(
+                {
+                    **plot.to_dict(),
+                    "x_meters": round(x, 2),
+                    "y_meters": round(y, 2),
+                    "width_meters": plot_width,
+                    "length_meters": plot_length,
+                }
+            )
 
         return {
             "design_type": design.design_type,

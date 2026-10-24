@@ -3,7 +3,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from app.api.bijmantra.phenotyping.phenotype_comparison import (
+from app.modules.phenotyping.api.phenotype_comparison import (
     CompareRequest,
     ObservationsRequest,
     _build_phenotype_evidence_envelope,
@@ -59,10 +59,10 @@ async def test_observations_endpoint_includes_contract_metadata():
     )
 
     with patch(
-        "app.api.bijmantra.phenotyping.phenotype_comparison._load_germplasm_by_external_ids",
+        "app.modules.phenotyping.api.phenotype_comparison._load_germplasm_by_external_ids",
         new=AsyncMock(return_value=[observation.germplasm]),
     ), patch(
-        "app.api.bijmantra.phenotyping.phenotype_comparison._load_observations",
+        "app.modules.phenotyping.api.phenotype_comparison._load_observations",
         new=AsyncMock(return_value=[observation]),
     ):
         payload = await get_observations_for_germplasm(request=request, db=AsyncMock(), organization_id=1)
@@ -119,16 +119,16 @@ async def test_compare_endpoint_includes_contract_metadata_and_interpretation():
     )
 
     with patch(
-        "app.api.bijmantra.phenotyping.phenotype_comparison._load_germplasm_by_external_ids",
+        "app.modules.phenotyping.api.phenotype_comparison._load_germplasm_by_external_ids",
         new=AsyncMock(return_value=germplasm_rows),
     ), patch(
-        "app.api.bijmantra.phenotyping.phenotype_comparison._load_observations",
+        "app.modules.phenotyping.api.phenotype_comparison._load_observations",
         new=AsyncMock(return_value=[]),
     ), patch(
-        "app.api.bijmantra.phenotyping.phenotype_comparison._build_interpretation_records",
+        "app.modules.phenotyping.api.phenotype_comparison._build_interpretation_records",
         return_value=[],
     ), patch(
-        "app.api.bijmantra.phenotyping.phenotype_comparison.phenotype_interpretation_service.build_interpretation",
+        "app.modules.phenotyping.api.phenotype_comparison.phenotype_interpretation_service.build_interpretation",
         return_value=interpretation,
     ):
         payload = await compare_germplasm(request=request, db=AsyncMock(), organization_id=1)
@@ -157,16 +157,16 @@ async def test_statistics_endpoint_includes_contract_metadata_and_summary():
     )
 
     with patch(
-        "app.api.bijmantra.phenotyping.phenotype_comparison._load_germplasm_by_external_ids",
+        "app.modules.phenotyping.api.phenotype_comparison._load_germplasm_by_external_ids",
         new=AsyncMock(return_value=germplasm_rows),
     ), patch(
-        "app.api.bijmantra.phenotyping.phenotype_comparison._load_observations",
+        "app.modules.phenotyping.api.phenotype_comparison._load_observations",
         new=AsyncMock(return_value=[]),
     ), patch(
-        "app.api.bijmantra.phenotyping.phenotype_comparison.phenotype_interpretation_service.build_interpretation",
+        "app.modules.phenotyping.api.phenotype_comparison.phenotype_interpretation_service.build_interpretation",
         return_value=interpretation,
     ), patch(
-        "app.api.bijmantra.phenotyping.phenotype_comparison.select",
+        "app.modules.phenotyping.api.phenotype_comparison.select",
     ):
         payload = await get_comparison_statistics(germplasm_ids="G-1", db=AsyncMock(), organization_id=1)
 

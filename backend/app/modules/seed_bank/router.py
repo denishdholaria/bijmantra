@@ -9,8 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user
-from app.middleware.tenant_context import get_tenant_db
+from brain.shared import get_current_user, get_tenant_db
 
 from .models import GermplasmExchange, RegenerationTask, ViabilityTest
 from .schemas import (
@@ -30,15 +29,16 @@ from .schemas import (
 from .service import get_conservation_service
 
 
-router = APIRouter(prefix="/seed-bank", tags=["Seed Bank"])
+router = APIRouter(tags=["Seed Bank"])
 
 
 # ============ Vaults ============
 
+
 @router.get("/vaults", response_model=list[VaultResponse])
 async def list_vaults(
     db: AsyncSession = Depends(get_tenant_db),
-    current_user = Depends(get_current_user),
+    current_user=Depends(get_current_user),
 ):
     """List all storage vaults"""
     service = get_conservation_service()
@@ -49,7 +49,7 @@ async def list_vaults(
 async def create_vault(
     vault: VaultCreate,
     db: AsyncSession = Depends(get_tenant_db),
-    current_user = Depends(get_current_user),
+    current_user=Depends(get_current_user),
 ):
     """Create a new storage vault"""
     service = get_conservation_service()
@@ -60,7 +60,7 @@ async def create_vault(
 async def get_vault(
     vault_id: str,
     db: AsyncSession = Depends(get_tenant_db),
-    current_user = Depends(get_current_user),
+    current_user=Depends(get_current_user),
 ):
     """Get vault details"""
     service = get_conservation_service()
@@ -72,6 +72,7 @@ async def get_vault(
 
 # ============ Accessions ============
 
+
 @router.get("/accessions", response_model=AccessionListResponse)
 async def list_accessions(
     page: int = Query(0, ge=0),
@@ -80,7 +81,7 @@ async def list_accessions(
     status: str | None = None,
     vault_id: str | None = None,
     db: AsyncSession = Depends(get_tenant_db),
-    current_user = Depends(get_current_user),
+    current_user=Depends(get_current_user),
 ):
     """List accessions with filtering and pagination"""
     service = get_conservation_service()
@@ -91,7 +92,7 @@ async def list_accessions(
         page_size=page_size,
         search=search,
         status=status,
-        vault_id=vault_id
+        vault_id=vault_id,
     )
 
     return AccessionListResponse(
@@ -106,7 +107,7 @@ async def list_accessions(
 async def create_accession(
     accession: AccessionCreate,
     db: AsyncSession = Depends(get_tenant_db),
-    current_user = Depends(get_current_user),
+    current_user=Depends(get_current_user),
 ):
     """Register a new accession"""
     service = get_conservation_service()
@@ -117,7 +118,7 @@ async def create_accession(
 async def get_accession(
     accession_id: str,
     db: AsyncSession = Depends(get_tenant_db),
-    current_user = Depends(get_current_user),
+    current_user=Depends(get_current_user),
 ):
     """Get accession details"""
     service = get_conservation_service()
@@ -132,11 +133,13 @@ async def update_accession(
     accession_id: str,
     update: AccessionUpdate,
     db: AsyncSession = Depends(get_tenant_db),
-    current_user = Depends(get_current_user),
+    current_user=Depends(get_current_user),
 ):
     """Update an accession"""
     service = get_conservation_service()
-    accession = await service.update_accession(db, accession_id, update, current_user.organization_id)
+    accession = await service.update_accession(
+        db, accession_id, update, current_user.organization_id
+    )
     if not accession:
         raise HTTPException(status_code=404, detail="Accession not found")
     return accession
@@ -144,15 +147,18 @@ async def update_accession(
 
 # ============ Viability Tests ============
 
+
 @router.get("/viability-tests", response_model=list[ViabilityTestResponse])
 async def list_viability_tests(
     status: str | None = None,
     accession_id: str | None = None,
     db: AsyncSession = Depends(get_tenant_db),
-    current_user = Depends(get_current_user),
+    current_user=Depends(get_current_user),
 ):
     """List viability tests"""
-    query = select(ViabilityTest).where(ViabilityTest.organization_id == current_user.organization_id)
+    query = select(ViabilityTest).where(
+        ViabilityTest.organization_id == current_user.organization_id
+    )
     if status:
         query = query.where(ViabilityTest.status == status)
     if accession_id:
@@ -166,7 +172,7 @@ async def list_viability_tests(
 async def create_viability_test(
     test: ViabilityTestCreate,
     db: AsyncSession = Depends(get_tenant_db),
-    current_user = Depends(get_current_user),
+    current_user=Depends(get_current_user),
 ):
     """Schedule a new viability test"""
     batch_number = f"VT-{datetime.now().strftime('%Y')}-{str(uuid.uuid4())[:4].upper()}"
@@ -188,15 +194,18 @@ async def create_viability_test(
 
 # ============ Regeneration Tasks ============
 
+
 @router.get("/regeneration-tasks", response_model=list[RegenerationTaskResponse])
 async def list_regeneration_tasks(
     priority: str | None = None,
     status: str | None = None,
     db: AsyncSession = Depends(get_tenant_db),
-    current_user = Depends(get_current_user),
+    current_user=Depends(get_current_user),
 ):
     """List regeneration tasks"""
-    query = select(RegenerationTask).where(RegenerationTask.organization_id == current_user.organization_id)
+    query = select(RegenerationTask).where(
+        RegenerationTask.organization_id == current_user.organization_id
+    )
     if priority:
         query = query.where(RegenerationTask.priority == priority)
     if status:
@@ -210,7 +219,7 @@ async def list_regeneration_tasks(
 async def create_regeneration_task(
     task: RegenerationTaskCreate,
     db: AsyncSession = Depends(get_tenant_db),
-    current_user = Depends(get_current_user),
+    current_user=Depends(get_current_user),
 ):
     """Plan a new regeneration task"""
     db_task = RegenerationTask(
@@ -225,15 +234,18 @@ async def create_regeneration_task(
 
 # ============ Germplasm Exchange ============
 
+
 @router.get("/exchanges", response_model=list[ExchangeResponse])
 async def list_exchanges(
     type: str | None = None,
     status: str | None = None,
     db: AsyncSession = Depends(get_tenant_db),
-    current_user = Depends(get_current_user),
+    current_user=Depends(get_current_user),
 ):
     """List germplasm exchanges"""
-    query = select(GermplasmExchange).where(GermplasmExchange.organization_id == current_user.organization_id)
+    query = select(GermplasmExchange).where(
+        GermplasmExchange.organization_id == current_user.organization_id
+    )
     if type:
         query = query.where(GermplasmExchange.type == type)
     if status:
@@ -247,7 +259,7 @@ async def list_exchanges(
 async def create_exchange(
     exchange: ExchangeCreate,
     db: AsyncSession = Depends(get_tenant_db),
-    current_user = Depends(get_current_user),
+    current_user=Depends(get_current_user),
 ):
     """Create a new germplasm exchange request"""
     request_number = f"EX-{datetime.now().strftime('%Y')}-{str(uuid.uuid4())[:4].upper()}"
@@ -265,10 +277,11 @@ async def create_exchange(
 
 # ============ Dashboard Stats ============
 
+
 @router.get("/stats")
 async def get_seed_bank_stats(
     db: AsyncSession = Depends(get_tenant_db),
-    current_user = Depends(get_current_user),
+    current_user=Depends(get_current_user),
 ):
     """Get seed bank dashboard statistics"""
     service = get_conservation_service()

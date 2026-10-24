@@ -39,6 +39,7 @@ class SelectionDecision(StrEnum):
 @dataclass
 class NurseryEntry:
     """Entry in a nursery"""
+
     entry_id: str
     nursery_id: str
     genotype_id: str
@@ -59,7 +60,9 @@ class NurseryEntry:
             "pedigree": self.pedigree,
             "entry_number": self.entry_number,
             "source_nursery": self.source_nursery,
-            "selection_decision": self.selection_decision.value if self.selection_decision else None,
+            "selection_decision": self.selection_decision.value
+            if self.selection_decision
+            else None,
             "selection_notes": self.selection_notes,
             "seed_harvested_g": self.seed_harvested_g,
         }
@@ -68,6 +71,7 @@ class NurseryEntry:
 @dataclass
 class Nursery:
     """Breeding nursery"""
+
     nursery_id: str
     name: str
     nursery_type: NurseryType
@@ -115,7 +119,7 @@ class NurseryService:
         year: int,
         location: str,
         sowing_date: str | None = None,
-        notes: str = ""
+        notes: str = "",
     ) -> Nursery:
         """Create a new nursery"""
         self._nursery_counter += 1
@@ -142,7 +146,7 @@ class NurseryService:
         genotype_id: str,
         genotype_name: str,
         pedigree: str = "",
-        source_nursery: str = ""
+        source_nursery: str = "",
     ) -> NurseryEntry:
         """Add an entry to a nursery"""
         if nursery_id not in self.nurseries:
@@ -170,9 +174,7 @@ class NurseryService:
         return entry
 
     def bulk_add_entries(
-        self,
-        nursery_id: str,
-        entries_data: list[dict[str, Any]]
+        self, nursery_id: str, entries_data: list[dict[str, Any]]
     ) -> dict[str, Any]:
         """Add multiple entries to a nursery"""
         added = 0
@@ -198,11 +200,7 @@ class NurseryService:
         }
 
     def record_selection(
-        self,
-        entry_id: str,
-        decision: str,
-        notes: str = "",
-        seed_harvested: float = 0.0
+        self, entry_id: str, decision: str, notes: str = "", seed_harvested: float = 0.0
     ) -> NurseryEntry:
         """Record selection decision for an entry"""
         if entry_id not in self.entries:
@@ -215,11 +213,7 @@ class NurseryService:
 
         return entry
 
-    def advance_selections(
-        self,
-        source_nursery_id: str,
-        target_nursery_id: str
-    ) -> dict[str, Any]:
+    def advance_selections(self, source_nursery_id: str, target_nursery_id: str) -> dict[str, Any]:
         """Advance selected entries to next nursery"""
         if source_nursery_id not in self.nurseries:
             raise ValueError(f"Source nursery {source_nursery_id} not found")
@@ -248,10 +242,7 @@ class NurseryService:
         }
 
     def update_nursery_status(
-        self,
-        nursery_id: str,
-        status: str,
-        harvest_date: str | None = None
+        self, nursery_id: str, status: str, harvest_date: str | None = None
     ) -> Nursery:
         """Update nursery status"""
         if nursery_id not in self.nurseries:
@@ -279,10 +270,7 @@ class NurseryService:
         }
 
     def list_nurseries(
-        self,
-        year: int | None = None,
-        nursery_type: str | None = None,
-        status: str | None = None
+        self, year: int | None = None, nursery_type: str | None = None, status: str | None = None
     ) -> list[dict[str, Any]]:
         """List nurseries with optional filters"""
         result = []
@@ -319,7 +307,9 @@ class NurseryService:
             "name": nursery.name,
             "total_entries": len(nursery.entries),
             "selection_summary": decisions,
-            "selection_rate_percent": round(decisions["advance"] / len(nursery.entries) * 100, 1) if nursery.entries else 0,
+            "selection_rate_percent": round(decisions["advance"] / len(nursery.entries) * 100, 1)
+            if nursery.entries
+            else 0,
             "total_seed_harvested_g": round(total_seed, 1),
         }
 

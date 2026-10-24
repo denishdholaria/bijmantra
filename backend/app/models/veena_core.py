@@ -6,8 +6,6 @@ and user context storage.
 
 Author: Principal Architect (Claude Opus 4.5)
 Date: 2026-02-02
-See: .agent/MitsubitshiHeavy.md - Task 2
-
 Design Decisions:
 - Uses Mapped[...] typing (SQLAlchemy 2.0 strict pattern)
 - Polymorphic entity_type/entity_id for cross-domain linking
@@ -23,7 +21,7 @@ from sqlalchemy import DateTime, Enum, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.models.base import BaseModel
+from brain.shared import BaseModel
 
 
 # =============================================================================

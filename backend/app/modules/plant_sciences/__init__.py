@@ -11,7 +11,5 @@ Subsections:
 - genotyping: Samples, variants, markers
 """
 
-from .router import router as plant_sciences_router
-
-
-__all__ = ["plant_sciences_router"]
+# Router intentionally not defined here; module is registered with the brain
+# via manifest.py (enabled=False) until its routes are migrated.

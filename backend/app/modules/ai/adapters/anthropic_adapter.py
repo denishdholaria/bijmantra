@@ -79,7 +79,7 @@ class AnthropicAdapter(IProviderAdapter):
         self,
         messages: list[dict[str, str]],
         config: LLMConfig,
-    ) -> AsyncGenerator[str, None]:
+    ) -> AsyncGenerator[str]:
         try:
             client = await self._get_client()
             system = None

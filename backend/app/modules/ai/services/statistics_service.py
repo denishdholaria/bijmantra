@@ -2,6 +2,7 @@
 Statistics Service
 Statistical analysis and summaries for breeding data
 """
+
 import math
 import random
 
@@ -44,7 +45,11 @@ class StatisticsService:
     ) -> dict:
         """Get descriptive statistics for traits."""
         # Demo data generation based on trial
-        trial = next((t for t in self._trials if t["id"] == trial_id), self._trials[0]) if trial_id else self._trials[0]
+        trial = (
+            next((t for t in self._trials if t["id"] == trial_id), self._trials[0])
+            if trial_id
+            else self._trials[0]
+        )
         n_base = trial["genotypes"] * trial["reps"]
 
         # Generate realistic stats for each trait
@@ -70,19 +75,21 @@ class StatisticsService:
             n = n_base - random.randint(0, 10)  # Some missing data
             cv = (base["std"] / base["mean"]) * 100 if base["mean"] > 0 else 0
 
-            stats.append({
-                "trait_id": trait["id"],
-                "trait_name": trait["name"],
-                "unit": trait["unit"],
-                "n": n,
-                "mean": round(base["mean"], 2),
-                "std": round(base["std"], 2),
-                "min": base["min"],
-                "max": base["max"],
-                "cv": round(cv, 1),
-                "se": round(base["std"] / math.sqrt(n), 3),
-                "variance": round(base["std"] ** 2, 2),
-            })
+            stats.append(
+                {
+                    "trait_id": trait["id"],
+                    "trait_name": trait["name"],
+                    "unit": trait["unit"],
+                    "n": n,
+                    "mean": round(base["mean"], 2),
+                    "std": round(base["std"], 2),
+                    "min": base["min"],
+                    "max": base["max"],
+                    "cv": round(cv, 1),
+                    "se": round(base["std"] / math.sqrt(n), 3),
+                    "variance": round(base["std"] ** 2, 2),
+                }
+            )
 
         return {
             "trial_id": trial["id"],
@@ -133,18 +140,20 @@ class StatisticsService:
                     else:
                         strength = "negligible"
 
-                    correlations.append({
-                        "trait1_id": t1,
-                        "trait1_name": trait1["name"],
-                        "trait2_id": t2,
-                        "trait2_name": trait2["name"],
-                        "r": r,
-                        "r_squared": round(r ** 2, 3),
-                        "direction": "positive" if r > 0 else "negative",
-                        "strength": strength,
-                        "p_value": 0.001 if abs_r >= 0.3 else 0.05,  # Simplified
-                        "significant": abs_r >= 0.2,
-                    })
+                    correlations.append(
+                        {
+                            "trait1_id": t1,
+                            "trait1_name": trait1["name"],
+                            "trait2_id": t2,
+                            "trait2_name": trait2["name"],
+                            "r": r,
+                            "r_squared": round(r**2, 3),
+                            "direction": "positive" if r > 0 else "negative",
+                            "strength": strength,
+                            "p_value": 0.001 if abs_r >= 0.3 else 0.05,  # Simplified
+                            "significant": abs_r >= 0.2,
+                        }
+                    )
 
         return {
             "trial_id": trial_id,
@@ -183,21 +192,25 @@ class StatisticsService:
 
             # Normal distribution approximation
             z = (bin_center - params["mean"]) / params["std"]
-            density = math.exp(-0.5 * z ** 2) / (params["std"] * math.sqrt(2 * math.pi))
+            density = math.exp(-0.5 * z**2) / (params["std"] * math.sqrt(2 * math.pi))
             count = int(density * 150 * bin_width)  # Scale to ~150 observations
             total_count += count
 
-            histogram.append({
-                "bin_start": round(bin_start, 2),
-                "bin_end": round(bin_end, 2),
-                "bin_center": round(bin_center, 2),
-                "count": count,
-                "frequency": 0,  # Will calculate after
-            })
+            histogram.append(
+                {
+                    "bin_start": round(bin_start, 2),
+                    "bin_end": round(bin_end, 2),
+                    "bin_center": round(bin_center, 2),
+                    "count": count,
+                    "frequency": 0,  # Will calculate after
+                }
+            )
 
         # Calculate frequencies
         for bin_data in histogram:
-            bin_data["frequency"] = round(bin_data["count"] / total_count, 3) if total_count > 0 else 0
+            bin_data["frequency"] = (
+                round(bin_data["count"] / total_count, 3) if total_count > 0 else 0
+            )
 
         # Quartiles
         q1 = params["mean"] - 0.675 * params["std"]
@@ -226,7 +239,11 @@ class StatisticsService:
 
     def get_overview(self, trial_id: str | None = None) -> dict:
         """Get overview statistics."""
-        trial = next((t for t in self._trials if t["id"] == trial_id), self._trials[0]) if trial_id else self._trials[0]
+        trial = (
+            next((t for t in self._trials if t["id"] == trial_id), self._trials[0])
+            if trial_id
+            else self._trials[0]
+        )
 
         return {
             "trial_id": trial["id"],
@@ -246,7 +263,11 @@ class StatisticsService:
         trait_id: str = "yield",
     ) -> dict:
         """Calculate ANOVA for a trait."""
-        trial = next((t for t in self._trials if t["id"] == trial_id), self._trials[0]) if trial_id else self._trials[0]
+        trial = (
+            next((t for t in self._trials if t["id"] == trial_id), self._trials[0])
+            if trial_id
+            else self._trials[0]
+        )
         trait = next((t for t in self._traits if t["id"] == trait_id), self._traits[0])
 
         # Simplified ANOVA results

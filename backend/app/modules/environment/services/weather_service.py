@@ -33,6 +33,7 @@ class WeatherForecastUnavailableError(RuntimeError):
 
 # UP042 Fix: Use StrEnum
 
+
 class WeatherCondition(StrEnum):
     CLEAR = "clear"
     CLOUDY = "cloudy"
@@ -65,6 +66,7 @@ class ActivityType(StrEnum):
 # ============================================
 # SCHEMAS
 # ============================================
+
 
 class WeatherData(BaseModel):
     date: datetime
@@ -128,6 +130,7 @@ class WeatherForecast(BaseModel):
 # SERVICE
 # ============================================
 
+
 class WeatherService:
     """
     Weather intelligence service for agricultural decision support.
@@ -143,7 +146,7 @@ class WeatherService:
         "cotton": 15.5,
         "sorghum": 10.0,
         "barley": 0.0,
-        "default": 10.0
+        "default": 10.0,
     }
 
     # Activity weather requirements
@@ -153,7 +156,7 @@ class WeatherService:
             "max_temp": 30,
             "max_precipitation": 5,
             "max_wind": 20,
-            "min_soil_moisture": 30
+            "min_soil_moisture": 30,
         },
         ActivityType.POLLINATION: {
             "min_temp": 15,
@@ -161,7 +164,7 @@ class WeatherService:
             "max_precipitation": 0,
             "max_wind": 15,
             "min_humidity": 40,
-            "max_humidity": 80
+            "max_humidity": 80,
         },
         ActivityType.SPRAYING: {
             "min_temp": 10,
@@ -169,22 +172,17 @@ class WeatherService:
             "max_precipitation": 0,
             "max_wind": 10,
             "min_humidity": 40,
-            "max_humidity": 90
+            "max_humidity": 90,
         },
         ActivityType.HARVESTING: {
             "min_temp": 5,
             "max_temp": 35,
             "max_precipitation": 0,
             "max_wind": 25,
-            "max_humidity": 70
+            "max_humidity": 70,
         },
-        ActivityType.OBSERVATION: {
-            "max_precipitation": 10,
-            "max_wind": 30
-        },
-        ActivityType.IRRIGATION: {
-            "max_precipitation": 5
-        }
+        ActivityType.OBSERVATION: {"max_precipitation": 10, "max_wind": 30},
+        ActivityType.IRRIGATION: {"max_precipitation": 5},
     }
 
     def __init__(self):
@@ -250,10 +248,12 @@ class WeatherService:
             impacts=impacts,
             optimal_windows=optimal_windows,
             gdd_forecast=gdd_forecast,
-            alerts=alerts
+            alerts=alerts,
         )
 
-    def _map_api_to_weather_data(self, api_data: dict[str, Any], location_id: str, location_name: str) -> list[WeatherData]:
+    def _map_api_to_weather_data(
+        self, api_data: dict[str, Any], location_id: str, location_name: str
+    ) -> list[WeatherData]:
         """Map Open-Meteo response to WeatherData model."""
         daily = api_data.get("daily", {})
         times = daily.get("time", [])
@@ -268,7 +268,11 @@ class WeatherService:
 
             precip = daily.get("precipitation_sum", [])[i]
             wind = daily.get("wind_speed_10m_max", [])[i] if "wind_speed_10m_max" in daily else 0
-            rh = daily.get("relative_humidity_2m_mean", [])[i] if "relative_humidity_2m_mean" in daily else 0
+            rh = (
+                daily.get("relative_humidity_2m_mean", [])[i]
+                if "relative_humidity_2m_mean" in daily
+                else 0
+            )
 
             # Determine condition
             condition = WeatherCondition.CLEAR
@@ -283,38 +287,57 @@ class WeatherService:
                 condition = WeatherCondition.FROST
 
             # Extended vars
-            soil_m = daily.get("soil_moisture_0_to_7cm_mean", [])[i] if "soil_moisture_0_to_7cm_mean" in daily else None
-            solar = daily.get("shortwave_radiation_sum", [])[i] if "shortwave_radiation_sum" in daily else None
-            et0 = daily.get("et0_fao_evapotranspiration", [])[i] if "et0_fao_evapotranspiration" in daily else None
-            soil_t = daily.get("soil_temperature_0_to_7cm_mean", [])[i] if "soil_temperature_0_to_7cm_mean" in daily else None
-            vpd = daily.get("vapor_pressure_deficit_max", [])[i] if "vapor_pressure_deficit_max" in daily else None
+            soil_m = (
+                daily.get("soil_moisture_0_to_7cm_mean", [])[i]
+                if "soil_moisture_0_to_7cm_mean" in daily
+                else None
+            )
+            solar = (
+                daily.get("shortwave_radiation_sum", [])[i]
+                if "shortwave_radiation_sum" in daily
+                else None
+            )
+            et0 = (
+                daily.get("et0_fao_evapotranspiration", [])[i]
+                if "et0_fao_evapotranspiration" in daily
+                else None
+            )
+            soil_t = (
+                daily.get("soil_temperature_0_to_7cm_mean", [])[i]
+                if "soil_temperature_0_to_7cm_mean" in daily
+                else None
+            )
+            vpd = (
+                daily.get("vapor_pressure_deficit_max", [])[i]
+                if "vapor_pressure_deficit_max" in daily
+                else None
+            )
 
-            forecast.append(WeatherData(
-                date=date_obj,
-                location_id=location_id,
-                location_name=location_name,
-                temp_min=t_min,
-                temp_max=t_max,
-                temp_avg=t_avg,
-                humidity=rh,
-                precipitation=precip,
-                wind_speed=wind,
-                condition=condition,
-                uv_index=0,
-                soil_moisture=soil_m,
-                solar_radiation=solar,
-                et0=et0,
-                soil_temperature=soil_t,
-                vapor_pressure_deficit=vpd
-            ))
+            forecast.append(
+                WeatherData(
+                    date=date_obj,
+                    location_id=location_id,
+                    location_name=location_name,
+                    temp_min=t_min,
+                    temp_max=t_max,
+                    temp_avg=t_avg,
+                    humidity=rh,
+                    precipitation=precip,
+                    wind_speed=wind,
+                    condition=condition,
+                    uv_index=0,
+                    soil_moisture=soil_m,
+                    solar_radiation=solar,
+                    et0=et0,
+                    soil_temperature=soil_t,
+                    vapor_pressure_deficit=vpd,
+                )
+            )
 
         return forecast
 
     def _generate_mock_forecast(
-        self,
-        location_id: str,
-        location_name: str,
-        days: int
+        self, location_id: str, location_name: str, days: int
     ) -> list[WeatherData]:
         """Generate mock weather data for demonstration."""
         import random
@@ -337,7 +360,9 @@ class WeatherService:
 
             if random.random() < 0.3:  # 30% chance of rain
                 precipitation = random.uniform(5, 50)
-                condition = WeatherCondition.HEAVY_RAIN if precipitation > 30 else WeatherCondition.RAIN
+                condition = (
+                    WeatherCondition.HEAVY_RAIN if precipitation > 30 else WeatherCondition.RAIN
+                )
             elif random.random() < 0.2:
                 condition = WeatherCondition.CLOUDY
 
@@ -347,20 +372,22 @@ class WeatherService:
                 temp_avg = 34
                 condition = WeatherCondition.HEAT
 
-            forecast.append(WeatherData(
-                date=date,
-                location_id=location_id,
-                location_name=location_name,
-                temp_min=round(temp_min, 1),
-                temp_max=round(temp_max, 1),
-                temp_avg=round(temp_avg, 1),
-                humidity=random.uniform(40, 80),
-                precipitation=round(precipitation, 1),
-                wind_speed=random.uniform(5, 25),
-                condition=condition,
-                uv_index=random.uniform(3, 10),
-                soil_moisture=random.uniform(30, 70)
-            ))
+            forecast.append(
+                WeatherData(
+                    date=date,
+                    location_id=location_id,
+                    location_name=location_name,
+                    temp_min=round(temp_min, 1),
+                    temp_max=round(temp_max, 1),
+                    temp_avg=round(temp_avg, 1),
+                    humidity=random.uniform(40, 80),
+                    precipitation=round(precipitation, 1),
+                    wind_speed=random.uniform(5, 25),
+                    condition=condition,
+                    uv_index=random.uniform(3, 10),
+                    soil_moisture=random.uniform(30, 70),
+                )
+            )
 
         return forecast
 
@@ -371,61 +398,63 @@ class WeatherService:
         for day in forecast:
             # Heavy rain impact
             if day.precipitation > 30:
-                impacts.append(WeatherImpact(
-                    date=day.date,
-                    event="Heavy Rainfall",
-                    probability=0.85,
-                    severity=ImpactSeverity.HIGH,
-                    affected_activities=[
-                        ActivityType.POLLINATION,
-                        ActivityType.SPRAYING,
-                        ActivityType.HARVESTING
-                    ],
-                    recommendation=f"Avoid field activities on {day.date.strftime('%b %d')}. Complete pollinations before rain event.",
-                    details=f"Expected precipitation: {day.precipitation}mm"
-                ))
+                impacts.append(
+                    WeatherImpact(
+                        date=day.date,
+                        event="Heavy Rainfall",
+                        probability=0.85,
+                        severity=ImpactSeverity.HIGH,
+                        affected_activities=[
+                            ActivityType.POLLINATION,
+                            ActivityType.SPRAYING,
+                            ActivityType.HARVESTING,
+                        ],
+                        recommendation=f"Avoid field activities on {day.date.strftime('%b %d')}. Complete pollinations before rain event.",
+                        details=f"Expected precipitation: {day.precipitation}mm",
+                    )
+                )
 
             # Heat stress
             if day.temp_max > 35:
-                impacts.append(WeatherImpact(
-                    date=day.date,
-                    event="Heat Stress Risk",
-                    probability=0.75,
-                    severity=ImpactSeverity.MEDIUM,
-                    affected_activities=[
-                        ActivityType.POLLINATION,
-                        ActivityType.OBSERVATION
-                    ],
-                    recommendation="Schedule field work for early morning. Consider irrigation to mitigate heat stress.",
-                    details=f"Maximum temperature: {day.temp_max}°C"
-                ))
+                impacts.append(
+                    WeatherImpact(
+                        date=day.date,
+                        event="Heat Stress Risk",
+                        probability=0.75,
+                        severity=ImpactSeverity.MEDIUM,
+                        affected_activities=[ActivityType.POLLINATION, ActivityType.OBSERVATION],
+                        recommendation="Schedule field work for early morning. Consider irrigation to mitigate heat stress.",
+                        details=f"Maximum temperature: {day.temp_max}°C",
+                    )
+                )
 
             # Frost risk
             if day.temp_min < 2:
-                impacts.append(WeatherImpact(
-                    date=day.date,
-                    event="Frost Risk",
-                    probability=0.70,
-                    severity=ImpactSeverity.CRITICAL,
-                    affected_activities=[
-                        ActivityType.PLANTING,
-                        ActivityType.POLLINATION
-                    ],
-                    recommendation="Protect sensitive crops. Delay planting if possible.",
-                    details=f"Minimum temperature: {day.temp_min}°C"
-                ))
+                impacts.append(
+                    WeatherImpact(
+                        date=day.date,
+                        event="Frost Risk",
+                        probability=0.70,
+                        severity=ImpactSeverity.CRITICAL,
+                        affected_activities=[ActivityType.PLANTING, ActivityType.POLLINATION],
+                        recommendation="Protect sensitive crops. Delay planting if possible.",
+                        details=f"Minimum temperature: {day.temp_min}°C",
+                    )
+                )
 
             # High wind
             if day.wind_speed > 20:
-                impacts.append(WeatherImpact(
-                    date=day.date,
-                    event="High Wind",
-                    probability=0.80,
-                    severity=ImpactSeverity.LOW,
-                    affected_activities=[ActivityType.SPRAYING],
-                    recommendation="Avoid spraying operations due to drift risk.",
-                    details=f"Wind speed: {day.wind_speed} km/h"
-                ))
+                impacts.append(
+                    WeatherImpact(
+                        date=day.date,
+                        event="High Wind",
+                        probability=0.80,
+                        severity=ImpactSeverity.LOW,
+                        affected_activities=[ActivityType.SPRAYING],
+                        recommendation="Avoid spraying operations due to drift risk.",
+                        details=f"Wind speed: {day.wind_speed} km/h",
+                    )
+                )
 
         return impacts
 
@@ -443,7 +472,10 @@ class WeatherService:
                     is_suitable = False
                 if "max_temp" in requirements and day.temp_max > requirements["max_temp"]:
                     is_suitable = False
-                if "max_precipitation" in requirements and day.precipitation > requirements["max_precipitation"]:
+                if (
+                    "max_precipitation" in requirements
+                    and day.precipitation > requirements["max_precipitation"]
+                ):
                     is_suitable = False
                 if "max_wind" in requirements and day.wind_speed > requirements["max_wind"]:
                     is_suitable = False
@@ -457,24 +489,26 @@ class WeatherService:
                 start = suitable_days[0].date
                 end = suitable_days[min(2, len(suitable_days) - 1)].date
 
-                windows.append(ActivityWindow(
-                    activity=activity,
-                    start=start,
-                    end=end,
-                    confidence=min(0.95, 0.7 + len(suitable_days) * 0.05),
-                    conditions="Favorable conditions expected"
-                ))
+                windows.append(
+                    ActivityWindow(
+                        activity=activity,
+                        start=start,
+                        end=end,
+                        confidence=min(0.95, 0.7 + len(suitable_days) * 0.05),
+                        conditions="Favorable conditions expected",
+                    )
+                )
 
         return windows
 
     async def _calculate_gdd(
-        self,
-        forecast: list[WeatherData],
-        crop: str
+        self, forecast: list[WeatherData], crop: str
     ) -> list[GrowingDegreeDays]:
         """Calculate growing degree days for crop development tracking via EnvironmentalPhysicsService."""
         # Import dynamically to avoid circular imports if any
-        from app.modules.environment.services.environmental_physics_service import environmental_service
+        from app.modules.environment.services.environmental_physics_service import (
+            environmental_service,
+        )
 
         base_temp = self.CROP_BASE_TEMPS.get(crop.lower(), self.CROP_BASE_TEMPS["default"])
 
@@ -489,21 +523,21 @@ class WeatherService:
             # Checking service definition from prior read: it IS async.
 
             daily_gdd = await environmental_service.calculate_gdd(
-                t_max=day.temp_max,
-                t_min=day.temp_min,
-                t_base=base_temp
+                t_max=day.temp_max, t_min=day.temp_min, t_base=base_temp
             )
 
             cumulative += daily_gdd
 
-            gdd_list.append(GrowingDegreeDays(
-                location_id=day.location_id,
-                date=day.date,
-                gdd_daily=round(daily_gdd, 1),
-                gdd_cumulative=round(cumulative, 1),
-                base_temp=base_temp,
-                crop=crop
-            ))
+            gdd_list.append(
+                GrowingDegreeDays(
+                    location_id=day.location_id,
+                    date=day.date,
+                    gdd_daily=round(daily_gdd, 1),
+                    gdd_cumulative=round(cumulative, 1),
+                    base_temp=base_temp,
+                    crop=crop,
+                )
+            )
 
         return gdd_list
 
@@ -515,10 +549,14 @@ class WeatherService:
         high_impacts = [i for i in impacts if i.severity == ImpactSeverity.HIGH]
 
         for impact in critical_impacts:
-            alerts.append(f"🚨 CRITICAL: {impact.event} on {impact.date.strftime('%b %d')} - {impact.recommendation}")
+            alerts.append(
+                f"🚨 CRITICAL: {impact.event} on {impact.date.strftime('%b %d')} - {impact.recommendation}"
+            )
 
         for impact in high_impacts[:3]:  # Limit to top 3
-            alerts.append(f"⚠️ {impact.event} on {impact.date.strftime('%b %d')} - {impact.recommendation}")
+            alerts.append(
+                f"⚠️ {impact.event} on {impact.date.strftime('%b %d')} - {impact.recommendation}"
+            )
 
         return alerts
 

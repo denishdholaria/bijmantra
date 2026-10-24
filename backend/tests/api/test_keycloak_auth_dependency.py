@@ -7,7 +7,7 @@ from httpx import ASGITransport, AsyncClient
 
 from app.api import deps
 from app.core.config import settings
-from app.core.database import get_db
+from brain.shared import get_db
 from app.main import app
 from app.models.core import AuthIdentity, Organization, User
 from tests.conftest import AsyncTestingSessionLocal

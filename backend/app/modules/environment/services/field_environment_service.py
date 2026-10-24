@@ -18,6 +18,7 @@ from typing import Any
 
 class SoilTexture(StrEnum):
     """Soil texture classification"""
+
     CLAY = "clay"
     CLAY_LOAM = "clay_loam"
     LOAM = "loam"
@@ -29,6 +30,7 @@ class SoilTexture(StrEnum):
 
 class InputType(StrEnum):
     """Types of field inputs"""
+
     FERTILIZER = "fertilizer"
     PESTICIDE = "pesticide"
     HERBICIDE = "herbicide"
@@ -41,6 +43,7 @@ class InputType(StrEnum):
 
 class IrrigationType(StrEnum):
     """Irrigation methods"""
+
     DRIP = "drip"
     SPRINKLER = "sprinkler"
     FLOOD = "flood"
@@ -52,6 +55,7 @@ class IrrigationType(StrEnum):
 @dataclass
 class SoilProfile:
     """Soil profile data"""
+
     id: str
     field_id: str
     sample_date: date
@@ -76,6 +80,7 @@ class SoilProfile:
 @dataclass
 class InputLog:
     """Field input application record"""
+
     id: str
     field_id: str
     input_type: InputType
@@ -95,6 +100,7 @@ class InputLog:
 @dataclass
 class IrrigationEvent:
     """Irrigation event record"""
+
     id: str
     field_id: str
     irrigation_type: IrrigationType
@@ -110,6 +116,7 @@ class IrrigationEvent:
 @dataclass
 class FieldHistory:
     """Field history entry (crop rotation, events)"""
+
     id: str
     field_id: str
     season: str  # e.g., "2024-Kharif", "2024-Rabi"
@@ -129,7 +136,7 @@ class FieldEnvironmentService:
     """
 
     def __init__(self):
-        # In-memory storage (use database in production)
+        # Legacy in-memory storage; not eligible for destination promotion.
         self._soil_profiles: dict[str, SoilProfile] = {}
         self._input_logs: dict[str, InputLog] = {}
         self._irrigation_events: dict[str, IrrigationEvent] = {}
@@ -143,14 +150,32 @@ class FieldEnvironmentService:
         # Sample soil profiles
         profiles = [
             SoilProfile(
-                id="sp-001", field_id="field-001", sample_date=date(2024, 11, 15),
-                depth_cm=30, texture=SoilTexture.LOAM, ph=6.8, organic_matter=2.4,
-                nitrogen=45, phosphorus=32, potassium=180, calcium=1200, magnesium=180
+                id="sp-001",
+                field_id="field-001",
+                sample_date=date(2024, 11, 15),
+                depth_cm=30,
+                texture=SoilTexture.LOAM,
+                ph=6.8,
+                organic_matter=2.4,
+                nitrogen=45,
+                phosphorus=32,
+                potassium=180,
+                calcium=1200,
+                magnesium=180,
             ),
             SoilProfile(
-                id="sp-002", field_id="field-002", sample_date=date(2024, 11, 14),
-                depth_cm=30, texture=SoilTexture.CLAY_LOAM, ph=7.2, organic_matter=2.1,
-                nitrogen=38, phosphorus=28, potassium=165, calcium=1400, magnesium=200
+                id="sp-002",
+                field_id="field-002",
+                sample_date=date(2024, 11, 14),
+                depth_cm=30,
+                texture=SoilTexture.CLAY_LOAM,
+                ph=7.2,
+                organic_matter=2.1,
+                nitrogen=38,
+                phosphorus=28,
+                potassium=165,
+                calcium=1400,
+                magnesium=200,
             ),
         ]
         for p in profiles:
@@ -159,14 +184,26 @@ class FieldEnvironmentService:
         # Sample input logs
         inputs = [
             InputLog(
-                id="inp-001", field_id="field-001", input_type=InputType.FERTILIZER,
-                product_name="Urea (46-0-0)", application_date=date(2024, 11, 10),
-                quantity=50, unit="kg", area_applied=2.5, method="broadcast"
+                id="inp-001",
+                field_id="field-001",
+                input_type=InputType.FERTILIZER,
+                product_name="Urea (46-0-0)",
+                application_date=date(2024, 11, 10),
+                quantity=50,
+                unit="kg",
+                area_applied=2.5,
+                method="broadcast",
             ),
             InputLog(
-                id="inp-002", field_id="field-001", input_type=InputType.PESTICIDE,
-                product_name="Chlorpyrifos 20EC", application_date=date(2024, 11, 5),
-                quantity=2, unit="L", area_applied=2.5, method="foliar spray"
+                id="inp-002",
+                field_id="field-001",
+                input_type=InputType.PESTICIDE,
+                product_name="Chlorpyrifos 20EC",
+                application_date=date(2024, 11, 5),
+                quantity=2,
+                unit="L",
+                area_applied=2.5,
+                method="foliar spray",
             ),
         ]
         for i in inputs:
@@ -175,9 +212,13 @@ class FieldEnvironmentService:
         # Sample irrigation
         irrigation = [
             IrrigationEvent(
-                id="irr-001", field_id="field-001", irrigation_type=IrrigationType.DRIP,
-                event_date=date(2024, 11, 12), duration_hours=4, water_volume=100,
-                source="borewell"
+                id="irr-001",
+                field_id="field-001",
+                irrigation_type=IrrigationType.DRIP,
+                event_date=date(2024, 11, 12),
+                duration_hours=4,
+                water_volume=100,
+                source="borewell",
             ),
         ]
         for ir in irrigation:
@@ -186,14 +227,24 @@ class FieldEnvironmentService:
         # Sample field history
         history = [
             FieldHistory(
-                id="fh-001", field_id="field-001", season="2024-Kharif",
-                crop="Rice", variety="IR64", planting_date=date(2024, 6, 15),
-                harvest_date=date(2024, 10, 20), yield_amount=4500
+                id="fh-001",
+                field_id="field-001",
+                season="2024-Kharif",
+                crop="Rice",
+                variety="IR64",
+                planting_date=date(2024, 6, 15),
+                harvest_date=date(2024, 10, 20),
+                yield_amount=4500,
             ),
             FieldHistory(
-                id="fh-002", field_id="field-001", season="2023-Rabi",
-                crop="Wheat", variety="HD2967", planting_date=date(2023, 11, 10),
-                harvest_date=date(2024, 4, 5), yield_amount=3800
+                id="fh-002",
+                field_id="field-001",
+                season="2023-Rabi",
+                crop="Wheat",
+                variety="HD2967",
+                planting_date=date(2023, 11, 10),
+                harvest_date=date(2024, 4, 5),
+                yield_amount=3800,
             ),
         ]
         for h in history:
@@ -233,7 +284,9 @@ class FieldEnvironmentService:
         return profile
 
     # Input Log Methods
-    def get_input_logs(self, field_id: str | None = None, input_type: InputType | None = None) -> list[InputLog]:
+    def get_input_logs(
+        self, field_id: str | None = None, input_type: InputType | None = None
+    ) -> list[InputLog]:
         """Get input logs with optional filters"""
         logs = list(self._input_logs.values())
         if field_id:
@@ -344,70 +397,80 @@ class FieldEnvironmentService:
         if profile.nitrogen < n_target:
             deficit = n_target - profile.nitrogen
             urea_needed = deficit / 0.46  # Urea is 46% N
-            recommendations.append({
-                "nutrient": "Nitrogen",
-                "current": profile.nitrogen,
-                "target": n_target,
-                "deficit": deficit,
-                "product": "Urea (46-0-0)",
-                "quantity": round(urea_needed, 1),
-                "unit": "kg/ha",
-                "timing": "Split application: 50% at sowing, 50% at tillering",
-            })
+            recommendations.append(
+                {
+                    "nutrient": "Nitrogen",
+                    "current": profile.nitrogen,
+                    "target": n_target,
+                    "deficit": deficit,
+                    "product": "Urea (46-0-0)",
+                    "quantity": round(urea_needed, 1),
+                    "unit": "kg/ha",
+                    "timing": "Split application: 50% at sowing, 50% at tillering",
+                }
+            )
 
         # Phosphorus recommendation
         p_target = 35
         if profile.phosphorus < p_target:
             deficit = p_target - profile.phosphorus
             dap_needed = deficit / 0.46  # DAP is 46% P2O5
-            recommendations.append({
-                "nutrient": "Phosphorus",
-                "current": profile.phosphorus,
-                "target": p_target,
-                "deficit": deficit,
-                "product": "DAP (18-46-0)",
-                "quantity": round(dap_needed, 1),
-                "unit": "kg/ha",
-                "timing": "Apply at sowing",
-            })
+            recommendations.append(
+                {
+                    "nutrient": "Phosphorus",
+                    "current": profile.phosphorus,
+                    "target": p_target,
+                    "deficit": deficit,
+                    "product": "DAP (18-46-0)",
+                    "quantity": round(dap_needed, 1),
+                    "unit": "kg/ha",
+                    "timing": "Apply at sowing",
+                }
+            )
 
         # Potassium recommendation
         k_target = 175
         if profile.potassium < k_target:
             deficit = k_target - profile.potassium
             mop_needed = deficit / 0.60  # MOP is 60% K2O
-            recommendations.append({
-                "nutrient": "Potassium",
-                "current": profile.potassium,
-                "target": k_target,
-                "deficit": deficit,
-                "product": "MOP (0-0-60)",
-                "quantity": round(mop_needed, 1),
-                "unit": "kg/ha",
-                "timing": "Apply at sowing or first irrigation",
-            })
+            recommendations.append(
+                {
+                    "nutrient": "Potassium",
+                    "current": profile.potassium,
+                    "target": k_target,
+                    "deficit": deficit,
+                    "product": "MOP (0-0-60)",
+                    "quantity": round(mop_needed, 1),
+                    "unit": "kg/ha",
+                    "timing": "Apply at sowing or first irrigation",
+                }
+            )
 
         # pH adjustment
         if profile.ph < 6.0:
-            recommendations.append({
-                "nutrient": "pH Correction",
-                "current": profile.ph,
-                "target": 6.5,
-                "product": "Agricultural Lime",
-                "quantity": round((6.5 - profile.ph) * 500, 0),
-                "unit": "kg/ha",
-                "timing": "Apply 2-3 weeks before sowing",
-            })
+            recommendations.append(
+                {
+                    "nutrient": "pH Correction",
+                    "current": profile.ph,
+                    "target": 6.5,
+                    "product": "Agricultural Lime",
+                    "quantity": round((6.5 - profile.ph) * 500, 0),
+                    "unit": "kg/ha",
+                    "timing": "Apply 2-3 weeks before sowing",
+                }
+            )
         elif profile.ph > 8.0:
-            recommendations.append({
-                "nutrient": "pH Correction",
-                "current": profile.ph,
-                "target": 7.5,
-                "product": "Gypsum",
-                "quantity": round((profile.ph - 7.5) * 1000, 0),
-                "unit": "kg/ha",
-                "timing": "Apply before land preparation",
-            })
+            recommendations.append(
+                {
+                    "nutrient": "pH Correction",
+                    "current": profile.ph,
+                    "target": 7.5,
+                    "product": "Gypsum",
+                    "quantity": round((profile.ph - 7.5) * 1000, 0),
+                    "unit": "kg/ha",
+                    "timing": "Apply before land preparation",
+                }
+            )
 
         return recommendations
 

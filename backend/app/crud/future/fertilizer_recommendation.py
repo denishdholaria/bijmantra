@@ -6,7 +6,7 @@ CRUD operations for Fertilizer Recommendation
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.crud.base import CRUDBase
+from brain.shared import CRUDBase
 from app.models.future.fertilizer_recommendation import FertilizerRecommendation
 from app.schemas.future.soil_nutrients import (
     FertilizerRecommendationBase,

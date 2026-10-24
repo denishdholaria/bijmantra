@@ -15,11 +15,7 @@ from app.schemas.iot.telemetry import TelemetryCreate
 class TelemetryService:
     """Service for managing IoT Telemetry Data."""
 
-    async def record_reading(
-        self,
-        db: AsyncSession,
-        telemetry_in: TelemetryCreate
-    ) -> IoTTelemetry:
+    async def record_reading(self, db: AsyncSession, telemetry_in: TelemetryCreate) -> IoTTelemetry:
         """Record a new sensor reading."""
 
         # Resolve device
@@ -32,7 +28,9 @@ class TelemetryService:
 
         # Resolve sensor
         sensor_query = select(IoTSensor).where(
-            and_(IoTSensor.device_id == device.id, IoTSensor.sensor_type == telemetry_in.sensor_code)
+            and_(
+                IoTSensor.device_id == device.id, IoTSensor.sensor_type == telemetry_in.sensor_code
+            )
         )
         result = await db.execute(sensor_query)
         sensor = result.scalar_one_or_none()
@@ -53,7 +51,7 @@ class TelemetryService:
                 sensor_type_id=sensor_type.id if sensor_type else None,
                 name=f"{device.name} {telemetry_in.sensor_code}",
                 unit=unit,
-                is_active=True
+                is_active=True,
             )
             db.add(sensor)
             await db.flush()
@@ -69,14 +67,14 @@ class TelemetryService:
             raw_value=telemetry_in.raw_value,
             quality=telemetry_in.quality,
             quality_code=telemetry_in.quality_code,
-            additional_info=telemetry_in.additional_info
+            additional_info=telemetry_in.additional_info,
         )
         db.add(telemetry)
 
         # Update device last seen
         device.last_seen = ts
         if device.status == "offline":
-             device.status = "online"
+            device.status = "online"
 
         await db.commit()
         await db.refresh(telemetry)
@@ -90,7 +88,7 @@ class TelemetryService:
         sensor_code: str | None = None,
         start_time: datetime | None = None,
         end_time: datetime | None = None,
-        limit: int = 100
+        limit: int = 100,
     ) -> tuple[list[IoTTelemetry], int]:
         """Get sensor readings with filtering."""
 
@@ -119,6 +117,7 @@ class TelemetryService:
         items = result.scalars().all()
 
         return items, total
+
 
 # Singleton
 telemetry_service = TelemetryService()

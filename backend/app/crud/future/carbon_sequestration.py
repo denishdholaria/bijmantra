@@ -6,7 +6,7 @@ CRUD operations for Carbon Sequestration
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.crud.base import CRUDBase
+from brain.shared import CRUDBase
 from app.models.future.carbon_sequestration import CarbonSequestration
 from app.schemas.future.soil_nutrients import CarbonSequestrationBase, CarbonSequestrationCreate
 

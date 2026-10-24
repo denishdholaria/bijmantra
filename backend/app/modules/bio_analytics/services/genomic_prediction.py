@@ -274,7 +274,7 @@ class GenomicPredictionService:
 
         # Fetch effects (ordered by position/id - MUST MATCH input marker order)
         # Warning: This assumes input markers match validation order exactly.
-        # In production, we'd alignment by marker names.
+        # Promotion requires explicit marker-identity alignment.
         stmt = select(MarkerEffect).where(MarkerEffect.model_id == model_id).order_by(MarkerEffect.position)
         result = await db.execute(stmt)
         effects = result.scalars().all()

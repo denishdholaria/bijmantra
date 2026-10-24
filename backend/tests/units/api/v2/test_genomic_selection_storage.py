@@ -1,7 +1,7 @@
 import pytest
 import numpy as np
 
-from app.api.bijmantra.genomics import genomic_selection
+from app.modules.genomics.api import genomic_selection
 from app.services.compute_engine import BLUPResult
 
 

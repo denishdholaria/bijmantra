@@ -1,7 +1,7 @@
 """
 BrAPI v2.1 Germplasm Endpoints
 
-Production-ready implementation using database only.
+Legacy prototype implementation using the database only.
 Demo data is sandboxed in "Demo Organization" - no in-memory fallbacks.
 """
 
@@ -9,7 +9,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from app.api.deps import get_current_user, get_optional_user
+from brain.shared import get_current_user, get_optional_user
 from app.domains.germplasm.capabilities.accession_passport.adapters.api.access import (
     require_accession_passport_api_access,
 )
@@ -25,7 +25,7 @@ from app.domains.germplasm.capabilities.accession_passport.schemas import (
 from app.domains.germplasm.capabilities.accession_passport.schemas import (
     brapi_response,
 )
-from app.middleware.tenant_context import get_tenant_db
+from brain.shared import get_tenant_db
 
 
 __all__ = [

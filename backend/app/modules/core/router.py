@@ -9,24 +9,25 @@ from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user
 from app.core.security import get_client_ip
-from app.middleware.tenant_context import get_tenant_db
 from app.models.core import User as UserModel
 from app.modules.core.services.authorization_service import has_permission
 from app.modules.core.services.rate_limiter_service import RATE_LIMITS, RateLimitType, rate_limiter
 from app.schemas.core import User
+from brain.shared import get_current_user, get_tenant_db
 
 
-router = APIRouter(prefix="/core", tags=["Core Domain"])
+router = APIRouter(tags=["Core Domain"])
 
 
 # ============================================
 # SCHEMAS
 # ============================================
 
+
 class Token(BaseModel):
     """Token response with user and organization info"""
+
     access_token: str
     token_type: str = "bearer"
     user: dict | None = None
@@ -34,11 +35,13 @@ class Token(BaseModel):
 
 class PermissionCheck(BaseModel):
     """Permission check request"""
+
     permission_code: str
 
 
 class PermissionResponse(BaseModel):
     """Permission check response"""
+
     has_permission: bool
 
 
@@ -58,13 +61,14 @@ async def health_check():
     return {
         "status": "healthy",
         "domain": "core",
-        "services": ["authorization", "audit", "event_bus", "rate_limiter", "job_service"]
+        "services": ["authorization", "audit", "event_bus", "rate_limiter", "job_service"],
     }
 
 
 # ============================================
 # AUTHORIZATION ENDPOINTS
 # ============================================
+
 
 @router.post("/permissions/check", response_model=PermissionResponse)
 async def check_permission(
@@ -106,7 +110,7 @@ async def get_my_permissions(
     return {
         "user_id": current_user.id,
         "email": current_user.email,
-        "permissions": []  # TODO: Implement get_user_permissions
+        "permissions": [],  # TODO: Implement get_user_permissions
     }
 
 
@@ -114,10 +118,9 @@ async def get_my_permissions(
 # USER MANAGEMENT ENDPOINTS
 # ============================================
 
+
 @router.get("/users/me", response_model=User)
-async def get_current_user_info(
-    current_user: UserModel = Depends(get_current_user)
-):
+async def get_current_user_info(current_user: UserModel = Depends(get_current_user)):
     """
     Get current user information
 
@@ -134,11 +137,9 @@ async def get_current_user_info(
 # RATE LIMITING ENDPOINTS
 # ============================================
 
+
 @router.get("/rate-limits/status")
-async def get_rate_limit_status(
-    request: Request,
-    limit_type: str = "api"
-):
+async def get_rate_limit_status(request: Request, limit_type: str = "api"):
     """
     Check rate limit status for the current client
 
@@ -167,5 +168,5 @@ async def get_rate_limit_status(
         "remaining": rate_check.remaining,
         "limit": rate_config.max_requests,
         "retry_after": rate_check.retry_after,
-        "reset_at": rate_check.reset_at.isoformat() if rate_check.reset_at else None
+        "reset_at": rate_check.reset_at.isoformat() if rate_check.reset_at else None,
     }

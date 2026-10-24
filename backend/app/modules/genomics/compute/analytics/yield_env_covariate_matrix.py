@@ -11,30 +11,36 @@ Features:
 """
 
 import logging
+
 import numpy as np
 from pydantic import BaseModel
-from typing import Optional
 
 # Import TemperatureData from weather integration service
 # Assuming app structure allows this import
 from app.modules.environment.services.weather_integration_service import TemperatureData
 
+
 logger = logging.getLogger(__name__)
+
 
 class EnvironmentalCovariates(BaseModel):
     """
     Aggregated environmental covariates for a specific environment (location/year).
     """
+
     environment_id: str
     mean_temperature: float
     total_precipitation: float
     gdd: float
-    mean_humidity: Optional[float] = None
-    mean_wind_speed: Optional[float] = None
+    mean_humidity: float | None = None
+    mean_wind_speed: float | None = None
     # Add more as needed (e.g., solar radiation if available)
 
+
 class YieldEnvCovariateService:
-    def calculate_covariates(self, environment_id: str, weather_data: list[TemperatureData], base_temp: float = 10.0) -> EnvironmentalCovariates:
+    def calculate_covariates(
+        self, environment_id: str, weather_data: list[TemperatureData], base_temp: float = 10.0
+    ) -> EnvironmentalCovariates:
         """
         Calculate aggregated environmental covariates from daily weather data.
 
@@ -52,7 +58,7 @@ class YieldEnvCovariateService:
                 environment_id=environment_id,
                 mean_temperature=0.0,
                 total_precipitation=0.0,
-                gdd=0.0
+                gdd=0.0,
             )
 
         total_temp = 0.0
@@ -104,10 +110,15 @@ class YieldEnvCovariateService:
             total_precipitation=total_precip,
             gdd=total_gdd,
             mean_humidity=mean_humidity,
-            mean_wind_speed=mean_wind_speed
+            mean_wind_speed=mean_wind_speed,
         )
 
-    def compute_relationship_matrix(self, covariates: list[EnvironmentalCovariates], kernel: str = "linear", length_scale: float = 1.0) -> np.ndarray:
+    def compute_relationship_matrix(
+        self,
+        covariates: list[EnvironmentalCovariates],
+        kernel: str = "linear",
+        length_scale: float = 1.0,
+    ) -> np.ndarray:
         """
         Compute the environmental relationship matrix (Omega).
 
@@ -133,7 +144,7 @@ class YieldEnvCovariateService:
                 cov.total_precipitation,
                 cov.gdd,
                 cov.mean_humidity if cov.mean_humidity is not None else 0.0,
-                cov.mean_wind_speed if cov.mean_wind_speed is not None else 0.0
+                cov.mean_wind_speed if cov.mean_wind_speed is not None else 0.0,
             ]
             features.append(row)
 
@@ -170,6 +181,7 @@ class YieldEnvCovariateService:
 
         else:
             raise ValueError(f"Unknown kernel type: {kernel}")
+
 
 # Singleton instance
 yield_env_covariate_service = YieldEnvCovariateService()

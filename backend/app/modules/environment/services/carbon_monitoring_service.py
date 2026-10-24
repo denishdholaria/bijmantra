@@ -51,11 +51,7 @@ class CarbonMonitoringService:
     """
 
     @staticmethod
-    def calculate_soc_stock(
-        soc_percent: float,
-        bulk_density: float,
-        depth_cm: int
-    ) -> float:
+    def calculate_soc_stock(soc_percent: float, bulk_density: float, depth_cm: int) -> float:
         """
         Calculate soil organic carbon stock.
 
@@ -85,9 +81,7 @@ class CarbonMonitoringService:
         return round(stock, 2)
 
     @staticmethod
-    def calculate_vegetation_carbon(
-        dry_biomass_t_ha: float
-    ) -> float:
+    def calculate_vegetation_carbon(dry_biomass_t_ha: float) -> float:
         """
         Calculate vegetation carbon from dry biomass.
 
@@ -124,7 +118,7 @@ class CarbonMonitoringService:
         measurement_depth_cm: int = 30,
         confidence_level: float = 0.8,
         gee_image_id: str | None = None,
-        additional_data: dict | None = None
+        additional_data: dict | None = None,
     ) -> CarbonStock:
         """
         Create a new carbon stock record.
@@ -170,7 +164,7 @@ class CarbonMonitoringService:
             measurement_type=measurement_type,
             confidence_level=confidence_level,
             gee_image_id=gee_image_id,
-            additional_data=additional_data
+            additional_data=additional_data,
         )
 
         db.add(carbon_stock)
@@ -193,7 +187,7 @@ class CarbonMonitoringService:
         end_date: date | None = None,
         measurement_type: CarbonMeasurementType | None = None,
         limit: int = 100,
-        offset: int = 0
+        offset: int = 0,
     ) -> list[CarbonStock]:
         """
         Get carbon stocks with filters.
@@ -211,9 +205,7 @@ class CarbonMonitoringService:
         Returns:
             list: List of CarbonStock records
         """
-        query = select(CarbonStock).where(
-            CarbonStock.organization_id == organization_id
-        )
+        query = select(CarbonStock).where(CarbonStock.organization_id == organization_id)
 
         if location_id:
             query = query.where(CarbonStock.location_id == location_id)
@@ -239,7 +231,7 @@ class CarbonMonitoringService:
         organization_id: int,
         location_id: int,
         start_date: date,
-        end_date: date
+        end_date: date,
     ) -> list[dict]:
         """
         Get carbon stock time series for a location.
@@ -266,14 +258,16 @@ class CarbonMonitoringService:
 
         time_series = []
         for stock in stocks:
-            time_series.append({
-                'date': stock.measurement_date.isoformat(),
-                'soil_carbon': stock.soil_carbon_stock,
-                'vegetation_carbon': stock.vegetation_carbon_stock,
-                'total_carbon': stock.total_carbon_stock,
-                'measurement_type': stock.measurement_type.value,
-                'confidence': stock.confidence_level
-            })
+            time_series.append(
+                {
+                    "date": stock.measurement_date.isoformat(),
+                    "soil_carbon": stock.soil_carbon_stock,
+                    "vegetation_carbon": stock.vegetation_carbon_stock,
+                    "total_carbon": stock.total_carbon_stock,
+                    "measurement_type": stock.measurement_type.value,
+                    "confidence": stock.confidence_level,
+                }
+            )
 
         return time_series
 
@@ -285,7 +279,7 @@ class CarbonMonitoringService:
         latitude: float,
         longitude: float,
         measurement_date: date,
-        crop_type: str = "generic"
+        crop_type: str = "generic",
     ) -> CarbonStock | None:
         """
         Estimate carbon stock from satellite imagery.
@@ -321,19 +315,17 @@ class CarbonMonitoringService:
 
         # Estimate vegetation carbon
         veg_data = await gee_service.calculate_vegetation_carbon(
-            latitude, longitude,
-            datetime.combine(measurement_date, datetime.min.time()),
-            crop_type
+            latitude, longitude, datetime.combine(measurement_date, datetime.min.time()), crop_type
         )
 
         if not veg_data:
             logger.warning(f"Vegetation carbon estimation failed for location {location_id}")
             vegetation_carbon = None
-            confidence = soc_data['confidence']
+            confidence = soc_data["confidence"]
         else:
-            vegetation_carbon = veg_data['vegetation_carbon']
+            vegetation_carbon = veg_data["vegetation_carbon"]
             # Combined confidence (average)
-            confidence = (soc_data['confidence'] + veg_data['confidence']) / 2
+            confidence = (soc_data["confidence"] + veg_data["confidence"]) / 2
 
         # Estimate soil carbon stock from SOC percentage
         # Assume standard bulk density and depth if not provided
@@ -341,9 +333,7 @@ class CarbonMonitoringService:
         depth_cm = 30  # Standard depth
 
         soil_carbon_stock = self.calculate_soc_stock(
-            soc_data['soc_estimate'],
-            bulk_density,
-            depth_cm
+            soc_data["soc_estimate"], bulk_density, depth_cm
         )
 
         # Create carbon stock record
@@ -357,14 +347,14 @@ class CarbonMonitoringService:
             vegetation_carbon_stock=vegetation_carbon,
             measurement_depth_cm=depth_cm,
             confidence_level=confidence,
-            gee_image_id=soc_data['image_id'],
+            gee_image_id=soc_data["image_id"],
             additional_data={
-                'soc_percent': soc_data['soc_estimate'],
-                'bulk_density_assumed': bulk_density,
-                'indices': soc_data.get('indices', {}),
-                'vegetation_data': veg_data,
-                'cloud_cover': soc_data['cloud_cover']
-            }
+                "soc_percent": soc_data["soc_estimate"],
+                "bulk_density_assumed": bulk_density,
+                "indices": soc_data.get("indices", {}),
+                "vegetation_data": veg_data,
+                "cloud_cover": soc_data["cloud_cover"],
+            },
         )
 
         logger.info(
@@ -380,7 +370,7 @@ class CarbonMonitoringService:
         organization_id: int,
         location_id: int,
         start_date: date,
-        end_date: date
+        end_date: date,
     ) -> dict | None:
         """
         Calculate carbon sequestration rate over time.
@@ -433,18 +423,19 @@ class CarbonMonitoringService:
         rate_per_year = change / years
 
         return {
-            'initial_carbon': initial.total_carbon_stock,
-            'final_carbon': final.total_carbon_stock,
-            'change': round(change, 2),
-            'rate_per_year': round(rate_per_year, 2),
-            'years': round(years, 2),
-            'initial_date': initial.measurement_date.isoformat(),
-            'final_date': final.measurement_date.isoformat()
+            "initial_carbon": initial.total_carbon_stock,
+            "final_carbon": final.total_carbon_stock,
+            "change": round(change, 2),
+            "rate_per_year": round(rate_per_year, 2),
+            "years": round(years, 2),
+            "initial_date": initial.measurement_date.isoformat(),
+            "final_date": final.measurement_date.isoformat(),
         }
 
 
 # Singleton instance
 _carbon_service = None
+
 
 def get_carbon_monitoring_service() -> CarbonMonitoringService:
     """Get singleton carbon monitoring service instance."""

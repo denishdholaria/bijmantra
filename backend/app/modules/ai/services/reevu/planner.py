@@ -15,6 +15,7 @@ from uuid import uuid4
 
 from app.schemas.reevu_plan import PlanStep, ReevuExecutionPlan
 
+
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -27,94 +28,263 @@ logger = logging.getLogger(__name__)
 # Order is important: more specific patterns checked first.
 DOMAIN_KEYWORDS: dict[str, list[str]] = {
     "genomics": [
-        "genomic", "genome", "snp", "marker", "qtl", "gwas", "haplotype",
-        "allele", "genotype", "genotyping", "sequencing", "dna", "molecular",
-        "linkage", "polymorphism",
+        "genomic",
+        "genome",
+        "snp",
+        "marker",
+        "qtl",
+        "gwas",
+        "haplotype",
+        "allele",
+        "genotype",
+        "genotyping",
+        "sequencing",
+        "dna",
+        "molecular",
+        "linkage",
+        "polymorphism",
     ],
     "weather": [
-        "weather", "climate", "rainfall", "temperature", "humidity",
-        "frost", "drought", "precipitation", "gdd", "growing degree",
-        "solar radiation", "wind",
+        "weather",
+        "climate",
+        "rainfall",
+        "temperature",
+        "humidity",
+        "frost",
+        "drought",
+        "precipitation",
+        "gdd",
+        "growing degree",
+        "solar radiation",
+        "wind",
     ],
     "trials": [
-        "trial", "experiment", "field test", "plot", "nursery",
-        "replication", "block", "treatment", "location",
+        "trial",
+        "experiment",
+        "field test",
+        "plot",
+        "nursery",
+        "replication",
+        "block",
+        "treatment",
+        "location",
     ],
     "field": [
-        "field", "plot", "location", "planting", "harvest date",
-        "crop calendar", "season", "field layout", "rotation",
-        "field management", "field history", "planted", "sowing",
+        "field",
+        "plot",
+        "location",
+        "planting",
+        "harvest date",
+        "crop calendar",
+        "season",
+        "field layout",
+        "rotation",
+        "field management",
+        "field history",
+        "planted",
+        "sowing",
     ],
     "phenotyping": [
-        "observation", "phenotype", "trait data", "field data", "scoring",
-        "measurement", "phenotypic", "observation variable", "phenotyping",
-        "plant height", "grain yield", "days to flowering",
+        "observation",
+        "phenotype",
+        "trait data",
+        "field data",
+        "scoring",
+        "measurement",
+        "phenotypic",
+        "observation variable",
+        "phenotyping",
+        "plant height",
+        "grain yield",
+        "days to flowering",
     ],
     "protocols": [
-        "protocol", "protocols", "speed breeding", "photoperiod", "growth chamber",
-        "generation", "generations per year", "accelerated breeding",
+        "protocol",
+        "protocols",
+        "speed breeding",
+        "photoperiod",
+        "growth chamber",
+        "generation",
+        "generations per year",
+        "accelerated breeding",
     ],
     "analytics": [
-        "statistic", "analysis", "trend", "predict", "forecast",
-        "model", "regression", "correlation", "compare", "rank",
-        "performance", "yield gap", "stability",
+        "statistic",
+        "analysis",
+        "trend",
+        "predict",
+        "forecast",
+        "model",
+        "regression",
+        "correlation",
+        "compare",
+        "rank",
+        "performance",
+        "yield gap",
+        "stability",
     ],
     "breeding": [
-        "breed", "cross", "hybrid", "variety", "cultivar", "germplasm",
-        "parent", "selection", "pedigree", "trait", "phenotype",
-        "resistance", "tolerance", "seed", "crop",
+        "breed",
+        "cross",
+        "hybrid",
+        "variety",
+        "cultivar",
+        "germplasm",
+        "parent",
+        "selection",
+        "pedigree",
+        "trait",
+        "phenotype",
+        "resistance",
+        "tolerance",
+        "seed",
+        "crop",
     ],
     "seed_ops": [
-        "seed lot", "seed stock", "inventory", "seed request", "availability",
-        "seed quantity", "storage", "viability", "accession inventory",
-        "seed bank", "seed supply", "germplasm stock",
+        "seed lot",
+        "seed stock",
+        "inventory",
+        "seed request",
+        "availability",
+        "seed quantity",
+        "storage",
+        "viability",
+        "accession inventory",
+        "seed bank",
+        "seed supply",
+        "germplasm stock",
     ],
     "soil": [
-        "soil", "nutrient", "pH", "organic matter", "nitrogen", "phosphorus",
-        "potassium", "soil type", "soil health", "fertility", "soil analysis",
-        "soil test", "NPK", "soil profile", "soil texture", "soil moisture",
+        "soil",
+        "nutrient",
+        "pH",
+        "organic matter",
+        "nitrogen",
+        "phosphorus",
+        "potassium",
+        "soil type",
+        "soil health",
+        "fertility",
+        "soil analysis",
+        "soil test",
+        "NPK",
+        "soil profile",
+        "soil texture",
+        "soil moisture",
     ],
     "pest_disease": [
-        "disease", "pest", "pathogen", "insect", "fungal",
-        "bacterial", "rust", "blight", "wilt", "aphid", "borer",
-        "susceptible", "susceptibility", "scouting",
-        "mildew", "nematode", "pest pressure", "disease pressure",
-        "disease resistance", "pest scouting",
+        "disease",
+        "pest",
+        "pathogen",
+        "insect",
+        "fungal",
+        "bacterial",
+        "rust",
+        "blight",
+        "wilt",
+        "aphid",
+        "borer",
+        "susceptible",
+        "susceptibility",
+        "scouting",
+        "mildew",
+        "nematode",
+        "pest pressure",
+        "disease pressure",
+        "disease resistance",
+        "pest scouting",
     ],
     "sensors": [
-        "sensor", "IoT", "telemetry", "soil moisture sensor", "data logger",
-        "sensor reading", "device reading", "environmental data",
-        "monitoring station", "weather station sensor",
+        "sensor",
+        "IoT",
+        "telemetry",
+        "soil moisture sensor",
+        "data logger",
+        "sensor reading",
+        "device reading",
+        "environmental data",
+        "monitoring station",
+        "weather station sensor",
     ],
     "spatial": [
-        "map", "spatial", "nearby", "within", "radius", "proximity",
-        "GIS", "region", "km", "miles", "area", "near", "closest",
-        "distance", "coordinates", "location map",
+        "map",
+        "spatial",
+        "nearby",
+        "within",
+        "radius",
+        "proximity",
+        "GIS",
+        "region",
+        "km",
+        "miles",
+        "area",
+        "near",
+        "closest",
+        "distance",
+        "coordinates",
+        "location map",
     ],
     "climate": [
-        "climate change", "SSP", "future climate", "climate risk",
-        "climate projection", "global warming", "adaptation", "2050",
-        "temperature rise", "rainfall change", "climate scenario",
+        "climate change",
+        "SSP",
+        "future climate",
+        "climate risk",
+        "climate projection",
+        "global warming",
+        "adaptation",
+        "2050",
+        "temperature rise",
+        "rainfall change",
+        "climate scenario",
     ],
     "commercial": [
-        "variety release", "market demand", "licensing", "royalty",
-        "commercial", "market", "price", "revenue", "released variety",
-        "variety registration", "seed market",
+        "variety release",
+        "market demand",
+        "licensing",
+        "royalty",
+        "commercial",
+        "market",
+        "price",
+        "revenue",
+        "released variety",
+        "variety registration",
+        "seed market",
     ],
     "harvest": [
-        "harvest", "yield data", "quality grade", "post-harvest",
-        "storage loss", "moisture content", "harvested", "crop yield",
-        "harvest record", "threshing", "milling",
+        "harvest",
+        "yield data",
+        "quality grade",
+        "post-harvest",
+        "storage loss",
+        "moisture content",
+        "harvested",
+        "crop yield",
+        "harvest record",
+        "threshing",
+        "milling",
     ],
     "nursery": [
-        "nursery", "seedling", "transplant", "irrigation schedule",
-        "fertilizer schedule", "crop management", "growth stage",
-        "planting schedule", "nursery management",
+        "nursery",
+        "seedling",
+        "transplant",
+        "irrigation schedule",
+        "fertilizer schedule",
+        "crop management",
+        "growth stage",
+        "planting schedule",
+        "nursery management",
     ],
     "vision": [
-        "identify disease", "plant image", "leaf photo", "visual scan",
-        "image analysis", "photo", "camera", "scan leaf",
-        "disease identification", "plant counting",
+        "identify disease",
+        "plant image",
+        "leaf photo",
+        "visual scan",
+        "image analysis",
+        "photo",
+        "camera",
+        "scan leaf",
+        "disease identification",
+        "plant counting",
     ],
 }
 
@@ -238,7 +408,11 @@ SEED_OPS_TERMS: tuple[str, ...] = (
 
 # Function name prefixes that indicate deterministic computation.
 DETERMINISTIC_PREFIXES: tuple[str, ...] = (
-    "calculate_", "analyze_", "predict_", "compute_", "estimate_",
+    "calculate_",
+    "analyze_",
+    "predict_",
+    "compute_",
+    "estimate_",
 )
 
 
@@ -288,36 +462,36 @@ def _dependency_hints(domains: list[str]) -> dict[str, set[str]]:
 
 def _normalize_tokens(text: str) -> list[str]:
     """Lightweight token normalization and stemming."""
-    text = re.sub(r'[^\w\s]', ' ', text.lower())
+    text = re.sub(r"[^\w\s]", " ", text.lower())
     words = text.split()
     stemmed = []
     for w in words:
-        if w.endswith('ing') and len(w) > 4:
+        if w.endswith("ing") and len(w) > 4:
             stemmed.append(w[:-3])
-        elif w.endswith('ies') and len(w) > 4:
-            stemmed.append(w[:-3] + 'y')
-        elif w.endswith('s') and len(w) > 3 and not w.endswith('ss'):
+        elif w.endswith("ies") and len(w) > 4:
+            stemmed.append(w[:-3] + "y")
+        elif w.endswith("s") and len(w) > 3 and not w.endswith("ss"):
             stemmed.append(w[:-1])
-        elif w.endswith('ed') and len(w) > 4:
+        elif w.endswith("ed") and len(w) > 4:
             stemmed.append(w[:-2])
         else:
             stemmed.append(w)
     return stemmed
+
 
 def _nlp_detect_domains(message: str) -> dict[str, float]:
     """NLP-assisted domain detection with scoring."""
     message_lower = message.lower()
     tokens = _normalize_tokens(message)
     token_set = set(tokens)
-    
+
     scores: dict[str, float] = {d: 0.0 for d in DOMAIN_ORDER.keys()}
-    
+
     # 1. Base keyword matching with lemmatization
     for domain, keywords in DOMAIN_KEYWORDS.items():
         for kw in keywords:
-            if (
-                (" " in kw and kw in message_lower)
-                or (" " not in kw and re.search(rf"(?<!\w){re.escape(kw)}(?!\w)", message_lower))
+            if (" " in kw and kw in message_lower) or (
+                " " not in kw and re.search(rf"(?<!\w){re.escape(kw)}(?!\w)", message_lower)
             ):
                 scores[domain] += 1.0
             else:
@@ -359,7 +533,7 @@ def _nlp_detect_domains(message: str) -> dict[str, float]:
         "disease pattern": ["analytics"],
         "selection index": ["analytics"],
     }
-    
+
     # Remove hyphens for implicit phrase matching
     msg_clean = message_lower.replace("-", " ")
     for phrase, domains in implicit_cues.items():
@@ -384,54 +558,64 @@ def _nlp_detect_domains(message: str) -> dict[str, float]:
 
     # Observation-first phenotype questions should not route to breeding only
     # because they contain generic words such as "trait" or "phenotype".
-    if scores.get("phenotyping", 0.0) > 0 and any(
-        term in message_lower for term in PHENOTYPING_OBSERVATION_TERMS
-    ) and not any(term in message_lower for term in BREEDING_ENTITY_TERMS):
+    if (
+        scores.get("phenotyping", 0.0) > 0
+        and any(term in message_lower for term in PHENOTYPING_OBSERVATION_TERMS)
+        and not any(term in message_lower for term in BREEDING_ENTITY_TERMS)
+    ):
         scores["breeding"] = max(0.0, scores["breeding"] - 1.0)
 
-    if scores.get("field", 0.0) > 0 and any(
-        term in message_lower for term in FIELD_OPS_TERMS
-    ) and not any(term in message_lower for term in TRIAL_EXPLICIT_TERMS):
+    if (
+        scores.get("field", 0.0) > 0
+        and any(term in message_lower for term in FIELD_OPS_TERMS)
+        and not any(term in message_lower for term in TRIAL_EXPLICIT_TERMS)
+    ):
         scores["trials"] = max(0.0, scores["trials"] - 1.0)
 
-    if scores.get("field", 0.0) > 0 and any(
-        term in message_lower for term in FIELD_OPS_TERMS
-    ) and not any(term in message_lower for term in BREEDING_ENTITY_TERMS):
+    if (
+        scores.get("field", 0.0) > 0
+        and any(term in message_lower for term in FIELD_OPS_TERMS)
+        and not any(term in message_lower for term in BREEDING_ENTITY_TERMS)
+    ):
         scores["breeding"] = max(0.0, scores["breeding"] - 2.0)
 
-    if scores.get("phenotyping", 0.0) > 0 and any(
-        term in message_lower for term in PHENOTYPING_OBSERVATION_TERMS
-    ) and not any(
-        term in message_lower
-        for term in (
-            "plot",
-            "location",
-            "planting",
-            "harvest date",
-            "crop calendar",
-            "field layout",
-            "rotation",
-            "field management",
-            "field history",
-            "planted",
-            "sowing",
+    if (
+        scores.get("phenotyping", 0.0) > 0
+        and any(term in message_lower for term in PHENOTYPING_OBSERVATION_TERMS)
+        and not any(
+            term in message_lower
+            for term in (
+                "plot",
+                "location",
+                "planting",
+                "harvest date",
+                "crop calendar",
+                "field layout",
+                "rotation",
+                "field management",
+                "field history",
+                "planted",
+                "sowing",
+            )
         )
     ):
         scores["field"] = max(0.0, scores["field"] - 1.0)
 
-    if scores.get("seed_ops", 0.0) > 0 and any(
-        term in message_lower for term in SEED_OPS_TERMS
-    ) and not any(term in message_lower for term in BREEDING_ENTITY_TERMS):
+    if (
+        scores.get("seed_ops", 0.0) > 0
+        and any(term in message_lower for term in SEED_OPS_TERMS)
+        and not any(term in message_lower for term in BREEDING_ENTITY_TERMS)
+    ):
         scores["breeding"] = max(0.0, scores["breeding"] - 1.0)
 
     return scores
+
 
 def _detect_domains(message: str) -> list[str]:
     """Return sorted list of domains detected in the user message."""
     scores = _nlp_detect_domains(message)
     detected = {domain for domain, score in scores.items() if score >= 0.8}
     return sorted(detected, key=lambda d: DOMAIN_ORDER.get(d, 99))
-
 
 
 def _step_description(domain: str) -> str:
@@ -457,7 +641,6 @@ def _step_description(domain: str) -> str:
         "analytics": "Run analytical computations and statistical comparisons",
     }
     return descriptions.get(domain, f"Execute {domain} data retrieval")
-
 
 
 def _expected_outputs(domain: str) -> list[str]:
@@ -503,17 +686,13 @@ class ReevuPlanner:
         *,
         nlp_enabled: bool | None = None,
         dag_enabled: bool | None = None,
-        embedding_service: "DomainEmbeddingService | None" = None,
+        embedding_service: DomainEmbeddingService | None = None,
     ) -> None:
         self.nlp_enabled = (
-            _env_flag("REEVU_PLANNER_NLP_ENABLED", True)
-            if nlp_enabled is None
-            else nlp_enabled
+            _env_flag("REEVU_PLANNER_NLP_ENABLED", True) if nlp_enabled is None else nlp_enabled
         )
         self.dag_enabled = (
-            _env_flag("REEVU_PLANNER_DAG_ENABLED", True)
-            if dag_enabled is None
-            else dag_enabled
+            _env_flag("REEVU_PLANNER_DAG_ENABLED", True) if dag_enabled is None else dag_enabled
         )
         self._embedding_service = embedding_service
 
@@ -535,10 +714,7 @@ class ReevuPlanner:
         """Build ordered domain execution path from dependency DAG."""
         unique_domains = sorted(set(domains), key=lambda d: DOMAIN_ORDER.get(d, 99))
         dependency_map = _dependency_hints(unique_domains)
-        in_degree = {
-            domain: len(dependency_map.get(domain, set()))
-            for domain in unique_domains
-        }
+        in_degree = {domain: len(dependency_map.get(domain, set())) for domain in unique_domains}
         dependents: dict[str, list[str]] = {domain: [] for domain in unique_domains}
 
         for domain, prerequisites in dependency_map.items():
@@ -614,7 +790,10 @@ class ReevuPlanner:
             step_id = f"step-{idx + 1}"
             is_deterministic = bool(
                 domain == "analytics"
-                or (function_call_name is not None and function_call_name.startswith(DETERMINISTIC_PREFIXES))
+                or (
+                    function_call_name is not None
+                    and function_call_name.startswith(DETERMINISTIC_PREFIXES)
+                )
             )
 
             prerequisites: list[str] = []
@@ -651,7 +830,7 @@ class ReevuPlanner:
     async def build_plan_async(
         self,
         message: str,
-        db: "AsyncSession | None" = None,
+        db: AsyncSession | None = None,
         *,
         function_call_name: str | None = None,
     ) -> ReevuExecutionPlan:

@@ -3,7 +3,7 @@ Demo Germplasm Seeder
 
 Seeds demo germplasm data into the "Demo Organization" for sandboxed demo access.
 Demo users (demo@bijmantra.org) log into this organization and see only demo data.
-Production organizations are completely isolated.
+Non-demo organizations are kept separate.
 """
 
 import logging
@@ -136,7 +136,7 @@ def get_or_create_demo_organization(db: Session):
     if not org:
         org = Organization(
             name=DEMO_DATASET_ORG_NAME,
-            description="Sandboxed demo organization for showcasing Bijmantra. Data here is isolated from production.",
+            description="Sandboxed organization containing only seeded demonstration data.",
             contact_email=DEMO_DATASET_USER_EMAIL,
             website="https://bijmantra.org/demo",
             is_active=True,

@@ -413,22 +413,66 @@ class VarietyLicensingService:
     def get_protection_types(self) -> list[dict]:
         """Get available protection types"""
         return [
-            {"code": "pvp", "name": "Plant Variety Protection", "description": "Protection under UPOV convention"},
-            {"code": "pbr", "name": "Plant Breeders Rights", "description": "Rights for plant breeders"},
-            {"code": "patent", "name": "Patent", "description": "Utility patent for plant varieties"},
-            {"code": "trademark", "name": "Trademark", "description": "Brand protection for variety name"},
-            {"code": "trade_secret", "name": "Trade Secret", "description": "Proprietary breeding methods"},
+            {
+                "code": "pvp",
+                "name": "Plant Variety Protection",
+                "description": "Protection under UPOV convention",
+            },
+            {
+                "code": "pbr",
+                "name": "Plant Breeders Rights",
+                "description": "Rights for plant breeders",
+            },
+            {
+                "code": "patent",
+                "name": "Patent",
+                "description": "Utility patent for plant varieties",
+            },
+            {
+                "code": "trademark",
+                "name": "Trademark",
+                "description": "Brand protection for variety name",
+            },
+            {
+                "code": "trade_secret",
+                "name": "Trade Secret",
+                "description": "Proprietary breeding methods",
+            },
         ]
 
     def get_license_types(self) -> list[dict]:
         """Get available license types"""
         return [
-            {"code": "exclusive", "name": "Exclusive License", "description": "Sole rights in territory"},
-            {"code": "non_exclusive", "name": "Non-Exclusive License", "description": "Shared rights"},
-            {"code": "research", "name": "Research License", "description": "For research purposes only"},
-            {"code": "evaluation", "name": "Evaluation License", "description": "Trial/evaluation period"},
-            {"code": "production", "name": "Production License", "description": "Seed production rights"},
-            {"code": "marketing", "name": "Marketing License", "description": "Sales and distribution rights"},
+            {
+                "code": "exclusive",
+                "name": "Exclusive License",
+                "description": "Sole rights in territory",
+            },
+            {
+                "code": "non_exclusive",
+                "name": "Non-Exclusive License",
+                "description": "Shared rights",
+            },
+            {
+                "code": "research",
+                "name": "Research License",
+                "description": "For research purposes only",
+            },
+            {
+                "code": "evaluation",
+                "name": "Evaluation License",
+                "description": "Trial/evaluation period",
+            },
+            {
+                "code": "production",
+                "name": "Production License",
+                "description": "Seed production rights",
+            },
+            {
+                "code": "marketing",
+                "name": "Marketing License",
+                "description": "Sales and distribution rights",
+            },
         ]
 
     def get_statistics(self) -> dict:

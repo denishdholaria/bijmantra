@@ -27,7 +27,7 @@ class SeedlotSearchService:
         germplasm_id: int | None = None,
         location_id: int | None = None,
         program_id: int | None = None,
-        limit: int = 50
+        limit: int = 50,
     ) -> list[dict[str, Any]]:
         """Search seedlots with filters.
 
@@ -50,7 +50,7 @@ class SeedlotSearchService:
             .options(
                 selectinload(Seedlot.germplasm),
                 selectinload(Seedlot.location),
-                selectinload(Seedlot.program)
+                selectinload(Seedlot.program),
             )
             .where(Seedlot.organization_id == organization_id)
             .limit(limit)
@@ -81,38 +81,43 @@ class SeedlotSearchService:
 
         results = []
         for s in seedlots:
-            results.append({
-                "id": str(s.id),
-                "seedlot_db_id": s.seedlot_db_id,
-                "name": s.seedlot_name,
-                "description": s.seedlot_description or "",
-                "count": s.count,
-                "units": s.units,
-                "storage_location": s.storage_location,
-                "source_collection": s.source_collection,
-                "creation_date": str(s.creation_date) if s.creation_date else None,
-                "germplasm": {
-                    "id": str(s.germplasm.id),
-                    "name": s.germplasm.germplasm_name,
-                    "accession": s.germplasm.accession_number,
-                } if s.germplasm else None,
-                "location": {
-                    "id": str(s.location.id),
-                    "name": s.location.location_name,
-                } if s.location else None,
-                "program": {
-                    "id": str(s.program.id),
-                    "name": s.program.program_name,
-                } if s.program else None,
-            })
+            results.append(
+                {
+                    "id": str(s.id),
+                    "seedlot_db_id": s.seedlot_db_id,
+                    "name": s.seedlot_name,
+                    "description": s.seedlot_description or "",
+                    "count": s.count,
+                    "units": s.units,
+                    "storage_location": s.storage_location,
+                    "source_collection": s.source_collection,
+                    "creation_date": str(s.creation_date) if s.creation_date else None,
+                    "germplasm": {
+                        "id": str(s.germplasm.id),
+                        "name": s.germplasm.germplasm_name,
+                        "accession": s.germplasm.accession_number,
+                    }
+                    if s.germplasm
+                    else None,
+                    "location": {
+                        "id": str(s.location.id),
+                        "name": s.location.location_name,
+                    }
+                    if s.location
+                    else None,
+                    "program": {
+                        "id": str(s.program.id),
+                        "name": s.program.program_name,
+                    }
+                    if s.program
+                    else None,
+                }
+            )
 
         return results
 
     async def get_by_id(
-        self,
-        db: AsyncSession,
-        organization_id: int,
-        seedlot_id: str
+        self, db: AsyncSession, organization_id: int, seedlot_id: str
     ) -> dict[str, Any] | None:
         """Get seedlot by ID with full details.
 
@@ -132,7 +137,7 @@ class SeedlotSearchService:
                 selectinload(Seedlot.germplasm),
                 selectinload(Seedlot.location),
                 selectinload(Seedlot.program),
-                selectinload(Seedlot.transactions)
+                selectinload(Seedlot.transactions),
             )
             .where(Seedlot.organization_id == organization_id)
             .where(Seedlot.id == int(seedlot_id))
@@ -160,16 +165,22 @@ class SeedlotSearchService:
                 "name": s.germplasm.germplasm_name,
                 "accession": s.germplasm.accession_number,
                 "species": s.germplasm.species,
-            } if s.germplasm else None,
+            }
+            if s.germplasm
+            else None,
             "location": {
                 "id": str(s.location.id),
                 "name": s.location.location_name,
                 "country": s.location.country_name,
-            } if s.location else None,
+            }
+            if s.location
+            else None,
             "program": {
                 "id": str(s.program.id),
                 "name": s.program.program_name,
-            } if s.program else None,
+            }
+            if s.program
+            else None,
             "transactions": [
                 {
                     "id": str(t.id),
@@ -184,11 +195,7 @@ class SeedlotSearchService:
         }
 
     async def get_by_germplasm(
-        self,
-        db: AsyncSession,
-        organization_id: int,
-        germplasm_id: int,
-        limit: int = 20
+        self, db: AsyncSession, organization_id: int, germplasm_id: int, limit: int = 20
     ) -> list[dict[str, Any]]:
         """Get all seedlots for a germplasm.
 
@@ -202,17 +209,11 @@ class SeedlotSearchService:
             List of seedlot dictionaries
         """
         return await self.search(
-            db=db,
-            organization_id=organization_id,
-            germplasm_id=germplasm_id,
-            limit=limit
+            db=db, organization_id=organization_id, germplasm_id=germplasm_id, limit=limit
         )
 
     async def check_viability(
-        self,
-        db: AsyncSession,
-        organization_id: int,
-        seedlot_id: str
+        self, db: AsyncSession, organization_id: int, seedlot_id: str
     ) -> dict[str, Any]:
         """Check seed viability for a seedlot.
 
@@ -236,7 +237,7 @@ class SeedlotSearchService:
                 "seedlot_id": seedlot_id,
                 "found": False,
                 "viability": None,
-                "message": "Seedlot not found"
+                "message": "Seedlot not found",
             }
 
         # Check for viability data in additional_info
@@ -271,10 +272,16 @@ class SeedlotSearchService:
             "age_years": round(age_years, 1) if age_years else None,
             "last_viability_test": last_viability_test,
             "tested_viability_percent": viability_percent,
-            "estimated_viability_percent": round(estimated_viability, 1) if estimated_viability else None,
-            "viability_status": self._get_viability_status(viability_percent or estimated_viability),
-            "recommendation": self._get_viability_recommendation(viability_percent or estimated_viability, age_years),
-            "message": f"Seedlot '{seedlot.get('name')}' viability assessment"
+            "estimated_viability_percent": round(estimated_viability, 1)
+            if estimated_viability
+            else None,
+            "viability_status": self._get_viability_status(
+                viability_percent or estimated_viability
+            ),
+            "recommendation": self._get_viability_recommendation(
+                viability_percent or estimated_viability, age_years
+            ),
+            "message": f"Seedlot '{seedlot.get('name')}' viability assessment",
         }
 
     def _get_viability_status(self, viability: float | None) -> str:
@@ -291,7 +298,9 @@ class SeedlotSearchService:
             return "POOR"
         return "CRITICAL"
 
-    def _get_viability_recommendation(self, viability: float | None, age_years: float | None) -> str:
+    def _get_viability_recommendation(
+        self, viability: float | None, age_years: float | None
+    ) -> str:
         """Get recommendation based on viability."""
         if viability is None:
             return "Viability test recommended - no data available"
@@ -305,11 +314,7 @@ class SeedlotSearchService:
             return "Urgent regeneration required - viability declining"
         return "Critical: Immediate regeneration or rescue crossing recommended"
 
-    async def get_statistics(
-        self,
-        db: AsyncSession,
-        organization_id: int
-    ) -> dict[str, int]:
+    async def get_statistics(self, db: AsyncSession, organization_id: int) -> dict[str, int]:
         """Get seedlot statistics from database.
 
         Args:
@@ -322,33 +327,29 @@ class SeedlotSearchService:
         from app.models.germplasm import Seedlot, SeedlotTransaction
 
         # Total seedlots
-        total_stmt = (
-            select(func.count(Seedlot.id))
-            .where(Seedlot.organization_id == organization_id)
+        total_stmt = select(func.count(Seedlot.id)).where(
+            Seedlot.organization_id == organization_id
         )
         total_result = await db.execute(total_stmt)
         total = total_result.scalar() or 0
 
         # Total seed count
-        count_stmt = (
-            select(func.sum(Seedlot.count))
-            .where(Seedlot.organization_id == organization_id)
+        count_stmt = select(func.sum(Seedlot.count)).where(
+            Seedlot.organization_id == organization_id
         )
         count_result = await db.execute(count_stmt)
         total_seeds = count_result.scalar() or 0
 
         # Unique germplasm in seedlots
-        germplasm_stmt = (
-            select(func.count(func.distinct(Seedlot.germplasm_id)))
-            .where(Seedlot.organization_id == organization_id)
+        germplasm_stmt = select(func.count(func.distinct(Seedlot.germplasm_id))).where(
+            Seedlot.organization_id == organization_id
         )
         germplasm_result = await db.execute(germplasm_stmt)
         germplasm_count = germplasm_result.scalar() or 0
 
         # Transaction count
-        transaction_stmt = (
-            select(func.count(SeedlotTransaction.id))
-            .where(SeedlotTransaction.organization_id == organization_id)
+        transaction_stmt = select(func.count(SeedlotTransaction.id)).where(
+            SeedlotTransaction.organization_id == organization_id
         )
         transaction_result = await db.execute(transaction_stmt)
         transaction_count = transaction_result.scalar() or 0

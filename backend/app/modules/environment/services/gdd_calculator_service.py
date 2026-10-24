@@ -44,6 +44,7 @@ logger = logging.getLogger(__name__)
 
 class CropType(Enum):
     """Standard crop types with their base temperatures."""
+
     CORN = ("corn", 10.0)
     MAIZE = ("maize", 10.0)  # Alias for corn
     WHEAT = ("wheat", 0.0)
@@ -60,16 +61,18 @@ class CropType(Enum):
 
 class DataQuality(Enum):
     """Data quality levels for temperature inputs."""
+
     EXCELLENT = 1.0  # Complete, validated data
-    GOOD = 0.8       # Minor gaps or interpolation
-    FAIR = 0.6       # Significant interpolation or old data
-    POOR = 0.4       # Major data issues or very old data
-    UNRELIABLE = 0.2 # Severely compromised data
+    GOOD = 0.8  # Minor gaps or interpolation
+    FAIR = 0.6  # Significant interpolation or old data
+    POOR = 0.4  # Major data issues or very old data
+    UNRELIABLE = 0.2  # Severely compromised data
 
 
 @dataclass
 class TemperatureData:
     """Temperature data point with quality metadata."""
+
     date: date
     temp_max: float
     temp_min: float
@@ -146,7 +149,7 @@ class GDDCalculatorService:
             ("Tasseling", 800),
             ("Silking", 900),
             ("Grain Fill", 1200),
-            ("Maturity", 1400)
+            ("Maturity", 1400),
         ],
         "wheat": [
             ("Planting", 0),
@@ -155,7 +158,7 @@ class GDDCalculatorService:
             ("Stem Extension", 700),
             ("Heading", 1000),
             ("Grain Fill", 1250),
-            ("Maturity", 1500)
+            ("Maturity", 1500),
         ],
         "rice": [
             ("Planting", 0),
@@ -164,7 +167,7 @@ class GDDCalculatorService:
             ("Panicle Initiation", 600),
             ("Heading", 900),
             ("Grain Fill", 1050),
-            ("Maturity", 1200)
+            ("Maturity", 1200),
         ],
         "soybean": [
             ("Planting", 0),
@@ -173,8 +176,8 @@ class GDDCalculatorService:
             ("Flowering", 500),
             ("Pod Set", 750),
             ("Pod Fill", 1000),
-            ("Maturity", 1300)
-        ]
+            ("Maturity", 1300),
+        ],
     }
 
     def __init__(self):
@@ -182,11 +185,7 @@ class GDDCalculatorService:
         self.logger = logging.getLogger(__name__)
 
     def calculate_daily_gdd(
-        self,
-        temp_max: float,
-        temp_min: float,
-        base_temp: float,
-        method: str = "standard"
+        self, temp_max: float, temp_min: float, base_temp: float, method: str = "standard"
     ) -> tuple[float, dict[str, Any]]:
         """
         Calculate Growing Degree Days for a single day.
@@ -207,7 +206,9 @@ class GDDCalculatorService:
         """
         # Validate inputs
         if temp_max < temp_min:
-            raise ValueError(f"Maximum temperature ({temp_max}°C) cannot be less than minimum ({temp_min}°C)")
+            raise ValueError(
+                f"Maximum temperature ({temp_max}°C) cannot be less than minimum ({temp_min}°C)"
+            )
 
         if temp_max < -50 or temp_max > 60:
             self.logger.warning(f"Extreme maximum temperature detected: {temp_max}°C")
@@ -239,7 +240,7 @@ class GDDCalculatorService:
             "average_temperature": round(avg_temp, 2),
             "temperature_range": round(temp_max - temp_min, 2),
             "base_exceeded": avg_temp > base_temp,
-            "calculation_timestamp": datetime.utcnow().isoformat()
+            "calculation_timestamp": datetime.utcnow().isoformat(),
         }
 
         return round(gdd, 2), metadata
@@ -248,7 +249,7 @@ class GDDCalculatorService:
         self,
         temperature_data: list[TemperatureData],
         base_temp: float,
-        start_date: date | None = None
+        start_date: date | None = None,
     ) -> list[GDDCalculationResult]:
         """
         Calculate cumulative GDD over a period with quality tracking.
@@ -276,9 +277,7 @@ class GDDCalculatorService:
         for temp_data in sorted_data:
             # Calculate daily GDD
             daily_gdd, metadata = self.calculate_daily_gdd(
-                temp_data.temp_max,
-                temp_data.temp_min,
-                base_temp
+                temp_data.temp_max, temp_data.temp_min, base_temp
             )
 
             cumulative_gdd += daily_gdd
@@ -288,7 +287,7 @@ class GDDCalculatorService:
                 temp_data.temp_max,
                 temp_data.temp_min,
                 [d.temp_max for d in sorted_data[-7:] if d.date < temp_data.date],
-                [d.temp_min for d in sorted_data[-7:] if d.date < temp_data.date]
+                [d.temp_min for d in sorted_data[-7:] if d.date < temp_data.date],
             )
 
             # Create result
@@ -304,7 +303,7 @@ class GDDCalculatorService:
                 weather_source=temp_data.source,
                 is_interpolated=temp_data.is_interpolated,
                 has_data_gaps=False,  # Will be set by caller if needed
-                outlier_detected=outlier_detected
+                outlier_detected=outlier_detected,
             )
 
             results.append(result)
@@ -316,7 +315,7 @@ class GDDCalculatorService:
         crop_name: str,
         cumulative_gdd: float,
         planting_date: date,
-        current_date: date | None = None
+        current_date: date | None = None,
     ) -> GrowthStagePrediction:
         """
         Predict crop growth stages based on accumulated GDD.
@@ -389,12 +388,11 @@ class GDDCalculatorService:
             confidence=confidence,
             maturity_gdd=maturity_gdd,
             predicted_maturity_date=predicted_maturity_date,
-            maturity_confidence=maturity_confidence
+            maturity_confidence=maturity_confidence,
         )
 
     def validate_temperature_data(
-        self,
-        temp_data: TemperatureData
+        self, temp_data: TemperatureData
     ) -> tuple[bool, list[str], DataQuality]:
         """
         Validate temperature data and assess quality.
@@ -418,7 +416,9 @@ class GDDCalculatorService:
             is_valid = False
 
         if temp_data.temp_max <= temp_data.temp_min:
-            warnings.append(f"Maximum temp ({temp_data.temp_max}°C) not greater than minimum ({temp_data.temp_min}°C)")
+            warnings.append(
+                f"Maximum temp ({temp_data.temp_max}°C) not greater than minimum ({temp_data.temp_min}°C)"
+            )
             is_valid = False
 
         # Check temperature range reasonableness
@@ -468,7 +468,7 @@ class GDDCalculatorService:
             "winter_wheat": CropType.WHEAT.base_temp,
             "spring_wheat": CropType.WHEAT.base_temp,
             "soybeans": CropType.SOYBEAN.base_temp,
-            "soya": CropType.SOYBEAN.base_temp
+            "soya": CropType.SOYBEAN.base_temp,
         }
 
         if crop_key in aliases:
@@ -483,7 +483,7 @@ class GDDCalculatorService:
         temp_max: float,
         temp_min: float,
         recent_max_temps: list[float],
-        recent_min_temps: list[float]
+        recent_min_temps: list[float],
     ) -> bool:
         """
         Detect if temperature readings are outliers compared to recent data.
@@ -504,8 +504,12 @@ class GDDCalculatorService:
         max_mean = sum(recent_max_temps) / len(recent_max_temps)
         min_mean = sum(recent_min_temps) / len(recent_min_temps)
 
-        max_std = math.sqrt(sum((x - max_mean) ** 2 for x in recent_max_temps) / len(recent_max_temps))
-        min_std = math.sqrt(sum((x - min_mean) ** 2 for x in recent_min_temps) / len(recent_min_temps))
+        max_std = math.sqrt(
+            sum((x - max_mean) ** 2 for x in recent_max_temps) / len(recent_max_temps)
+        )
+        min_std = math.sqrt(
+            sum((x - min_mean) ** 2 for x in recent_min_temps) / len(recent_min_temps)
+        )
 
         # Check if current temps are more than 2 standard deviations away
         max_outlier = abs(temp_max - max_mean) > 2 * max_std

@@ -9,8 +9,8 @@ The admin user is required for:
 - User management
 - Organization creation
 
-This is NOT demo data - it's the bootstrap admin account.
-Password should be changed immediately after first login in production.
+This is NOT demo data; it is the legacy prototype's bootstrap admin account.
+Replace bootstrap credentials before using any nonlocal environment.
 """
 
 import logging
@@ -42,22 +42,22 @@ def _password_matches(plain_password: str, hashed_password: str | None) -> bool:
         return False
 
 
-def get_or_create_production_organization(db: Session):
-    """Get or create the Production Organization for admin/real users"""
+def get_or_create_standard_organization(db: Session):
+    """Get or create the standard legacy-prototype organization."""
     from app.models.core import Organization
 
     org = db.query(Organization).filter(Organization.name == "BijMantra HQ").first()
     if not org:
         org = Organization(
             name="BijMantra HQ",
-            description="Production organization for BijMantra administrators and real users.",
+            description="Standard organization for legacy-prototype administrators.",
             contact_email="admin@bijmantra.org",
             website="https://bijmantra.org",
             is_active=True,
         )
         db.add(org)
         db.flush()
-        logger.info(f"Created Production Organization 'BijMantra HQ' with id={org.id}")
+        logger.info("Created standard organization 'BijMantra HQ' with id=%s", org.id)
     return org
 
 
@@ -111,10 +111,9 @@ class AdminUserSeeder(BaseSeeder):
     Seeds the initial admin user.
 
     This seeder ALWAYS runs - it is not controlled by SEED_DEMO_DATA.
-    Every deployment needs an admin user for initial setup.
+    Every configured prototype environment needs an admin user for initial setup.
 
-    In production, set ADMIN_PASSWORD environment variable.
-    Default password is only for development.
+    Set ADMIN_PASSWORD outside isolated local development.
     """
 
     name = "admin_user"
@@ -123,7 +122,7 @@ class AdminUserSeeder(BaseSeeder):
 
     def should_run(self, env: str = "dev") -> bool:
         """
-        Admin user should ALWAYS be created, even in production.
+        Admin user should be created in every configured prototype environment.
         Override base class to ignore SEED_DEMO_DATA setting.
         """
         return True
@@ -132,27 +131,27 @@ class AdminUserSeeder(BaseSeeder):
         """Seed admin user into the database."""
         from app.models.core import User
 
-        # Get or create production organization
-        prod_org = get_or_create_production_organization(self.db)
+        # Get or create the standard non-demo organization.
+        standard_org = get_or_create_standard_organization(self.db)
 
         # Check if admin already exists
         existing = self.db.query(User).filter(User.email == settings.FIRST_SUPERUSER).first()
         if existing:
             if is_production_environment(settings.ENVIRONMENT):
-                identity_changed = _ensure_keycloak_admin_identity(self.db, existing, prod_org)
+                identity_changed = _ensure_keycloak_admin_identity(self.db, existing, standard_org)
                 if identity_changed:
                     self.db.commit()
-                    logger.info("Mapped production admin user to configured Keycloak subject")
+                    logger.info("Mapped bootstrap admin user to configured Keycloak subject")
                     return 1
 
-                logger.info("Admin user already exists, leaving production credentials unchanged")
+                logger.info("Admin user already exists, leaving locked-environment credentials unchanged")
                 return 0
 
             repaired_fields: list[str] = []
             admin_password = settings.FIRST_SUPERUSER_PASSWORD
 
-            if existing.organization_id != prod_org.id:
-                existing.organization_id = prod_org.id
+            if existing.organization_id != standard_org.id:
+                existing.organization_id = standard_org.id
                 repaired_fields.append("organization_id")
             if existing.full_name != "System Administrator":
                 existing.full_name = "System Administrator"
@@ -167,7 +166,7 @@ class AdminUserSeeder(BaseSeeder):
                 existing.hashed_password = get_password_hash(admin_password)
                 repaired_fields.append("hashed_password")
 
-            identity_changed = _ensure_keycloak_admin_identity(self.db, existing, prod_org)
+            identity_changed = _ensure_keycloak_admin_identity(self.db, existing, standard_org)
 
             if not repaired_fields and not identity_changed:
                 logger.info("Admin user already exists and is usable")
@@ -185,7 +184,7 @@ class AdminUserSeeder(BaseSeeder):
         admin_password = settings.FIRST_SUPERUSER_PASSWORD
 
         user = User(
-            organization_id=prod_org.id,
+            organization_id=standard_org.id,
             email=settings.FIRST_SUPERUSER,
             full_name="System Administrator",
             hashed_password=get_password_hash(admin_password),
@@ -194,7 +193,7 @@ class AdminUserSeeder(BaseSeeder):
         )
         self.db.add(user)
         self.db.flush()
-        _ensure_keycloak_admin_identity(self.db, user, prod_org)
+        _ensure_keycloak_admin_identity(self.db, user, standard_org)
         self.db.commit()
 
         logger.info("Created admin user: %s", settings.FIRST_SUPERUSER)

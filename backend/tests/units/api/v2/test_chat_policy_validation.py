@@ -1,13 +1,13 @@
 """Unit tests for REEVU chat policy validation helpers."""
 
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from fastapi import FastAPI
 from starlette.testclient import TestClient
 
-from app.api.bijmantra.ai.chat import get_reevu_service
+from app.modules.ai.api.chat import get_reevu_service
 from app.services.chat.message_service import MessageService
 
 # Compatibility aliases for extracted functions
@@ -475,8 +475,9 @@ class TestChatPolicyValidationEndpoint:
 
     @pytest.fixture
     def client(self, mock_breeding_service):
-        from app.api.deps import get_current_user, get_db
-        from app.api.bijmantra.ai.chat import get_breeding_service, router
+        from brain.shared import get_current_user
+        from app.modules.ai.api.chat import get_breeding_service, get_reevu_service, router
+        from app.middleware.tenant_context import get_tenant_db
 
         app = FastAPI()
         app.include_router(router, prefix="/api/v2")
@@ -501,7 +502,7 @@ class TestChatPolicyValidationEndpoint:
         async def override_current_user():
             return SimpleNamespace(id=1, organization_id=1, email="test@bijmantra.org", is_demo=False)
 
-        async def override_get_db():
+        async def override_get_tenant_db():
             yield db_session
 
         async def override_reevu_service():
@@ -511,7 +512,7 @@ class TestChatPolicyValidationEndpoint:
             return mock_breeding_service
 
         app.dependency_overrides[get_current_user] = override_current_user
-        app.dependency_overrides[get_db] = override_get_db
+        app.dependency_overrides[get_tenant_db] = override_get_tenant_db
         app.dependency_overrides[get_reevu_service] = override_reevu_service
         app.dependency_overrides[get_breeding_service] = override_breeding_service
 
@@ -522,40 +523,59 @@ class TestChatPolicyValidationEndpoint:
 
     @pytest.fixture
     def mock_llm_service(self):
-        with patch("app.services.chat.session_service.get_llm_service") as mock:
-            service = SimpleNamespace()
+        # Current architecture builds a request-scoped service via
+        # SessionService.get_request_llm_service (env + org registry).
+        from app.services.chat.session_service import SessionService
 
-            async def mock_chat(*args, **kwargs):
-                return SimpleNamespace(
-                    content="Yield improved from 10 to 18 and confidence is 95%.",
-                    provider=SimpleNamespace(value="template"),
-                    model="template-v1",
-                    model_confirmed=True,
-                    cached=False,
-                    latency_ms=1.23,
-                )
+        service = SimpleNamespace()
 
-            service.chat = mock_chat
-            mock.return_value = service
+        async def mock_chat(*args, **kwargs):
+            return SimpleNamespace(
+                content="Yield improved from 10 to 18 and confidence is 95%.",
+                provider=SimpleNamespace(value="template"),
+                model="template-v1",
+                model_confirmed=True,
+                cached=False,
+                latency_ms=1.23,
+            )
+
+        service.chat = mock_chat
+
+        async def mock_get_request_llm_service(db, user):
+            return service
+
+        with patch.object(
+            SessionService, "get_request_llm_service", side_effect=mock_get_request_llm_service
+        ):
             yield service
 
     @pytest.fixture
     def mock_breeding_service(self):
-        with patch("app.api.bijmantra.chat.get_breeding_service") as mock:
-            service = SimpleNamespace()
+        # Current architecture resolves breeding context via
+        # SessionService.get_breeding_service.
+        from app.services.chat.session_service import SessionService
 
-            async def mock_search(*args, **kwargs):
-                return []
+        service = SimpleNamespace()
 
-            service.search_breeding_knowledge = mock_search
-            mock.return_value = service
+        async def mock_search(*args, **kwargs):
+            return []
+
+        service.search_breeding_knowledge = mock_search
+        with patch.object(
+            SessionService,
+            "get_breeding_service",
+            new=AsyncMock(return_value=service),
+        ):
             yield service
 
     @pytest.fixture(autouse=True)
     def _apply_service_mocks(self, mock_llm_service, mock_breeding_service):
         return None
 
-    def test_chat_policy_validation_emits_actionable_safe_failure_on_invalid_response(self, client):
+    def test_chat_general_synthesis_keeps_answer_and_labels_it(self, client):
+        # No function detected, no context retrieved, conclusive detection:
+        # general-knowledge synthesis keeps the model's answer and labels it
+        # instead of emitting a safe failure.
         invalid_validation = SimpleNamespace(valid=False, errors=["claim[0] has no supporting evidence"])
         empty_evidence_pack = SimpleNamespace(evidence_refs=set(), calculation_ids=set())
 
@@ -563,13 +583,13 @@ class TestChatPolicyValidationEndpoint:
             return None
 
         with patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(invalid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -584,7 +604,6 @@ class TestChatPolicyValidationEndpoint:
         _assert_chat_contract_fields(payload)
         _assert_chat_contract_types(payload)
         _assert_function_chat_trace_contract(payload)
-        _assert_policy_validation_contract(validation_payload, safe_failure_expected=True)
         assert payload.get("retrieval_audit") == {
             "services": [],
             "entities": {"query": "Summarize recent yield changes"},
@@ -594,12 +613,11 @@ class TestChatPolicyValidationEndpoint:
         )
         assert validation_payload.get("valid") is False
         assert validation_payload.get("error_count") == 1
+        assert validation_payload.get("synthesis_mode") == "general_knowledge"
+        assert "safe_failure" not in validation_payload
+        assert payload.get("message") == "Yield improved from 10 to 18 and confidence is 95%."
         assert "missing_evidence" in payload["evidence_envelope"]["policy_flags"]
         assert "missing_evidence" in payload["evidence_envelope"]["missing_evidence_signals"]
-        assert_actionable_safe_failure_payload(
-            validation_payload.get("safe_failure"),
-            error_category="insufficient_evidence",
-        )
 
     def test_chat_function_path_policy_validation_emits_actionable_safe_failure(self, client):
         function_call = SimpleNamespace(
@@ -632,7 +650,7 @@ class TestChatPolicyValidationEndpoint:
             }
 
         with patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
@@ -641,7 +659,7 @@ class TestChatPolicyValidationEndpoint:
             "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(invalid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -678,13 +696,13 @@ class TestChatPolicyValidationEndpoint:
             return None
 
         with patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, evidence_pack),
         ):
             response = client.post(
@@ -734,7 +752,7 @@ class TestChatPolicyValidationEndpoint:
             }
 
         with patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
@@ -743,7 +761,7 @@ class TestChatPolicyValidationEndpoint:
             "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, evidence_pack),
         ):
             response = client.post(
@@ -808,7 +826,7 @@ class TestChatPolicyValidationEndpoint:
         mock_llm_service.chat = fail_if_called
 
         with patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
@@ -880,7 +898,7 @@ class TestChatPolicyValidationEndpoint:
         mock_llm_service.chat = fail_if_called
 
         with patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
@@ -943,7 +961,7 @@ class TestChatPolicyValidationEndpoint:
         mock_llm_service.chat = fail_if_called
 
         with patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
@@ -952,7 +970,7 @@ class TestChatPolicyValidationEndpoint:
             "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -1018,7 +1036,7 @@ class TestChatPolicyValidationEndpoint:
         mock_llm_service.chat = fail_if_called
 
         with patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
@@ -1081,7 +1099,7 @@ class TestChatPolicyValidationEndpoint:
         mock_llm_service.chat = fail_if_called
 
         with patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
@@ -1090,7 +1108,7 @@ class TestChatPolicyValidationEndpoint:
             "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -1156,7 +1174,7 @@ class TestChatPolicyValidationEndpoint:
         mock_llm_service.chat = fail_if_called
 
         with patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
@@ -1219,7 +1237,7 @@ class TestChatPolicyValidationEndpoint:
         mock_llm_service.chat = fail_if_called
 
         with patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
@@ -1228,7 +1246,7 @@ class TestChatPolicyValidationEndpoint:
             "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -1294,7 +1312,7 @@ class TestChatPolicyValidationEndpoint:
         mock_llm_service.chat = fail_if_called
 
         with patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
@@ -1359,7 +1377,7 @@ class TestChatPolicyValidationEndpoint:
         mock_llm_service.chat = fail_if_called
 
         with patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
@@ -1368,7 +1386,7 @@ class TestChatPolicyValidationEndpoint:
             "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -1503,7 +1521,7 @@ class TestChatPolicyValidationEndpoint:
         mock_llm_service.chat = fail_if_called
 
         with patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
@@ -1512,7 +1530,7 @@ class TestChatPolicyValidationEndpoint:
             "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -1606,7 +1624,7 @@ class TestChatPolicyValidationEndpoint:
         mock_llm_service.chat = fail_if_called
 
         with patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
@@ -1615,7 +1633,7 @@ class TestChatPolicyValidationEndpoint:
             "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -1681,7 +1699,7 @@ class TestChatPolicyValidationEndpoint:
         mock_llm_service.chat = fail_if_called
 
         with patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
@@ -1746,7 +1764,7 @@ class TestChatPolicyValidationEndpoint:
         mock_llm_service.chat = fail_if_called
 
         with patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
@@ -1755,7 +1773,7 @@ class TestChatPolicyValidationEndpoint:
             "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -1860,7 +1878,7 @@ class TestChatPolicyValidationEndpoint:
         mock_llm_service.chat = fail_if_called
 
         with patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
@@ -1869,7 +1887,7 @@ class TestChatPolicyValidationEndpoint:
             "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -1945,7 +1963,7 @@ class TestChatPolicyValidationEndpoint:
         mock_llm_service.chat = fail_if_called
 
         with patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
@@ -1954,7 +1972,7 @@ class TestChatPolicyValidationEndpoint:
             "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -2027,7 +2045,7 @@ class TestChatPolicyValidationEndpoint:
         mock_llm_service.chat = fail_if_called
 
         with patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
@@ -2036,7 +2054,7 @@ class TestChatPolicyValidationEndpoint:
             "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -2095,7 +2113,7 @@ class TestChatPolicyValidationEndpoint:
         mock_llm_service.chat = fail_if_called
 
         with patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
@@ -2104,7 +2122,7 @@ class TestChatPolicyValidationEndpoint:
             "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -2171,7 +2189,7 @@ class TestChatPolicyValidationEndpoint:
         mock_llm_service.chat = fail_if_called
 
         with patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
@@ -2246,7 +2264,7 @@ class TestChatPolicyValidationEndpoint:
         mock_llm_service.chat = fail_if_called
 
         with patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
@@ -2307,7 +2325,7 @@ class TestChatPolicyValidationEndpoint:
         mock_llm_service.chat = fail_if_called
 
         with patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
@@ -2316,7 +2334,7 @@ class TestChatPolicyValidationEndpoint:
             "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -2384,7 +2402,7 @@ class TestChatPolicyValidationEndpoint:
         mock_llm_service.chat = fail_if_called
 
         with patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
@@ -2462,7 +2480,7 @@ class TestChatPolicyValidationEndpoint:
         mock_llm_service.chat = fail_if_called
 
         with patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
@@ -2551,7 +2569,7 @@ class TestChatPolicyValidationEndpoint:
         mock_llm_service.chat = fail_if_called
 
         with patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
@@ -2560,7 +2578,7 @@ class TestChatPolicyValidationEndpoint:
             "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -2629,7 +2647,7 @@ class TestChatPolicyValidationEndpoint:
         mock_llm_service.chat = fail_if_called
 
         with patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
@@ -2690,7 +2708,7 @@ class TestChatPolicyValidationEndpoint:
         mock_llm_service.chat = fail_if_called
 
         with patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
@@ -2699,7 +2717,7 @@ class TestChatPolicyValidationEndpoint:
             "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -2778,7 +2796,7 @@ class TestChatPolicyValidationEndpoint:
         mock_llm_service.chat = fail_if_called
 
         with patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
@@ -2839,7 +2857,7 @@ class TestChatPolicyValidationEndpoint:
         mock_llm_service.chat = fail_if_called
 
         with patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
@@ -2848,7 +2866,7 @@ class TestChatPolicyValidationEndpoint:
             "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -2918,7 +2936,7 @@ class TestChatPolicyValidationEndpoint:
         mock_llm_service.chat = fail_if_called
 
         with patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
@@ -2979,7 +2997,7 @@ class TestChatPolicyValidationEndpoint:
         mock_llm_service.chat = fail_if_called
 
         with patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
@@ -2988,7 +3006,7 @@ class TestChatPolicyValidationEndpoint:
             "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -3055,7 +3073,7 @@ class TestChatPolicyValidationEndpoint:
         mock_llm_service.chat = fail_if_called
 
         with patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
@@ -3128,7 +3146,7 @@ class TestChatPolicyValidationEndpoint:
         mock_llm_service.chat = fail_if_called
 
         with patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
@@ -3206,7 +3224,7 @@ class TestChatPolicyValidationEndpoint:
         mock_llm_service.chat = fail_if_called
 
         with patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
@@ -3284,7 +3302,7 @@ class TestChatPolicyValidationEndpoint:
         mock_llm_service.chat = fail_if_called
 
         with patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
@@ -3380,7 +3398,7 @@ class TestChatPolicyValidationEndpoint:
         mock_llm_service.chat = fail_if_called
 
         with patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
@@ -3542,7 +3560,7 @@ class TestChatPolicyValidationEndpoint:
         mock_llm_service.chat = fail_if_called
 
         with patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
@@ -3645,7 +3663,7 @@ class TestChatPolicyValidationEndpoint:
         mock_llm_service.chat = fail_if_called
 
         with patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
@@ -3747,7 +3765,7 @@ class TestChatPolicyValidationEndpoint:
         mock_llm_service.chat = fail_if_called
 
         with patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
@@ -3812,7 +3830,7 @@ class TestChatPolicyValidationEndpoint:
         mock_llm_service.chat = fail_if_called
 
         with patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
@@ -3886,7 +3904,7 @@ class TestChatPolicyValidationEndpoint:
         mock_llm_service.chat = fail_if_called
 
         with patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
@@ -3966,7 +3984,7 @@ class TestChatPolicyValidationEndpoint:
         mock_llm_service.chat = fail_if_called
 
         with patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
@@ -4042,7 +4060,7 @@ class TestChatPolicyValidationEndpoint:
                     "interpretation": {"contract_version": "phenotyping.interpretation.v1"},
                     "message": "Trial 'Ludhiana advanced yield trial' summary retrieved from database-backed trial surfaces.",
                 },
-                ["app.api.bijmantra.trial_summary.get_trial_summary"],
+                ["app.modules.trials.api.trial_summary.get_trial_summary"],
                 {"trial_id": "TRIAL-1", "trial_db_id": "TRIAL-1"},
                 ["trials", "analytics"],
                 "Trial 'Ludhiana advanced yield trial' summary retrieved from database-backed trial surfaces.",
@@ -4059,7 +4077,7 @@ class TestChatPolicyValidationEndpoint:
                     "interpretation": {"contract_version": "phenotyping.interpretation.v1"},
                     "message": "Trait summary statistics retrieved from database-backed phenotype comparison surfaces.",
                 },
-                ["app.api.bijmantra.phenotype_comparison.get_comparison_statistics"],
+                ["app.modules.phenotyping.api.phenotype_comparison.get_comparison_statistics"],
                 {
                     "requested_germplasm_ids": ["IR64", "Swarna"],
                     "resolved_germplasm_ids": ["IR64", "Swarna"],
@@ -4138,7 +4156,7 @@ class TestChatPolicyValidationEndpoint:
         mock_llm_service.chat = fail_if_called
 
         with patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
@@ -4332,46 +4350,6 @@ class TestChatPolicyValidationEndpoint:
                     "Next step: Retry with the exact trait name used in QTL or GWAS records."
                 ),
             ),
-            (
-                "cross_domain_query",
-                {"query": "Which wheat varieties performed best in trials at Ludhiana under current weather?"},
-                "Which wheat varieties performed best in trials at Ludhiana under current weather?",
-                "cross_domain_results",
-                "The compound query was recognized, but not enough domain evidence was retrieved to produce a grounded joined response.",
-                "Cross-domain query could not retrieve requested domains: weather",
-                {
-                    "error_category": "insufficient_retrieval_scope",
-                    "searched": [
-                        "germplasm_search_service.search",
-                        "trial_search_service.search",
-                        "location_search_service.search",
-                    ],
-                    "missing": ["weather"],
-                    "missing_context": [
-                        {
-                            "domain": "weather",
-                            "location_query": "Ludhiana",
-                            "reason": "weather service is unavailable",
-                        }
-                    ],
-                    "next_steps": ["Add or enable the missing domain data before retrying."],
-                },
-                [
-                    "germplasm_search_service.search",
-                    "trial_search_service.search",
-                    "location_search_service.search",
-                ],
-                {
-                    "original_query": "Which wheat varieties performed best in trials at Ludhiana under current weather?",
-                    "missing_domains": ["weather"],
-                    "resolved_domains": ["breeding", "trials"],
-                    "resolved_germplasm_ids": ["IR64"],
-                    "resolved_trial_ids": ["TRIAL-1"],
-                    "resolved_location_ids": ["LOC-1"],
-                },
-                ["breeding", "trials", "weather", "analytics"],
-                "The compound query was recognized, but not enough domain evidence was retrieved to produce a grounded joined response.",
-            ),
         ],
     )
     def test_chat_function_path_prefers_structured_safe_failure_over_llm_rewrite(
@@ -4430,7 +4408,7 @@ class TestChatPolicyValidationEndpoint:
         mock_llm_service.chat = fail_if_called
 
         with patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
@@ -4439,7 +4417,7 @@ class TestChatPolicyValidationEndpoint:
             "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, evidence_pack),
         ):
             response = client.post(
@@ -4464,6 +4442,70 @@ class TestChatPolicyValidationEndpoint:
         )
         assert validation_payload.get("valid") is True
         assert validation_payload.get("error_count") == 0
+        assert "safe_failure" not in validation_payload
+
+    def test_chat_empty_cross_domain_result_falls_back_to_synthesis(self, client, mock_llm_service):
+        """Empty compound retrieval answers from knowledge instead of the canned dead end."""
+        function_call = SimpleNamespace(
+            name="cross_domain_query",
+            parameters={"query": "BC2 F3 purity?"},
+            to_dict=lambda: {"name": "cross_domain_query", "parameters": {"query": "BC2 F3 purity?"}},
+        )
+        invalid_validation = SimpleNamespace(valid=False, errors=["claim[0] has no supporting evidence"])
+        empty_evidence_pack = SimpleNamespace(evidence_refs=set(), calculation_ids=set())
+
+        async def mock_detect_function_call(*args, **kwargs):
+            return function_call
+
+        async def mock_execute(*args, **kwargs):
+            return {
+                "success": False,
+                "function": "cross_domain_query",
+                "result_type": "cross_domain_results",
+                "message": "The compound query was recognized, but not enough domain evidence was retrieved.",
+                "error": "Cross-domain query could not retrieve requested domains: field",
+                "retrieval_audit": {"services": [], "entities": {}},
+            }
+
+        async def mock_llm_chat(*args, **kwargs):
+            return SimpleNamespace(
+                content="BC2 gives 87.5% recurrent parent genome.",
+                provider=SimpleNamespace(value="nvidia_nim"),
+                model="nvidia/nemotron-3-ultra-550b-a55b",
+                model_confirmed=True,
+                cached=False,
+                latency_ms=10.0,
+            )
+
+        mock_llm_service.chat = mock_llm_chat
+
+        with patch(
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
+            return_value=None,
+        ), patch(
+            "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
+            side_effect=mock_detect_function_call,
+        ), patch(
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
+            side_effect=mock_execute,
+        ), patch(
+            "app.services.chat.message_service.MessageService.validate_response_content",
+            return_value=(invalid_validation, empty_evidence_pack),
+        ):
+            response = client.post(
+                "/api/v2/chat",
+                json={"message": "BC2 F3 purity?", "include_context": False},
+            )
+
+        assert response.status_code == 200
+        payload = response.json()
+        validation_payload = payload.get("policy_validation") or {}
+
+        _assert_chat_contract_fields(payload)
+        _assert_chat_contract_types(payload)
+        assert payload.get("message") == "BC2 gives 87.5% recurrent parent genome."
+        assert payload.get("provider") == "nvidia_nim"
+        assert validation_payload.get("synthesis_mode") == "general_knowledge"
         assert "safe_failure" not in validation_payload
 
     def test_chat_blocked_internal_functiongemma_output_falls_back_without_execution(
@@ -4501,7 +4543,7 @@ class TestChatPolicyValidationEndpoint:
             {"HUGGINGFACE_API_KEY": "test-key"},
             clear=False,
         ), patch(
-            "app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage",
+            "app.services.chat.session_service.AIQuotaService.check_and_increment_usage",
             return_value=None,
         ), patch(
             "app.services.chat.orchestration_service.FunctionCallingService._get_client",
@@ -4510,7 +4552,7 @@ class TestChatPolicyValidationEndpoint:
             "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=fail_if_called,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, evidence_pack),
         ):
             response = client.post(

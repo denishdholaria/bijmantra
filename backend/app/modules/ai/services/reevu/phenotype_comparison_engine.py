@@ -91,9 +91,7 @@ class PhenotypeComparisonEngine:
             for germplasm_id in germplasm_ids
         ]
         underpowered = [
-            group.germplasm_id
-            for group in group_stats
-            if group.n < self.MIN_OBSERVATIONS_PER_GROUP
+            group.germplasm_id for group in group_stats if group.n < self.MIN_OBSERVATIONS_PER_GROUP
         ]
         if underpowered or len(group_stats) < 2:
             return ComparisonEngineResult(
@@ -168,9 +166,7 @@ class PhenotypeComparisonEngine:
                     continue
                 grouped_values[trait_name].append(value)
             raw_by_germplasm[germplasm_id] = {
-                trait: statistics.mean(values)
-                for trait, values in grouped_values.items()
-                if values
+                trait: statistics.mean(values) for trait, values in grouped_values.items() if values
             }
             trait_names.update(raw_by_germplasm[germplasm_id])
 
@@ -178,9 +174,7 @@ class PhenotypeComparisonEngine:
         ranges: dict[str, tuple[float, float]] = {}
         for trait in traits:
             values = [
-                raw_values[trait]
-                for raw_values in raw_by_germplasm.values()
-                if trait in raw_values
+                raw_values[trait] for raw_values in raw_by_germplasm.values() if trait in raw_values
             ]
             ranges[trait] = (min(values), max(values))
 
@@ -222,21 +216,25 @@ class PhenotypeComparisonEngine:
         trait_name: str,
     ) -> MultiEnvComparisonResult:
         """Compare germplasm across environments and flag instability/GxE."""
-        environments = sorted({
-            environment
-            for by_environment in observations_by_germplasm_and_env.values()
-            for environment in by_environment
-        })
-        per_env_means: dict[str, dict[str, float]] = {environment: {} for environment in environments}
+        environments = sorted(
+            {
+                environment
+                for by_environment in observations_by_germplasm_and_env.values()
+                for environment in by_environment
+            }
+        )
+        per_env_means: dict[str, dict[str, float]] = {
+            environment: {} for environment in environments
+        }
         per_germplasm_env_means: dict[str, list[float]] = defaultdict(list)
 
         for germplasm_id in germplasm_ids:
             for environment in environments:
                 values = [
                     value
-                    for observation in observations_by_germplasm_and_env
-                    .get(germplasm_id, {})
-                    .get(environment, [])
+                    for observation in observations_by_germplasm_and_env.get(germplasm_id, {}).get(
+                        environment, []
+                    )
                     for value in [_numeric_value(observation)]
                     if value is not None and _trait_name(observation) == trait_name
                 ]
@@ -267,7 +265,9 @@ class PhenotypeComparisonEngine:
             for env_means in per_env_means.values()
             if env_means
         ]
-        gxe_detected = any(ranking != rankings[0] for ranking in rankings[1:]) if rankings else False
+        gxe_detected = (
+            any(ranking != rankings[0] for ranking in rankings[1:]) if rankings else False
+        )
 
         return MultiEnvComparisonResult(
             trait_name=trait_name,

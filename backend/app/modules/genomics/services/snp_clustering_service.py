@@ -35,9 +35,7 @@ class SNPClusteringService:
       BB: Theta near 1
     """
 
-    def theta_r_transform(
-        self, x: np.ndarray, y: np.ndarray
-    ) -> tuple[np.ndarray, np.ndarray]:
+    def theta_r_transform(self, x: np.ndarray, y: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """
         Transform (X, Y) allele intensities to (Theta, R).
 
@@ -167,7 +165,7 @@ class SNPClusteringService:
         n_snps, n_samples = x_matrix.shape
 
         if snp_names is None:
-            snp_names = [f"SNP_{i+1}" for i in range(n_snps)]
+            snp_names = [f"SNP_{i + 1}" for i in range(n_snps)]
 
         all_calls = []
         all_stats = {}

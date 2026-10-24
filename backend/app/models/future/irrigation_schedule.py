@@ -27,7 +27,7 @@ from sqlalchemy import Column, Date, Float, ForeignKey, Integer, String, Text, T
 from sqlalchemy import Enum as SQLEnum
 from sqlalchemy.orm import relationship
 
-from app.models.base import BaseModel
+from brain.shared import BaseModel
 
 
 class IrrigationStatus(enum.StrEnum):

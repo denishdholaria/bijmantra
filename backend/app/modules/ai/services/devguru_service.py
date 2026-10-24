@@ -32,6 +32,7 @@ logger = logging.getLogger(__name__)
 # We need to import services inside methods or use a different pattern to avoid circular imports if any
 # but commonly we can import them here if they are in different modules.
 
+
 class DevGuruService:
     """DevGuru - AI PhD Mentor with database persistence"""
 
@@ -91,7 +92,7 @@ Always consider the practical constraints of PhD research (time, resources, scop
         query: str,
         user_id: int,
         organization_id: int,
-        conversation_history: list[dict[str, str]] = None
+        conversation_history: list[dict[str, str]] = None,
     ) -> dict[str, Any]:
         """
         Generate a response using RAG (Savant Strategy).
@@ -114,10 +115,9 @@ Always consider the practical constraints of PhD research (time, resources, scop
         rag_results = await breeding_vector_service.search_breeding_knowledge(query, limit=3)
 
         # Format context
-        context_str = "\\n".join([
-            f"- [{r.doc_type.upper()}] {r.title}: {r.content[:200]}..."
-            for r in rag_results
-        ])
+        context_str = "\\n".join(
+            [f"- [{r.doc_type.upper()}] {r.title}: {r.content[:200]}..." for r in rag_results]
+        )
 
         # Get Project Context
         project = await self.get_project(project_id)
@@ -151,20 +151,20 @@ Always consider the practical constraints of PhD research (time, resources, scop
                 # Log the "Thought" process (Concept)
                 concept_trace = await reevu_service.log_reasoning_trace(
                     user=user,
-                    session_id=__import__('uuid').uuid4(), # New session or pass one
+                    session_id=__import__("uuid").uuid4(),  # New session or pass one
                     stage=ReasoningStage.CONCEPT,
                     content=f"Query: {query}\\nContext Found: {len(rag_results)} items",
-                    confidence=0.9
+                    confidence=0.9,
                 )
 
                 # Log the "Conclusion"
                 await reevu_service.log_reasoning_trace(
                     user=user,
-                    session_id=__import__('uuid').uuid4(), # Should match above ideally
+                    session_id=__import__("uuid").uuid4(),  # Should match above ideally
                     stage=ReasoningStage.CONCLUSION,
                     content=str(response.content)[:500],
                     confidence=0.8,
-                    sequence=1
+                    sequence=1,
                 )
         except Exception as e:
             logger.error(f"Failed to log reasoning trace: {e}")
@@ -174,7 +174,7 @@ Always consider the practical constraints of PhD research (time, resources, scop
             "message": response.content,
             "provider": response.provider.value,
             "sources": [r.model_dump() for r in rag_results],
-            "reasoning": concept_trace.content if concept_trace else None
+            "reasoning": concept_trace.content if concept_trace else None,
         }
 
     def get_system_prompt(self, project: ResearchProject | None = None) -> str:
@@ -190,13 +190,13 @@ CURRENT RESEARCH CONTEXT:
 
 **Project:** {project.title}
 **Student:** {project.student_name}
-**Supervisor:** {project.supervisor or 'Not specified'}
-**Research Area:** {project.research_area or 'Not specified'}
-**Current Phase:** {project.current_phase.replace('_', ' ').title()}
+**Supervisor:** {project.supervisor or "Not specified"}
+**Research Area:** {project.research_area or "Not specified"}
+**Current Phase:** {project.current_phase.replace("_", " ").title()}
 **Timeline:** {project.start_date} to {project.expected_end_date}
 
 **Objectives:**
-{chr(10).join(f'- {obj}' for obj in objectives)}
+{chr(10).join(f"- {obj}" for obj in objectives)}
 
 **Milestones:**
 {self._format_milestones(project.milestones)}
@@ -214,7 +214,7 @@ Use this context to provide personalized guidance. Reference specific milestones
                 "in_progress": "🔄",
                 "not_started": "⬜",
                 "delayed": "⚠️",
-                "at_risk": "🔴"
+                "at_risk": "🔴",
             }.get(m.status, "⬜")
             lines.append(f"{status_emoji} {m.name} (Target: {m.target_date})")
         return chr(10).join(lines) if lines else "No milestones defined"
@@ -236,7 +236,6 @@ Use this context to provide personalized guidance. Reference specific milestones
         result = await self.db.execute(query)
         return list(result.scalars().all())
 
-
     async def create_project(
         self,
         title: str,
@@ -246,10 +245,11 @@ Use this context to provide personalized guidance. Reference specific milestones
         expected_end_date: date,
         research_area: str,
         objectives: list[str],
-        user_id: int | None = None
+        user_id: int | None = None,
     ) -> ResearchProject:
         """Create a new research project with default milestones"""
         import uuid
+
         project_id = f"phd-{uuid.uuid4().hex[:8]}"
 
         project = ResearchProject(
@@ -262,7 +262,7 @@ Use this context to provide personalized guidance. Reference specific milestones
             expected_end_date=expected_end_date,
             current_phase=ResearchPhase.COURSEWORK.value,
             research_area=research_area,
-            objectives=json.dumps(objectives)
+            objectives=json.dumps(objectives),
         )
 
         self.db.add(project)
@@ -280,6 +280,7 @@ Use this context to provide personalized guidance. Reference specific milestones
     def _generate_default_milestones(self, project: ResearchProject) -> list[ResearchMilestone]:
         """Generate default PhD milestones based on timeline"""
         import uuid
+
         total_days = (project.expected_end_date - project.start_date).days
 
         milestone_templates = [
@@ -296,17 +297,18 @@ Use this context to provide personalized guidance. Reference specific milestones
         milestones = []
         for i, (name, phase, progress) in enumerate(milestone_templates):
             target = project.start_date + timedelta(days=int(total_days * progress))
-            milestones.append(ResearchMilestone(
-                id=f"m-{uuid.uuid4().hex[:8]}",
-                project_id=project.id,
-                name=name,
-                description=f"Complete {name.lower()}",
-                phase=phase,
-                target_date=target,
-                status=MilestoneStatus.NOT_STARTED.value
-            ))
+            milestones.append(
+                ResearchMilestone(
+                    id=f"m-{uuid.uuid4().hex[:8]}",
+                    project_id=project.id,
+                    name=name,
+                    description=f"Complete {name.lower()}",
+                    phase=phase,
+                    target_date=target,
+                    status=MilestoneStatus.NOT_STARTED.value,
+                )
+            )
         return milestones
-
 
     async def update_milestone(
         self,
@@ -314,7 +316,7 @@ Use this context to provide personalized guidance. Reference specific milestones
         milestone_id: str,
         status: str | None = None,
         completed_date: date | None = None,
-        notes: str | None = None
+        notes: str | None = None,
     ) -> ResearchMilestone | None:
         """Update a milestone"""
         result = await self.db.execute(
@@ -346,12 +348,18 @@ Use this context to provide personalized guidance. Reference specific milestones
 
         today = date.today()
         total_milestones = len(project.milestones)
-        completed = sum(1 for m in project.milestones if m.status == MilestoneStatus.COMPLETED.value)
-        in_progress = sum(1 for m in project.milestones if m.status == MilestoneStatus.IN_PROGRESS.value)
+        completed = sum(
+            1 for m in project.milestones if m.status == MilestoneStatus.COMPLETED.value
+        )
+        in_progress = sum(
+            1 for m in project.milestones if m.status == MilestoneStatus.IN_PROGRESS.value
+        )
 
         days_remaining = (project.expected_end_date - today).days
         total_days = (project.expected_end_date - project.start_date).days
-        progress_percent = ((total_days - days_remaining) / total_days) * 100 if total_days > 0 else 0
+        progress_percent = (
+            ((total_days - days_remaining) / total_days) * 100 if total_days > 0 else 0
+        )
 
         at_risk = []
         for m in project.milestones:
@@ -372,58 +380,166 @@ Use this context to provide personalized guidance. Reference specific milestones
                 "completed": completed,
                 "in_progress": in_progress,
                 "total": total_milestones,
-                "percent": round((completed / total_milestones) * 100, 1) if total_milestones > 0 else 0
+                "percent": round((completed / total_milestones) * 100, 1)
+                if total_milestones > 0
+                else 0,
             },
             "timeline": {
                 "start_date": project.start_date.isoformat(),
                 "expected_end_date": project.expected_end_date.isoformat(),
                 "days_remaining": days_remaining,
-                "progress_percent": round(progress_percent, 1)
+                "progress_percent": round(progress_percent, 1),
             },
             "at_risk_milestones": at_risk,
             "next_milestone": next_milestone,
-            "health": "on_track" if not at_risk else ("at_risk" if len(at_risk) <= 2 else "critical")
+            "health": "on_track"
+            if not at_risk
+            else ("at_risk" if len(at_risk) <= 2 else "critical"),
         }
-
 
     def get_mentoring_suggestions(self, project: ResearchProject) -> list[dict[str, str]]:
         """Get contextual mentoring suggestions based on current phase"""
         suggestions = {
             ResearchPhase.COURSEWORK.value: [
-                {"type": "tip", "title": "Course Selection", "description": "Focus on courses that directly support your research methodology", "priority": "high"},
-                {"type": "action", "title": "Start Reading", "description": "Begin reading key papers in your research area", "priority": "medium"},
-                {"type": "tip", "title": "Build Relationships", "description": "Build relationships with committee members early", "priority": "medium"}
+                {
+                    "type": "tip",
+                    "title": "Course Selection",
+                    "description": "Focus on courses that directly support your research methodology",
+                    "priority": "high",
+                },
+                {
+                    "type": "action",
+                    "title": "Start Reading",
+                    "description": "Begin reading key papers in your research area",
+                    "priority": "medium",
+                },
+                {
+                    "type": "tip",
+                    "title": "Build Relationships",
+                    "description": "Build relationships with committee members early",
+                    "priority": "medium",
+                },
             ],
             ResearchPhase.LITERATURE_REVIEW.value: [
-                {"type": "tip", "title": "Reference Management", "description": "Use reference management software (Zotero, Mendeley)", "priority": "high"},
-                {"type": "action", "title": "Concept Mapping", "description": "Create a concept map of key themes and gaps", "priority": "high"},
-                {"type": "tip", "title": "Balanced Reading", "description": "Read both classic papers and recent advances", "priority": "medium"}
+                {
+                    "type": "tip",
+                    "title": "Reference Management",
+                    "description": "Use reference management software (Zotero, Mendeley)",
+                    "priority": "high",
+                },
+                {
+                    "type": "action",
+                    "title": "Concept Mapping",
+                    "description": "Create a concept map of key themes and gaps",
+                    "priority": "high",
+                },
+                {
+                    "type": "tip",
+                    "title": "Balanced Reading",
+                    "description": "Read both classic papers and recent advances",
+                    "priority": "medium",
+                },
             ],
             ResearchPhase.PROPOSAL.value: [
-                {"type": "tip", "title": "Be Specific", "description": "Be specific about objectives and expected outcomes", "priority": "high"},
-                {"type": "action", "title": "Practice", "description": "Practice your presentation with peers", "priority": "high"},
-                {"type": "tip", "title": "Anticipate Questions", "description": "Anticipate committee questions and prepare answers", "priority": "medium"}
+                {
+                    "type": "tip",
+                    "title": "Be Specific",
+                    "description": "Be specific about objectives and expected outcomes",
+                    "priority": "high",
+                },
+                {
+                    "type": "action",
+                    "title": "Practice",
+                    "description": "Practice your presentation with peers",
+                    "priority": "high",
+                },
+                {
+                    "type": "tip",
+                    "title": "Anticipate Questions",
+                    "description": "Anticipate committee questions and prepare answers",
+                    "priority": "medium",
+                },
             ],
             ResearchPhase.DATA_COLLECTION.value: [
-                {"type": "tip", "title": "Documentation", "description": "Document everything - future you will thank you", "priority": "high"},
-                {"type": "action", "title": "Backup Data", "description": "Back up data regularly (3-2-1 rule)", "priority": "high"},
-                {"type": "tip", "title": "Preliminary Analysis", "description": "Start preliminary analysis as you collect data", "priority": "medium"}
+                {
+                    "type": "tip",
+                    "title": "Documentation",
+                    "description": "Document everything - future you will thank you",
+                    "priority": "high",
+                },
+                {
+                    "type": "action",
+                    "title": "Backup Data",
+                    "description": "Back up data regularly (3-2-1 rule)",
+                    "priority": "high",
+                },
+                {
+                    "type": "tip",
+                    "title": "Preliminary Analysis",
+                    "description": "Start preliminary analysis as you collect data",
+                    "priority": "medium",
+                },
             ],
             ResearchPhase.ANALYSIS.value: [
-                {"type": "tip", "title": "Visualize Early", "description": "Visualize data early to identify patterns and issues", "priority": "high"},
-                {"type": "action", "title": "Document Pipeline", "description": "Document your analysis pipeline for reproducibility", "priority": "high"},
-                {"type": "tip", "title": "Consult Expert", "description": "Consult a statistician if needed", "priority": "medium"}
+                {
+                    "type": "tip",
+                    "title": "Visualize Early",
+                    "description": "Visualize data early to identify patterns and issues",
+                    "priority": "high",
+                },
+                {
+                    "type": "action",
+                    "title": "Document Pipeline",
+                    "description": "Document your analysis pipeline for reproducibility",
+                    "priority": "high",
+                },
+                {
+                    "type": "tip",
+                    "title": "Consult Expert",
+                    "description": "Consult a statistician if needed",
+                    "priority": "medium",
+                },
             ],
             ResearchPhase.WRITING.value: [
-                {"type": "tip", "title": "Write Daily", "description": "Write every day, even if just 30 minutes", "priority": "high"},
-                {"type": "action", "title": "Start with Methods", "description": "Start with the methods section - it's easiest", "priority": "medium"},
-                {"type": "tip", "title": "Get Feedback", "description": "Get feedback on chapters as you complete them", "priority": "high"}
+                {
+                    "type": "tip",
+                    "title": "Write Daily",
+                    "description": "Write every day, even if just 30 minutes",
+                    "priority": "high",
+                },
+                {
+                    "type": "action",
+                    "title": "Start with Methods",
+                    "description": "Start with the methods section - it's easiest",
+                    "priority": "medium",
+                },
+                {
+                    "type": "tip",
+                    "title": "Get Feedback",
+                    "description": "Get feedback on chapters as you complete them",
+                    "priority": "high",
+                },
             ],
             ResearchPhase.DEFENSE.value: [
-                {"type": "tip", "title": "Know Your Thesis", "description": "Know your thesis inside out", "priority": "high"},
-                {"type": "action", "title": "Mock Defense", "description": "Practice with mock defenses", "priority": "high"},
-                {"type": "tip", "title": "Prepare for Questions", "description": "Prepare for both broad and specific questions", "priority": "medium"}
-            ]
+                {
+                    "type": "tip",
+                    "title": "Know Your Thesis",
+                    "description": "Know your thesis inside out",
+                    "priority": "high",
+                },
+                {
+                    "type": "action",
+                    "title": "Mock Defense",
+                    "description": "Practice with mock defenses",
+                    "priority": "high",
+                },
+                {
+                    "type": "tip",
+                    "title": "Prepare for Questions",
+                    "description": "Prepare for both broad and specific questions",
+                    "priority": "medium",
+                },
+            ],
         }
 
         return suggestions.get(project.current_phase, [])
@@ -439,9 +555,7 @@ Use this context to provide personalized guidance. Reference specific milestones
             return None
 
         # Verify program exists
-        result = await self.db.execute(
-            select(Program).where(Program.id == program_id)
-        )
+        result = await self.db.execute(select(Program).where(Program.id == program_id))
         program = result.scalar_one_or_none()
         if not program:
             return None
@@ -455,7 +569,7 @@ Use this context to provide personalized guidance. Reference specific milestones
             "devguru_project_id": project_id,
             "student_name": project.student_name,
             "supervisor": project.supervisor,
-            "research_area": project.research_area
+            "research_area": project.research_area,
         }
 
         await self.db.commit()
@@ -465,9 +579,7 @@ Use this context to provide personalized guidance. Reference specific milestones
     async def get_research_programs(self) -> list[Program]:
         """Get all programs marked as research projects"""
         result = await self.db.execute(
-            select(Program)
-            .where(Program.is_research_project)
-            .options(selectinload(Program.trials))
+            select(Program).where(Program.is_research_project).options(selectinload(Program.trials))
         )
         return list(result.scalars().all())
 
@@ -501,19 +613,17 @@ Use this context to provide personalized guidance. Reference specific milestones
                         "study_db_id": s.study_db_id,
                         "study_name": s.study_name,
                         "study_type": s.study_type,
-                        "active": s.active
+                        "active": s.active,
                     }
                     for s in t.studies
-                ]
+                ],
             }
             for t in trials
         ]
 
     async def get_experiment_studies(self, trial_id: int) -> list[dict[str, Any]]:
         """Get all studies (sub-experiments) in a trial"""
-        result = await self.db.execute(
-            select(Study).where(Study.trial_id == trial_id)
-        )
+        result = await self.db.execute(select(Study).where(Study.trial_id == trial_id))
         studies = result.scalars().all()
 
         return [
@@ -526,7 +636,7 @@ Use this context to provide personalized guidance. Reference specific milestones
                 "start_date": s.start_date,
                 "end_date": s.end_date,
                 "active": s.active,
-                "common_crop_name": s.common_crop_name
+                "common_crop_name": s.common_crop_name,
             }
             for s in studies
         ]
@@ -549,15 +659,15 @@ Use this context to provide personalized guidance. Reference specific milestones
                 "title": project.title,
                 "research_area": project.research_area,
                 "current_phase": project.current_phase,
-                "objectives": json.loads(project.objectives) if project.objectives else []
+                "objectives": json.loads(project.objectives) if project.objectives else [],
             },
             "experiments": experiments,
             "summary": {
                 "total_experiments": len(experiments),
                 "active_experiments": active_experiments,
                 "total_studies": total_studies,
-                "has_linked_program": project.program_id is not None
-            }
+                "has_linked_program": project.program_id is not None,
+            },
         }
 
     def get_synthesis_prompt(self, context: dict[str, Any]) -> str:
@@ -567,27 +677,33 @@ Use this context to provide personalized guidance. Reference specific milestones
         summary = context.get("summary", {})
 
         objectives = project.get("objectives", [])
-        objectives_text = "\n".join(f"- {obj}" for obj in objectives) if objectives else "Not specified"
+        objectives_text = (
+            "\n".join(f"- {obj}" for obj in objectives) if objectives else "Not specified"
+        )
 
         experiments_text = ""
         for exp in experiments:
             studies = exp.get("studies", [])
-            studies_text = ", ".join(s.get("study_name", "Unknown") for s in studies) if studies else "No studies"
+            studies_text = (
+                ", ".join(s.get("study_name", "Unknown") for s in studies)
+                if studies
+                else "No studies"
+            )
             experiments_text += f"\n- {exp.get('trial_name', 'Unknown')}: {studies_text}"
 
         return f"""Based on the following research project data, provide a synthesis of progress and insights:
 
-**Research Project**: {project.get('title', 'Unknown')}
-**Research Area**: {project.get('research_area', 'Not specified')}
-**Current Phase**: {project.get('current_phase', 'Unknown')}
+**Research Project**: {project.get("title", "Unknown")}
+**Research Area**: {project.get("research_area", "Not specified")}
+**Current Phase**: {project.get("current_phase", "Unknown")}
 
 **Objectives**:
 {objectives_text}
 
-**Experiments** ({summary.get('total_experiments', 0)} total, {summary.get('active_experiments', 0)} active):
-{experiments_text if experiments_text else 'No experiments linked yet'}
+**Experiments** ({summary.get("total_experiments", 0)} total, {summary.get("active_experiments", 0)} active):
+{experiments_text if experiments_text else "No experiments linked yet"}
 
-**Total Studies**: {summary.get('total_studies', 0)}
+**Total Studies**: {summary.get("total_studies", 0)}
 
 Please provide:
 1. A brief summary of the research progress
@@ -597,9 +713,6 @@ Please provide:
 
 Keep the response concise and actionable."""
 
-
-
-
     # ============================================
     # PHASE 3: LITERATURE INTEGRATION
     # ============================================
@@ -607,6 +720,7 @@ Keep the response concise and actionable."""
     async def list_papers(self, project_id: str) -> list[dict[str, Any]]:
         """List all papers for a project"""
         from app.models.devguru import ResearchPaper
+
         result = await self.db.execute(
             select(ResearchPaper)
             .where(ResearchPaper.project_id == project_id)
@@ -628,7 +742,7 @@ Keep the response concise and actionable."""
         notes: str = None,
         tags: list[str] = None,
         relevance_score: int = None,
-        citation_key: str = None
+        citation_key: str = None,
     ) -> dict[str, Any]:
         """Add a paper to a project"""
         import uuid
@@ -649,7 +763,7 @@ Keep the response concise and actionable."""
             tags=json.dumps(tags or []),
             relevance_score=relevance_score,
             read_status=ReadStatus.UNREAD.value,
-            citation_key=citation_key
+            citation_key=citation_key,
         )
         self.db.add(paper)
         await self.db.commit()
@@ -659,16 +773,15 @@ Keep the response concise and actionable."""
     async def update_paper(self, paper_id: str, **kwargs) -> dict[str, Any] | None:
         """Update a paper"""
         from app.models.devguru import ResearchPaper
-        result = await self.db.execute(
-            select(ResearchPaper).where(ResearchPaper.id == paper_id)
-        )
+
+        result = await self.db.execute(select(ResearchPaper).where(ResearchPaper.id == paper_id))
         paper = result.scalar_one_or_none()
         if not paper:
             return None
 
         for key, value in kwargs.items():
             if hasattr(paper, key) and value is not None:
-                if key in ['authors', 'tags']:
+                if key in ["authors", "tags"]:
                     setattr(paper, key, json.dumps(value))
                 else:
                     setattr(paper, key, value)
@@ -680,9 +793,8 @@ Keep the response concise and actionable."""
     async def delete_paper(self, paper_id: str) -> bool:
         """Delete a paper"""
         from app.models.devguru import ResearchPaper
-        result = await self.db.execute(
-            select(ResearchPaper).where(ResearchPaper.id == paper_id)
-        )
+
+        result = await self.db.execute(select(ResearchPaper).where(ResearchPaper.id == paper_id))
         paper = result.scalar_one_or_none()
         if not paper:
             return False
@@ -696,16 +808,17 @@ Keep the response concise and actionable."""
         trial_id: int = None,
         study_id: int = None,
         link_type: str = "supports",
-        notes: str = None
+        notes: str = None,
     ) -> dict[str, Any]:
         """Link a paper to an experiment (trial or study)"""
         from app.models.devguru import PaperExperimentLink
+
         link = PaperExperimentLink(
             paper_id=paper_id,
             trial_id=trial_id,
             study_id=study_id,
             link_type=link_type,
-            notes=notes
+            notes=notes,
         )
         self.db.add(link)
         await self.db.commit()
@@ -732,7 +845,7 @@ Keep the response concise and actionable."""
             "read": read,
             "reading": reading,
             "unread": unread,
-            "read_percentage": round((read / total) * 100, 1) if total > 0 else 0
+            "read_percentage": round((read / total) * 100, 1) if total > 0 else 0,
         }
 
     # ============================================
@@ -742,6 +855,7 @@ Keep the response concise and actionable."""
     async def list_chapters(self, project_id: str) -> list[dict[str, Any]]:
         """List all thesis chapters for a project"""
         from app.models.devguru import ThesisChapter
+
         result = await self.db.execute(
             select(ThesisChapter)
             .where(ThesisChapter.project_id == project_id)
@@ -758,7 +872,7 @@ Keep the response concise and actionable."""
         chapter_type: str = None,
         target_word_count: int = 5000,
         outline: list[dict] = None,
-        target_date: date = None
+        target_date: date = None,
     ) -> dict[str, Any]:
         """Create a thesis chapter"""
         import uuid
@@ -775,7 +889,7 @@ Keep the response concise and actionable."""
             current_word_count=0,
             status=ChapterStatus.NOT_STARTED.value,
             outline=json.dumps(outline) if outline else None,
-            target_date=target_date
+            target_date=target_date,
         )
         self.db.add(chapter)
         await self.db.commit()
@@ -785,16 +899,15 @@ Keep the response concise and actionable."""
     async def update_chapter(self, chapter_id: str, **kwargs) -> dict[str, Any] | None:
         """Update a chapter"""
         from app.models.devguru import ThesisChapter
-        result = await self.db.execute(
-            select(ThesisChapter).where(ThesisChapter.id == chapter_id)
-        )
+
+        result = await self.db.execute(select(ThesisChapter).where(ThesisChapter.id == chapter_id))
         chapter = result.scalar_one_or_none()
         if not chapter:
             return None
 
         for key, value in kwargs.items():
             if hasattr(chapter, key) and value is not None:
-                if key == 'outline':
+                if key == "outline":
                     setattr(chapter, key, json.dumps(value))
                 else:
                     setattr(chapter, key, value)
@@ -804,19 +917,13 @@ Keep the response concise and actionable."""
         return chapter.to_dict()
 
     async def log_writing_session(
-        self,
-        chapter_id: str,
-        words_written: int,
-        duration_minutes: int = None,
-        notes: str = None
+        self, chapter_id: str, words_written: int, duration_minutes: int = None, notes: str = None
     ) -> dict[str, Any]:
         """Log a writing session and update chapter word count"""
         from app.models.devguru import ThesisChapter, WritingSession
 
         # Get chapter
-        result = await self.db.execute(
-            select(ThesisChapter).where(ThesisChapter.id == chapter_id)
-        )
+        result = await self.db.execute(select(ThesisChapter).where(ThesisChapter.id == chapter_id))
         chapter = result.scalar_one_or_none()
         if not chapter:
             return {"error": "Chapter not found"}
@@ -827,7 +934,7 @@ Keep the response concise and actionable."""
             session_date=date.today(),
             words_written=words_written,
             duration_minutes=duration_minutes,
-            notes=notes
+            notes=notes,
         )
         self.db.add(session)
 
@@ -840,7 +947,9 @@ Keep the response concise and actionable."""
         return {
             "session": session.to_dict(),
             "chapter_word_count": chapter.current_word_count,
-            "chapter_progress": int((chapter.current_word_count / chapter.target_word_count) * 100) if chapter.target_word_count > 0 else 0
+            "chapter_progress": int((chapter.current_word_count / chapter.target_word_count) * 100)
+            if chapter.target_word_count > 0
+            else 0,
         }
 
     async def get_writing_stats(self, project_id: str) -> dict[str, Any]:
@@ -870,8 +979,10 @@ Keep the response concise and actionable."""
             "completed_chapters": completed,
             "total_target_words": total_target,
             "total_written_words": total_written,
-            "overall_progress": round((total_written / total_target) * 100, 1) if total_target > 0 else 0,
-            "recent_sessions": [s.to_dict() for s in recent_sessions]
+            "overall_progress": round((total_written / total_target) * 100, 1)
+            if total_target > 0
+            else 0,
+            "recent_sessions": [s.to_dict() for s in recent_sessions],
         }
 
     async def generate_default_chapters(self, project_id: str) -> list[dict[str, Any]]:
@@ -894,7 +1005,7 @@ Keep the response concise and actionable."""
                 chapter_number=num,
                 title=title,
                 chapter_type=ch_type,
-                target_word_count=target
+                target_word_count=target,
             )
             chapters.append(chapter)
 
@@ -907,6 +1018,7 @@ Keep the response concise and actionable."""
     async def list_committee_members(self, project_id: str) -> list[dict[str, Any]]:
         """List all committee members for a project"""
         from app.models.devguru import CommitteeMember
+
         result = await self.db.execute(
             select(CommitteeMember)
             .where(CommitteeMember.project_id == project_id)
@@ -923,7 +1035,7 @@ Keep the response concise and actionable."""
         role: str = "committee",
         institution: str = None,
         expertise: str = None,
-        is_primary: bool = False
+        is_primary: bool = False,
     ) -> dict[str, Any]:
         """Add a committee member"""
         import uuid
@@ -938,7 +1050,7 @@ Keep the response concise and actionable."""
             role=role,
             institution=institution,
             expertise=expertise,
-            is_primary=is_primary
+            is_primary=is_primary,
         )
         self.db.add(member)
         await self.db.commit()
@@ -948,6 +1060,7 @@ Keep the response concise and actionable."""
     async def update_committee_member(self, member_id: str, **kwargs) -> dict[str, Any] | None:
         """Update a committee member"""
         from app.models.devguru import CommitteeMember
+
         result = await self.db.execute(
             select(CommitteeMember).where(CommitteeMember.id == member_id)
         )
@@ -967,6 +1080,7 @@ Keep the response concise and actionable."""
         """List all meetings for a project"""
 
         from app.models.devguru import CommitteeMeeting
+
         result = await self.db.execute(
             select(CommitteeMeeting)
             .where(CommitteeMeeting.project_id == project_id)
@@ -984,7 +1098,7 @@ Keep the response concise and actionable."""
         duration_minutes: int = 60,
         location: str = None,
         agenda: str = None,
-        attendees: list[str] = None
+        attendees: list[str] = None,
     ) -> dict[str, Any]:
         """Schedule a committee meeting"""
         import uuid
@@ -1002,7 +1116,7 @@ Keep the response concise and actionable."""
             location=location,
             agenda=agenda,
             status=MeetingStatus.SCHEDULED.value,
-            attendees=json.dumps(attendees or [])
+            attendees=json.dumps(attendees or []),
         )
         self.db.add(meeting)
         await self.db.commit()
@@ -1012,6 +1126,7 @@ Keep the response concise and actionable."""
     async def update_meeting(self, meeting_id: str, **kwargs) -> dict[str, Any] | None:
         """Update a meeting"""
         from app.models.devguru import CommitteeMeeting
+
         result = await self.db.execute(
             select(CommitteeMeeting).where(CommitteeMeeting.id == meeting_id)
         )
@@ -1021,7 +1136,7 @@ Keep the response concise and actionable."""
 
         for key, value in kwargs.items():
             if hasattr(meeting, key) and value is not None:
-                if key in ['action_items', 'attendees']:
+                if key in ["action_items", "attendees"]:
                     setattr(meeting, key, json.dumps(value))
                 else:
                     setattr(meeting, key, value)
@@ -1033,6 +1148,7 @@ Keep the response concise and actionable."""
     async def list_feedback(self, project_id: str, status: str = None) -> list[dict[str, Any]]:
         """List feedback items for a project"""
         from app.models.devguru import FeedbackItem
+
         query = select(FeedbackItem).where(FeedbackItem.project_id == project_id)
         if status:
             query = query.where(FeedbackItem.status == status)
@@ -1050,7 +1166,7 @@ Keep the response concise and actionable."""
         priority: str = "medium",
         chapter_id: str = None,
         meeting_id: str = None,
-        from_member_id: str = None
+        from_member_id: str = None,
     ) -> dict[str, Any]:
         """Add a feedback item"""
         import uuid
@@ -1066,7 +1182,7 @@ Keep the response concise and actionable."""
             feedback_type=feedback_type,
             priority=priority,
             content=content,
-            status=FeedbackStatus.PENDING.value
+            status=FeedbackStatus.PENDING.value,
         )
         self.db.add(feedback)
         await self.db.commit()
@@ -1076,9 +1192,8 @@ Keep the response concise and actionable."""
     async def update_feedback(self, feedback_id: str, **kwargs) -> dict[str, Any] | None:
         """Update a feedback item"""
         from app.models.devguru import FeedbackItem
-        result = await self.db.execute(
-            select(FeedbackItem).where(FeedbackItem.id == feedback_id)
-        )
+
+        result = await self.db.execute(select(FeedbackItem).where(FeedbackItem.id == feedback_id))
         feedback = result.scalar_one_or_none()
         if not feedback:
             return None
@@ -1126,10 +1241,14 @@ Keep the response concise and actionable."""
             "committee_size": len(members),
             "total_meetings": len(meetings),
             "upcoming_meetings": len(upcoming_meetings),
-            "completed_meetings": sum(1 for m in meetings if m.status == MeetingStatus.COMPLETED.value),
+            "completed_meetings": sum(
+                1 for m in meetings if m.status == MeetingStatus.COMPLETED.value
+            ),
             "total_feedback": len(feedback_items),
             "pending_feedback": len(pending_feedback),
-            "addressed_feedback": sum(1 for f in feedback_items if f.status == FeedbackStatus.ADDRESSED.value)
+            "addressed_feedback": sum(
+                1 for f in feedback_items if f.status == FeedbackStatus.ADDRESSED.value
+            ),
         }
 
     # ============================================
@@ -1163,12 +1282,14 @@ Keep the response concise and actionable."""
         user_prompt = f"Explain the concept of '{concept}' in the context of plant breeding."
 
         if kb_info:
-            user_prompt += f"\n\nHere is some reference information:\n{json.dumps(kb_info, indent=2)}\n\n" \
-                           f"Please incorporate this information, especially the key methods and citations."
+            user_prompt += (
+                f"\n\nHere is some reference information:\n{json.dumps(kb_info, indent=2)}\n\n"
+                f"Please incorporate this information, especially the key methods and citations."
+            )
 
         messages = [
             {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_prompt}
+            {"role": "user", "content": user_prompt},
         ]
 
         response = await llm_service.generate(
@@ -1182,7 +1303,7 @@ Keep the response concise and actionable."""
             "explanation": response.content,
             "structured_info": kb_info,
             "provider": response.provider.value,
-            "citations": kb_info.get("citations", []) if kb_info else []
+            "citations": kb_info.get("citations", []) if kb_info else [],
         }
 
     async def recommend_approach(
@@ -1246,18 +1367,22 @@ Keep the response concise and actionable."""
 
         kb_context_str = ""
         if kb_context:
-            kb_context_str = "\n\nRelevant Knowledge Base Entries:\n" + json.dumps(kb_context, indent=2)
+            kb_context_str = "\n\nRelevant Knowledge Base Entries:\n" + json.dumps(
+                kb_context, indent=2
+            )
 
         # 3. Use LLM
         llm_service = get_llm_service()
 
         system_prompt = "You are an expert plant breeding mentor. Recommend the best scientific approach for the given scenario."
-        user_prompt = f"Scenario: {scenario}{project_context}{kb_context_str}\n\n" \
-                      f"Please provide a recommended approach, reasoning, and any relevant methods."
+        user_prompt = (
+            f"Scenario: {scenario}{project_context}{kb_context_str}\n\n"
+            f"Please provide a recommended approach, reasoning, and any relevant methods."
+        )
 
         messages = [
             {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_prompt}
+            {"role": "user", "content": user_prompt},
         ]
 
         response = await llm_service.generate(
@@ -1274,8 +1399,9 @@ Keep the response concise and actionable."""
         return {
             "recommendation": response.content,
             "provider": response.provider.value,
-            "citations": citations
+            "citations": citations,
         }
+
 
 def get_devguru_service(db: AsyncSession) -> DevGuruService:
     """Get DevGuru service instance with database session"""

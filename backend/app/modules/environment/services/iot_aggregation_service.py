@@ -38,6 +38,7 @@ class ParameterCategory(StrEnum):
 @dataclass
 class AggregateResult:
     """Result of an aggregation calculation."""
+
     parameter: str
     value: float
     unit: str
@@ -133,12 +134,7 @@ class IoTAggregationService:
     # Growing Degree Days (GDD)
     # ===========================================
 
-    def _calc_gdd(
-        self,
-        values: list[float],
-        base_temp: float = 10,
-        max_temp: float = 30
-    ) -> float:
+    def _calc_gdd(self, values: list[float], base_temp: float = 10, max_temp: float = 30) -> float:
         """
         Calculate Growing Degree Days using single sine method.
 
@@ -195,16 +191,17 @@ class IoTAggregationService:
 
         for day_data in daily_temps:
             daily_gdd = self._calc_gdd(
-                [day_data.get("min_temp", 15), day_data.get("max_temp", 25)],
-                base_temp=base_temp
+                [day_data.get("min_temp", 15), day_data.get("max_temp", 25)], base_temp=base_temp
             )
             cumulative += daily_gdd
 
-            results.append({
-                "date": day_data.get("date"),
-                "daily_gdd": round(daily_gdd, 1),
-                "cumulative_gdd": round(cumulative, 1),
-            })
+            results.append(
+                {
+                    "date": day_data.get("date"),
+                    "daily_gdd": round(daily_gdd, 1),
+                    "cumulative_gdd": round(cumulative, 1),
+                }
+            )
 
         return results
 
@@ -212,54 +209,34 @@ class IoTAggregationService:
     # Stress Indices
     # ===========================================
 
-    def _calc_heat_stress_days(
-        self,
-        values: list[float],
-        threshold: float = None
-    ) -> int:
+    def _calc_heat_stress_days(self, values: list[float], threshold: float = None) -> int:
         """Count days with max temperature above threshold."""
         threshold = threshold or self.HEAT_STRESS_THRESHOLD
         if not values:
             return 0
         return 1 if max(values) > threshold else 0
 
-    def _calc_frost_days(
-        self,
-        values: list[float],
-        threshold: float = None
-    ) -> int:
+    def _calc_frost_days(self, values: list[float], threshold: float = None) -> int:
         """Count days with min temperature below threshold."""
         threshold = threshold or self.FROST_THRESHOLD
         if not values:
             return 0
         return 1 if min(values) < threshold else 0
 
-    def _calc_drought_days(
-        self,
-        values: list[float],
-        threshold: float = None
-    ) -> int:
+    def _calc_drought_days(self, values: list[float], threshold: float = None) -> int:
         """Count days with soil moisture below threshold."""
         threshold = threshold or self.DROUGHT_THRESHOLD
         if not values:
             return 0
         return 1 if self._calc_mean(values) < threshold else 0
 
-    def _calc_rain_days(
-        self,
-        values: list[float],
-        threshold: float = 0.1
-    ) -> int:
+    def _calc_rain_days(self, values: list[float], threshold: float = 0.1) -> int:
         """Count days with rainfall above threshold."""
         if not values:
             return 0
         return 1 if sum(values) > threshold else 0
 
-    def _calc_leaf_wetness_hours(
-        self,
-        values: list[float],
-        threshold: float = 50
-    ) -> float:
+    def _calc_leaf_wetness_hours(self, values: list[float], threshold: float = 50) -> float:
         """Calculate hours with leaf wetness above threshold."""
         if not values:
             return 0.0
@@ -297,93 +274,97 @@ class IoTAggregationService:
         if "air_temperature" in telemetry_data:
             temps = [r["value"] for r in telemetry_data["air_temperature"]]
 
-            results.extend([
-                AggregateResult(
-                    parameter="air_temperature_mean",
-                    value=round(self._calc_mean(temps), 1),
-                    unit="°C",
-                    period="daily",
-                    start_time=start_time,
-                    end_time=end_time,
-                    min_value=round(min(temps), 1) if temps else None,
-                    max_value=round(max(temps), 1) if temps else None,
-                    sample_count=len(temps),
-                    calculation_method="arithmetic_mean",
-                ),
-                AggregateResult(
-                    parameter="air_temperature_max",
-                    value=round(self._calc_max(temps), 1),
-                    unit="°C",
-                    period="daily",
-                    start_time=start_time,
-                    end_time=end_time,
-                    sample_count=len(temps),
-                    calculation_method="max",
-                ),
-                AggregateResult(
-                    parameter="air_temperature_min",
-                    value=round(self._calc_min(temps), 1),
-                    unit="°C",
-                    period="daily",
-                    start_time=start_time,
-                    end_time=end_time,
-                    sample_count=len(temps),
-                    calculation_method="min",
-                ),
-                AggregateResult(
-                    parameter="growing_degree_days",
-                    value=round(self._calc_gdd(temps), 1),
-                    unit="°C·day",
-                    period="daily",
-                    start_time=start_time,
-                    end_time=end_time,
-                    calculation_method="single_sine_gdd",
-                ),
-                AggregateResult(
-                    parameter="heat_stress_days",
-                    value=self._calc_heat_stress_days(temps),
-                    unit="days",
-                    period="daily",
-                    start_time=start_time,
-                    end_time=end_time,
-                    calculation_method=f"count_above_{self.HEAT_STRESS_THRESHOLD}C",
-                ),
-                AggregateResult(
-                    parameter="frost_days",
-                    value=self._calc_frost_days(temps),
-                    unit="days",
-                    period="daily",
-                    start_time=start_time,
-                    end_time=end_time,
-                    calculation_method=f"count_below_{self.FROST_THRESHOLD}C",
-                ),
-            ])
+            results.extend(
+                [
+                    AggregateResult(
+                        parameter="air_temperature_mean",
+                        value=round(self._calc_mean(temps), 1),
+                        unit="°C",
+                        period="daily",
+                        start_time=start_time,
+                        end_time=end_time,
+                        min_value=round(min(temps), 1) if temps else None,
+                        max_value=round(max(temps), 1) if temps else None,
+                        sample_count=len(temps),
+                        calculation_method="arithmetic_mean",
+                    ),
+                    AggregateResult(
+                        parameter="air_temperature_max",
+                        value=round(self._calc_max(temps), 1),
+                        unit="°C",
+                        period="daily",
+                        start_time=start_time,
+                        end_time=end_time,
+                        sample_count=len(temps),
+                        calculation_method="max",
+                    ),
+                    AggregateResult(
+                        parameter="air_temperature_min",
+                        value=round(self._calc_min(temps), 1),
+                        unit="°C",
+                        period="daily",
+                        start_time=start_time,
+                        end_time=end_time,
+                        sample_count=len(temps),
+                        calculation_method="min",
+                    ),
+                    AggregateResult(
+                        parameter="growing_degree_days",
+                        value=round(self._calc_gdd(temps), 1),
+                        unit="°C·day",
+                        period="daily",
+                        start_time=start_time,
+                        end_time=end_time,
+                        calculation_method="single_sine_gdd",
+                    ),
+                    AggregateResult(
+                        parameter="heat_stress_days",
+                        value=self._calc_heat_stress_days(temps),
+                        unit="days",
+                        period="daily",
+                        start_time=start_time,
+                        end_time=end_time,
+                        calculation_method=f"count_above_{self.HEAT_STRESS_THRESHOLD}C",
+                    ),
+                    AggregateResult(
+                        parameter="frost_days",
+                        value=self._calc_frost_days(temps),
+                        unit="days",
+                        period="daily",
+                        start_time=start_time,
+                        end_time=end_time,
+                        calculation_method=f"count_below_{self.FROST_THRESHOLD}C",
+                    ),
+                ]
+            )
 
         # Precipitation aggregates
         if "rainfall" in telemetry_data:
             rain = [r["value"] for r in telemetry_data["rainfall"]]
 
-            results.extend([
-                AggregateResult(
-                    parameter="precipitation_total",
-                    value=round(self._calc_sum(rain), 1),
-                    unit="mm",
-                    period="daily",
-                    start_time=start_time,
-                    end_time=end_time,
-                    sample_count=len(rain),
-                    calculation_method="sum",
-                ),
-                AggregateResult(
-                    parameter="precipitation_days",
-                    value=self._calc_rain_days(rain),
-                    unit="days",
-                    period="daily",
-                    start_time=start_time,
-                    end_time=end_time,
-                    calculation_method="count_above_0.1mm",
-                ),
-            ])
+            results.extend(
+                [
+                    AggregateResult(
+                        parameter="precipitation_total",
+                        value=round(self._calc_sum(rain), 1),
+                        unit="mm",
+                        period="daily",
+                        start_time=start_time,
+                        end_time=end_time,
+                        sample_count=len(rain),
+                        calculation_method="sum",
+                    ),
+                    AggregateResult(
+                        parameter="precipitation_days",
+                        value=self._calc_rain_days(rain),
+                        unit="days",
+                        period="daily",
+                        start_time=start_time,
+                        end_time=end_time,
+                        calculation_method="count_above_0.1mm",
+                    ),
+                ]
+            )
 
         # Humidity aggregates
         if "relative_humidity" in telemetry_data:
@@ -408,29 +389,31 @@ class IoTAggregationService:
         if "soil_moisture" in telemetry_data:
             soil = [r["value"] for r in telemetry_data["soil_moisture"]]
 
-            results.extend([
-                AggregateResult(
-                    parameter="soil_moisture_mean",
-                    value=round(self._calc_mean(soil), 1),
-                    unit="%",
-                    period="daily",
-                    start_time=start_time,
-                    end_time=end_time,
-                    min_value=round(min(soil), 1) if soil else None,
-                    max_value=round(max(soil), 1) if soil else None,
-                    sample_count=len(soil),
-                    calculation_method="arithmetic_mean",
-                ),
-                AggregateResult(
-                    parameter="drought_stress_days",
-                    value=self._calc_drought_days(soil),
-                    unit="days",
-                    period="daily",
-                    start_time=start_time,
-                    end_time=end_time,
-                    calculation_method=f"count_below_{self.DROUGHT_THRESHOLD}%",
-                ),
-            ])
+            results.extend(
+                [
+                    AggregateResult(
+                        parameter="soil_moisture_mean",
+                        value=round(self._calc_mean(soil), 1),
+                        unit="%",
+                        period="daily",
+                        start_time=start_time,
+                        end_time=end_time,
+                        min_value=round(min(soil), 1) if soil else None,
+                        max_value=round(max(soil), 1) if soil else None,
+                        sample_count=len(soil),
+                        calculation_method="arithmetic_mean",
+                    ),
+                    AggregateResult(
+                        parameter="drought_stress_days",
+                        value=self._calc_drought_days(soil),
+                        unit="days",
+                        period="daily",
+                        start_time=start_time,
+                        end_time=end_time,
+                        calculation_method=f"count_below_{self.DROUGHT_THRESHOLD}%",
+                    ),
+                ]
+            )
 
         # Solar radiation aggregates
         if "par" in telemetry_data:
@@ -504,7 +487,11 @@ class IoTAggregationService:
             values = [d.value for d in daily_values]
 
             # Determine aggregation method based on parameter
-            if param.endswith("_total") or param.endswith("_days") or param == "growing_degree_days":
+            if (
+                param.endswith("_total")
+                or param.endswith("_days")
+                or param == "growing_degree_days"
+            ):
                 # Sum for totals and counts
                 agg_value = sum(values)
                 method = "sum"
@@ -565,7 +552,11 @@ class IoTAggregationService:
             values = [d.value for d in daily_values]
 
             # Determine aggregation method
-            if param.endswith("_total") or param.endswith("_days") or param == "growing_degree_days":
+            if (
+                param.endswith("_total")
+                or param.endswith("_days")
+                or param == "growing_degree_days"
+            ):
                 agg_value = sum(values)
                 method = "sum"
             else:

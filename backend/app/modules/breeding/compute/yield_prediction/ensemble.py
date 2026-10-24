@@ -1,4 +1,3 @@
-
 import logging
 from datetime import date
 from typing import Any
@@ -12,6 +11,7 @@ from app.modules.breeding.compute.yield_prediction.statistical import Statistica
 
 
 logger = logging.getLogger(__name__)
+
 
 class EnsemblePredictor:
     """
@@ -37,7 +37,7 @@ class EnsemblePredictor:
         planting_date: date,
         target_year: int,
         org_id: int,
-        features: dict[str, Any] = None
+        features: dict[str, Any] = None,
     ) -> dict:
         """
         Generate ensemble prediction.
@@ -50,18 +50,24 @@ class EnsemblePredictor:
 
         # Statistical
         try:
-            stat_result = await self.statistical.predict(db, field_id, crop_name, target_year, org_id)
+            stat_result = await self.statistical.predict(
+                db, field_id, crop_name, target_year, org_id
+            )
             if stat_result.get("status") == "success":
                 val = stat_result["predicted_yield"]
                 # Avoid zero uncertainty division
-                uncertainty = max(0.1, (stat_result["upper_bound"] - stat_result["lower_bound"]) / 4) # approx sigma
+                uncertainty = max(
+                    0.1, (stat_result["upper_bound"] - stat_result["lower_bound"]) / 4
+                )  # approx sigma
 
-                predictions.append({
-                    "method": "statistical",
-                    "value": val,
-                    "uncertainty": uncertainty,
-                    "weight": 0.3 # Initial base weight
-                })
+                predictions.append(
+                    {
+                        "method": "statistical",
+                        "value": val,
+                        "uncertainty": uncertainty,
+                        "weight": 0.3,  # Initial base weight
+                    }
+                )
         except Exception as e:
             logger.error(f"Statistical prediction failed: {e}")
 
@@ -69,15 +75,19 @@ class EnsemblePredictor:
         try:
             # Assuming solar_radiation is in features or default
             solar = features.get("solar_radiation", 20.0)
-            process_result = await self.process.predict(db, field_id, crop_name, planting_date, org_id, solar_radiation=solar)
+            process_result = await self.process.predict(
+                db, field_id, crop_name, planting_date, org_id, solar_radiation=solar
+            )
             if process_result.get("status") == "success":
                 val = process_result["predicted_yield"]
-                predictions.append({
-                    "method": "process_based",
-                    "value": val,
-                    "uncertainty": max(0.1, val * 0.2), # Estimate 20% uncertainty
-                    "weight": 0.3
-                })
+                predictions.append(
+                    {
+                        "method": "process_based",
+                        "value": val,
+                        "uncertainty": max(0.1, val * 0.2),  # Estimate 20% uncertainty
+                        "weight": 0.3,
+                    }
+                )
         except Exception as e:
             logger.error(f"Process-based prediction failed: {e}")
 
@@ -85,13 +95,15 @@ class EnsemblePredictor:
         try:
             ml_result = await self.ml.predict(db, field_id, crop_name, org_id, features)
             if ml_result.get("status") == "success":
-                 val = ml_result["predicted_yield"]
-                 predictions.append({
-                    "method": "ml_based",
-                    "value": val,
-                    "uncertainty": max(0.1, val * 0.15), # Estimate 15%
-                    "weight": 0.4
-                })
+                val = ml_result["predicted_yield"]
+                predictions.append(
+                    {
+                        "method": "ml_based",
+                        "value": val,
+                        "uncertainty": max(0.1, val * 0.15),  # Estimate 15%
+                        "weight": 0.4,
+                    }
+                )
         except Exception as e:
             logger.error(f"ML prediction failed: {e}")
 
@@ -99,13 +111,13 @@ class EnsemblePredictor:
             return {
                 "predicted_yield": None,
                 "status": "error",
-                "message": "All prediction methods failed or returned insufficient data."
+                "message": "All prediction methods failed or returned insufficient data.",
             }
 
         # 2. Dynamic Weight Calculation (4.2)
         # Adjust weights based on uncertainty (Inverse Variance Weighting)
         # w_i = 1 / sigma_i^2
-        total_inv_variance = sum(1 / (p["uncertainty"]**2 + 1e-6) for p in predictions)
+        total_inv_variance = sum(1 / (p["uncertainty"] ** 2 + 1e-6) for p in predictions)
 
         weighted_sum = 0
         sum_weights = 0
@@ -114,7 +126,7 @@ class EnsemblePredictor:
 
         for p in predictions:
             # Normalized uncertainty weight
-            unc_weight = (1 / (p["uncertainty"]**2 + 1e-6)) / total_inv_variance
+            unc_weight = (1 / (p["uncertainty"] ** 2 + 1e-6)) / total_inv_variance
 
             # Blend predefined and uncertainty-based weight
             final_weight = (unc_weight + p["weight"]) / 2
@@ -129,7 +141,9 @@ class EnsemblePredictor:
 
         # Normalize contributions for output
         total_contrib = sum(method_contributions.values())
-        method_contributions = {k: round(v/total_contrib, 2) for k, v in method_contributions.items()}
+        method_contributions = {
+            k: round(v / total_contrib, 2) for k, v in method_contributions.items()
+        }
 
         # 3. Ensemble Uncertainty (4.3)
         # Combined standard deviation approximation
@@ -143,5 +157,5 @@ class EnsemblePredictor:
             "method": "hybrid_ensemble",
             "method_contributions": method_contributions,
             "individual_results": {p["method"]: p["value"] for p in predictions},
-            "status": "success"
+            "status": "success",
         }

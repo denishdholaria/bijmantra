@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock
 import pytest
 from fastapi import HTTPException
 
-from app.api.bijmantra.future.pest_observation import (
+from app.modules.future.api.pest_observation import (
     create_pest_observation,
     delete_pest_observation,
     get_field_pest_observations,

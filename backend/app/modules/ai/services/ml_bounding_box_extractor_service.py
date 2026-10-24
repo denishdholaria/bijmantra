@@ -17,6 +17,7 @@ import numpy as np
 
 from app.modules.phenotyping.services.vision.model_service import vision_model_service
 
+
 logger = logging.getLogger(__name__)
 
 
@@ -88,13 +89,7 @@ class MLBoundingBoxExtractor:
                 if x1 + w > width:
                     w = width - x1
 
-                boxes.append(BoundingBox(
-                    x=x1,
-                    y=y1,
-                    w=w,
-                    h=h,
-                    label=f"R{r+1}C{c+1}"
-                ))
+                boxes.append(BoundingBox(x=x1, y=y1, w=w, h=h, label=f"R{r + 1}C{c + 1}"))
 
         return boxes
 
@@ -132,13 +127,7 @@ class MLBoundingBoxExtractor:
             area = cv2.contourArea(cnt)
             if area >= min_area:
                 x, y, w, h = cv2.boundingRect(cnt)
-                boxes.append(BoundingBox(
-                    x=x,
-                    y=y,
-                    w=w,
-                    h=h,
-                    label="contour_plot"
-                ))
+                boxes.append(BoundingBox(x=x, y=y, w=w, h=h, label="contour_plot"))
 
         # Sort by position (top-left to bottom-right)
         boxes.sort(key=lambda b: (b.y, b.x))
@@ -174,22 +163,21 @@ class MLBoundingBoxExtractor:
                     x1, y1, x2, y2 = bbox
                     w = x2 - x1
                     h = y2 - y1
-                    boxes.append(BoundingBox(
-                        x=x1,
-                        y=y1,
-                        w=w,
-                        h=h,
-                        label=d.get("class"),
-                        confidence=d.get("confidence")
-                    ))
+                    boxes.append(
+                        BoundingBox(
+                            x=x1,
+                            y=y1,
+                            w=w,
+                            h=h,
+                            label=d.get("class"),
+                            confidence=d.get("confidence"),
+                        )
+                    )
 
         return boxes
 
     def extract_plots(
-        self,
-        image: np.ndarray,
-        strategy: str = "grid",
-        **kwargs
+        self, image: np.ndarray, strategy: str = "grid", **kwargs
     ) -> list[BoundingBox]:
         """
         Main entry point for plot extraction.

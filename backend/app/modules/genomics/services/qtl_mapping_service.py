@@ -10,13 +10,13 @@ Queries real data from database - no demo/mock data.
 from typing import Any
 
 from scipy import stats
+from sqlalchemy import func, select
 from sqlalchemy.exc import ProgrammingError
-from sqlalchemy import func, select, and_, desc
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.models.qtl import Gene, GOTerm
-from app.modules.bio_analytics.models import GWASResult, GWASRun, BioQTL, CandidateGene
+from app.modules.bio_analytics.models import BioQTL, CandidateGene, GWASResult, GWASRun
 
 
 class QTLMappingService:
@@ -28,8 +28,10 @@ class QTLMappingService:
 
     @staticmethod
     def _is_missing_table_error(error: ProgrammingError, table_names: tuple[str, ...]) -> bool:
-        message = str(getattr(error, 'orig', error))
-        return 'UndefinedTableError' in message and any(table_name in message for table_name in table_names)
+        message = str(getattr(error, "orig", error))
+        return "UndefinedTableError" in message and any(
+            table_name in message for table_name in table_names
+        )
 
     async def list_qtls(
         self,
@@ -53,7 +55,11 @@ class QTLMappingService:
         Returns:
             List of QTL dictionaries, empty if no data
         """
-        query = select(BioQTL).options(selectinload(BioQTL.candidate_genes)).where(BioQTL.organization_id == organization_id)
+        query = (
+            select(BioQTL)
+            .options(selectinload(BioQTL.candidate_genes))
+            .where(BioQTL.organization_id == organization_id)
+        )
 
         if trait:
             query = query.where(BioQTL.trait == trait)
@@ -68,7 +74,7 @@ class QTLMappingService:
             result = await db.execute(query)
             qtls = result.scalars().all()
         except ProgrammingError as error:
-            if not self._is_missing_table_error(error, ('bio_qtls', 'bio_candidate_genes')):
+            if not self._is_missing_table_error(error, ("bio_qtls", "bio_candidate_genes")):
                 raise
             await db.rollback()
             return []
@@ -76,10 +82,7 @@ class QTLMappingService:
         return [self._qtl_to_dict(q) for q in qtls]
 
     async def get_qtl(
-        self,
-        db: AsyncSession,
-        organization_id: int,
-        qtl_id: str
+        self, db: AsyncSession, organization_id: int, qtl_id: str
     ) -> dict[str, Any] | None:
         """Get a single QTL by ID.
 
@@ -91,15 +94,16 @@ class QTLMappingService:
         Returns:
             QTL dictionary or None if not found
         """
-        query = select(BioQTL).options(selectinload(BioQTL.candidate_genes)).where(
-            BioQTL.organization_id == organization_id,
-            BioQTL.qtl_db_id == qtl_id
+        query = (
+            select(BioQTL)
+            .options(selectinload(BioQTL.candidate_genes))
+            .where(BioQTL.organization_id == organization_id, BioQTL.qtl_db_id == qtl_id)
         )
         try:
             result = await db.execute(query)
             qtl = result.scalar_one_or_none()
         except ProgrammingError as error:
-            if not self._is_missing_table_error(error, ('bio_qtls', 'bio_candidate_genes')):
+            if not self._is_missing_table_error(error, ("bio_qtls", "bio_candidate_genes")):
                 raise
             await db.rollback()
             return None
@@ -128,7 +132,12 @@ class QTLMappingService:
         Returns:
             List of GWAS result dictionaries, empty if no data
         """
-        query = select(GWASResult, GWASRun.trait_name).join(GWASRun).options(selectinload(GWASResult.run)).where(GWASResult.organization_id == organization_id)
+        query = (
+            select(GWASResult, GWASRun.trait_name)
+            .join(GWASRun)
+            .options(selectinload(GWASResult.run))
+            .where(GWASResult.organization_id == organization_id)
+        )
 
         if trait:
             query = query.where(GWASRun.trait_name == trait)
@@ -143,17 +152,14 @@ class QTLMappingService:
             result = await db.execute(query)
             rows = result.all()
         except ProgrammingError as error:
-            if not self._is_missing_table_error(error, ('bio_gwas_results', 'bio_gwas_runs')):
+            if not self._is_missing_table_error(error, ("bio_gwas_results", "bio_gwas_runs")):
                 raise
             await db.rollback()
             return []
         return [self._gwas_result_to_dict(row[0], row[1]) for row in rows]
 
     async def get_manhattan_data(
-        self,
-        db: AsyncSession,
-        organization_id: int,
-        trait: str | None = None
+        self, db: AsyncSession, organization_id: int, trait: str | None = None
     ) -> dict[str, Any]:
         """Get data for Manhattan plot visualization.
 
@@ -179,12 +185,14 @@ class QTLMappingService:
         # Convert GWAS results to Manhattan plot format
         points = []
         for r in gwas_results:
-            points.append({
-                "chromosome": r.get("chromosome"),
-                "position": r.get("position"),
-                "cumulative_position": r.get("position"),  # Would need proper calculation
-                "log_p": r.get("log_p", 0),
-            })
+            points.append(
+                {
+                    "chromosome": r.get("chromosome"),
+                    "position": r.get("position"),
+                    "cumulative_position": r.get("position"),  # Would need proper calculation
+                    "log_p": r.get("log_p", 0),
+                }
+            )
 
         return {
             "points": points,
@@ -195,11 +203,7 @@ class QTLMappingService:
         }
 
     async def get_lod_profile(
-        self,
-        db: AsyncSession,
-        organization_id: int,
-        chromosome: str,
-        trait: str | None = None
+        self, db: AsyncSession, organization_id: int, chromosome: str, trait: str | None = None
     ) -> dict[str, Any]:
         """Get LOD score profile for a chromosome.
 
@@ -223,10 +227,7 @@ class QTLMappingService:
         }
 
     async def get_candidate_genes(
-        self,
-        db: AsyncSession,
-        organization_id: int,
-        qtl_id: str
+        self, db: AsyncSession, organization_id: int, qtl_id: str
     ) -> list[dict[str, Any]]:
         """Get candidate genes within a QTL confidence interval.
 
@@ -238,15 +239,18 @@ class QTLMappingService:
         Returns:
             List of candidate gene dictionaries, empty if no data
         """
-        query = select(CandidateGene).join(BioQTL).where(
-            CandidateGene.organization_id == organization_id,
-            BioQTL.qtl_db_id == str(qtl_id)
+        query = (
+            select(CandidateGene)
+            .join(BioQTL)
+            .where(
+                CandidateGene.organization_id == organization_id, BioQTL.qtl_db_id == str(qtl_id)
+            )
         )
         try:
             result = await db.execute(query)
             genes = result.scalars().all()
         except ProgrammingError as error:
-            if not self._is_missing_table_error(error, ('bio_candidate_genes', 'bio_qtls')):
+            if not self._is_missing_table_error(error, ("bio_candidate_genes", "bio_qtls")):
                 raise
             await db.rollback()
             return []
@@ -261,16 +265,13 @@ class QTLMappingService:
                 "end": g.end_position,
                 "source": g.source,
                 "description": g.description,
-                "go_terms": g.go_terms
+                "go_terms": g.go_terms,
             }
             for g in genes
         ]
 
     async def get_go_enrichment(
-        self,
-        db: AsyncSession,
-        organization_id: int,
-        qtl_ids: list[str] | None = None
+        self, db: AsyncSession, organization_id: int, qtl_ids: list[str] | None = None
     ) -> list[dict[str, Any]]:
         """Get GO enrichment analysis for candidate genes.
 
@@ -296,15 +297,18 @@ class QTLMappingService:
             return []
 
         # 2. Fetch GO annotations for candidate genes
-        query_candidates = select(Gene).options(selectinload(Gene.go_terms)).where(
-            Gene.organization_id == organization_id,
-            Gene.gene_id.in_(candidate_genes)
+        query_candidates = (
+            select(Gene)
+            .options(selectinload(Gene.go_terms))
+            .where(Gene.organization_id == organization_id, Gene.gene_id.in_(candidate_genes))
         )
         try:
             result_candidates = await db.execute(query_candidates)
             candidate_gene_objs = result_candidates.scalars().all()
         except ProgrammingError as error:
-            if not self._is_missing_table_error(error, ('genes', 'go_terms', 'gene_go_terms', 'bio_candidate_genes', 'bio_qtls')):
+            if not self._is_missing_table_error(
+                error, ("genes", "go_terms", "gene_go_terms", "bio_candidate_genes", "bio_qtls")
+            ):
                 raise
             await db.rollback()
             return []
@@ -322,12 +326,14 @@ class QTLMappingService:
                 go_map[go.go_id] = go
 
         # 3. Background stats
-        query_total = select(func.count()).select_from(Gene).where(Gene.organization_id == organization_id)
+        query_total = (
+            select(func.count()).select_from(Gene).where(Gene.organization_id == organization_id)
+        )
         try:
             result_total = await db.execute(query_total)
             M = result_total.scalar() or 0
         except ProgrammingError as error:
-            if not self._is_missing_table_error(error, ('genes',)):
+            if not self._is_missing_table_error(error, ("genes",)):
                 raise
             await db.rollback()
             return []
@@ -342,43 +348,43 @@ class QTLMappingService:
             go_obj = go_map[go_id]
 
             # N: genes in background with this GO term
-            query_N = select(func.count()).select_from(Gene).join(Gene.go_terms).where(
-                Gene.organization_id == organization_id,
-                GOTerm.go_id == go_id
+            query_N = (
+                select(func.count())
+                .select_from(Gene)
+                .join(Gene.go_terms)
+                .where(Gene.organization_id == organization_id, GOTerm.go_id == go_id)
             )
             try:
                 result_N = await db.execute(query_N)
                 N = result_N.scalar() or 0
             except ProgrammingError as error:
-                if not self._is_missing_table_error(error, ('genes', 'go_terms', 'gene_go_terms')):
+                if not self._is_missing_table_error(error, ("genes", "go_terms", "gene_go_terms")):
                     raise
                 await db.rollback()
                 return []
 
             # Fisher's Exact Test
             table = [[k, n - k], [N - k, M - N - (n - k)]]
-            _, p_value = stats.fisher_exact(table, alternative='greater')
+            _, p_value = stats.fisher_exact(table, alternative="greater")
 
-            results.append({
-                "go_id": go_id,
-                "term": go_obj.term,
-                "category": go_obj.category,
-                "p_value": float(p_value),
-                "count_in_candidates": k,
-                "count_in_background": N,
-                "total_candidates": n,
-                "total_background": M,
-                "fold_enrichment": (k / n) / (N / M) if N > 0 and M > 0 else 0
-            })
+            results.append(
+                {
+                    "go_id": go_id,
+                    "term": go_obj.term,
+                    "category": go_obj.category,
+                    "p_value": float(p_value),
+                    "count_in_candidates": k,
+                    "count_in_background": N,
+                    "total_candidates": n,
+                    "total_background": M,
+                    "fold_enrichment": (k / n) / (N / M) if N > 0 and M > 0 else 0,
+                }
+            )
 
         results.sort(key=lambda x: x["p_value"])
         return results
 
-    async def get_qtl_summary(
-        self,
-        db: AsyncSession,
-        organization_id: int
-    ) -> dict[str, Any]:
+    async def get_qtl_summary(self, db: AsyncSession, organization_id: int) -> dict[str, Any]:
         """Get summary statistics for QTL analysis.
 
         Args:
@@ -419,11 +425,7 @@ class QTLMappingService:
             "minor_qtls": len([q for q in qtls if q.get("pve") is not None and q["pve"] < 15]),
         }
 
-    async def get_gwas_summary(
-        self,
-        db: AsyncSession,
-        organization_id: int
-    ) -> dict[str, Any]:
+    async def get_gwas_summary(self, db: AsyncSession, organization_id: int) -> dict[str, Any]:
         """Get summary statistics for GWAS analysis.
 
         Args:
@@ -462,11 +464,7 @@ class QTLMappingService:
             "genomic_inflation_factor": 1.0,
         }
 
-    async def get_traits(
-        self,
-        db: AsyncSession,
-        organization_id: int
-    ) -> list[str]:
+    async def get_traits(self, db: AsyncSession, organization_id: int) -> list[str]:
         """Get list of available traits.
 
         Args:
@@ -484,11 +482,7 @@ class QTLMappingService:
 
         return sorted(qtl_traits | gwas_traits)
 
-    async def get_populations(
-        self,
-        db: AsyncSession,
-        organization_id: int
-    ) -> list[str]:
+    async def get_populations(self, db: AsyncSession, organization_id: int) -> list[str]:
         """Get list of available mapping populations.
 
         Args:
@@ -535,10 +529,10 @@ class QTLMappingService:
             "marker_name": qtl.marker_name,
             "confidence_interval": {
                 "low": qtl.confidence_interval_low,
-                "high": qtl.confidence_interval_high
+                "high": qtl.confidence_interval_high,
             },
             "candidate_genes": candidate_genes,
-            "additional_info": qtl.additional_info
+            "additional_info": qtl.additional_info,
         }
 
     def _gwas_result_to_dict(self, res: GWASResult, trait: str | None = None) -> dict[str, Any]:

@@ -15,4 +15,4 @@ Responsibilities:
 from .orchestrator import Chaitanya, PostureLevel, SystemPosture, chaitanya
 
 
-__all__ = ['Chaitanya', 'chaitanya', 'SystemPosture', 'PostureLevel']
+__all__ = ["Chaitanya", "chaitanya", "SystemPosture", "PostureLevel"]

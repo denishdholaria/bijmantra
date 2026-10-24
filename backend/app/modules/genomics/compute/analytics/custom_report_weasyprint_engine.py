@@ -1,13 +1,15 @@
 import logging
 import os
-from typing import Optional, Union, Dict, Any
+from typing import Any
 
 from jinja2 import Environment, FileSystemLoader, Template
+
 
 logger = logging.getLogger(__name__)
 
 try:
-    from weasyprint import HTML, CSS
+    from weasyprint import CSS, HTML
+
     WEASYPRINT_AVAILABLE = True
 except (ImportError, OSError):
     HTML = None
@@ -20,7 +22,7 @@ class CustomReportEngine:
     Engine for generating custom PDF reports using WeasyPrint and Jinja2 templates.
     """
 
-    def __init__(self, template_dir: Optional[str] = None):
+    def __init__(self, template_dir: str | None = None):
         """
         Initialize the report engine.
 
@@ -33,10 +35,10 @@ class CustomReportEngine:
 
     def generate_pdf(
         self,
-        template: Union[str, Template],
-        context: Dict[str, Any],
-        css: Optional[str] = None,
-        base_url: Optional[str] = None,
+        template: str | Template,
+        context: dict[str, Any],
+        css: str | None = None,
+        base_url: str | None = None,
     ) -> bytes:
         """
         Generate a PDF from a template and context.
@@ -80,12 +82,16 @@ class CustomReportEngine:
             logger.error(f"Failed to generate PDF: {e}")
             raise RuntimeError(f"Failed to generate PDF: {e}")
 
-    def _resolve_template(self, template: Union[str, Template]) -> Template:
+    def _resolve_template(self, template: str | Template) -> Template:
         """Helper to resolve template input to a Jinja2 Template object."""
         if isinstance(template, Template):
             return template
 
-        if self.template_dir and isinstance(template, str) and os.path.exists(os.path.join(self.template_dir, template)):
+        if (
+            self.template_dir
+            and isinstance(template, str)
+            and os.path.exists(os.path.join(self.template_dir, template))
+        ):
             return self.env.get_template(template)
 
         # Assume it's a raw template string if not found in directory or no directory set

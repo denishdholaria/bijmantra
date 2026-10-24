@@ -6,7 +6,7 @@ Scan results, plot analysis, and detection results
 from sqlalchemy import JSON, Column, Float, ForeignKey, Integer, String
 from sqlalchemy.orm import relationship
 
-from app.models.base import BaseModel
+from brain.shared import BaseModel
 
 
 class FieldScan(BaseModel):

@@ -6,7 +6,7 @@ CRUD operations for Yield Prediction
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.crud.base import CRUDBase
+from brain.shared import CRUDBase
 from app.models.future.yield_prediction import YieldPrediction
 from app.schemas.future.crop_intelligence import YieldPredictionBase, YieldPredictionCreate
 

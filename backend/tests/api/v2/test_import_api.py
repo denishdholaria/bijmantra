@@ -4,7 +4,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.api.bijmantra.data import import_api
+from app.modules.data.api import import_api
 from app.models import BioQTL
 from app.models.germplasm import Germplasm
 from app.models.core import User, Organization

@@ -15,7 +15,7 @@ from datetime import UTC, datetime
 from sqlalchemy import Column, DateTime, Float, Index, Integer, String, Text
 from sqlalchemy.dialects.postgresql import JSONB
 
-from app.models.base import BaseModel
+from brain.shared import BaseModel
 
 
 class ComputeJob(BaseModel):

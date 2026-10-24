@@ -6,7 +6,7 @@ Scales, Methods, Observation Levels - Reference data for observation variables
 from sqlalchemy import JSON, Column, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import relationship
 
-from app.models.base import BaseModel
+from brain.shared import BaseModel
 
 
 class Scale(BaseModel):

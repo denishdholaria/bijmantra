@@ -157,23 +157,27 @@ class BarcodeService:
         barcodes = []
         for lot in lots:
             info = lot.additional_info or {}
-            barcode_value = info.get("barcode") or self.generate_barcode_value(EntityType.SEED_LOT, str(lot.id))
+            barcode_value = info.get("barcode") or self.generate_barcode_value(
+                EntityType.SEED_LOT, str(lot.id)
+            )
 
-            barcodes.append({
-                "id": str(lot.id),
-                "barcode_value": barcode_value,
-                "format": BarcodeFormat.QR_CODE,
-                "entity_type": EntityType.SEED_LOT,
-                "entity_id": str(lot.id),
-                "entity_name": lot.seed_lot_db_id or f"SL-{lot.id}",
-                "data": {
-                    "germplasm": lot.germplasm.germplasm_name if lot.germplasm else None,
-                    "amount": lot.amount,
-                    "units": lot.units,
-                },
-                "created_at": lot.created_at.isoformat() if lot.created_at else None,
-                "active": True,
-            })
+            barcodes.append(
+                {
+                    "id": str(lot.id),
+                    "barcode_value": barcode_value,
+                    "format": BarcodeFormat.QR_CODE,
+                    "entity_type": EntityType.SEED_LOT,
+                    "entity_id": str(lot.id),
+                    "entity_name": lot.seed_lot_db_id or f"SL-{lot.id}",
+                    "data": {
+                        "germplasm": lot.germplasm.germplasm_name if lot.germplasm else None,
+                        "amount": lot.amount,
+                        "units": lot.units,
+                    },
+                    "created_at": lot.created_at.isoformat() if lot.created_at else None,
+                    "active": True,
+                }
+            )
 
         return barcodes
 
@@ -185,10 +189,7 @@ class BarcodeService:
         """Get barcodes for accessions."""
         from app.models.germplasm import Germplasm
 
-        stmt = (
-            select(Germplasm)
-            .where(Germplasm.organization_id == organization_id)
-        )
+        stmt = select(Germplasm).where(Germplasm.organization_id == organization_id)
 
         result = await db.execute(stmt)
         accessions = result.scalars().all()
@@ -196,22 +197,26 @@ class BarcodeService:
         barcodes = []
         for acc in accessions:
             info = acc.additional_info or {}
-            barcode_value = info.get("barcode") or self.generate_barcode_value(EntityType.ACCESSION, str(acc.id))
+            barcode_value = info.get("barcode") or self.generate_barcode_value(
+                EntityType.ACCESSION, str(acc.id)
+            )
 
-            barcodes.append({
-                "id": str(acc.id),
-                "barcode_value": barcode_value,
-                "format": BarcodeFormat.QR_CODE,
-                "entity_type": EntityType.ACCESSION,
-                "entity_id": str(acc.id),
-                "entity_name": acc.accession_number or acc.germplasm_db_id or f"ACC-{acc.id}",
-                "data": {
-                    "species": acc.species,
-                    "origin": acc.country_of_origin_code,
-                },
-                "created_at": acc.created_at.isoformat() if acc.created_at else None,
-                "active": True,
-            })
+            barcodes.append(
+                {
+                    "id": str(acc.id),
+                    "barcode_value": barcode_value,
+                    "format": BarcodeFormat.QR_CODE,
+                    "entity_type": EntityType.ACCESSION,
+                    "entity_id": str(acc.id),
+                    "entity_name": acc.accession_number or acc.germplasm_db_id or f"ACC-{acc.id}",
+                    "data": {
+                        "species": acc.species,
+                        "origin": acc.country_of_origin_code,
+                    },
+                    "created_at": acc.created_at.isoformat() if acc.created_at else None,
+                    "active": True,
+                }
+            )
 
         return barcodes
 
@@ -223,10 +228,7 @@ class BarcodeService:
         """Get barcodes for samples."""
         from app.models.phenotyping import Sample
 
-        stmt = (
-            select(Sample)
-            .where(Sample.organization_id == organization_id)
-        )
+        stmt = select(Sample).where(Sample.organization_id == organization_id)
 
         result = await db.execute(stmt)
         samples = result.scalars().all()
@@ -234,21 +236,25 @@ class BarcodeService:
         barcodes = []
         for sample in samples:
             info = sample.additional_info or {}
-            barcode_value = info.get("barcode") or self.generate_barcode_value(EntityType.SAMPLE, str(sample.id))
+            barcode_value = info.get("barcode") or self.generate_barcode_value(
+                EntityType.SAMPLE, str(sample.id)
+            )
 
-            barcodes.append({
-                "id": str(sample.id),
-                "barcode_value": barcode_value,
-                "format": BarcodeFormat.DATA_MATRIX,
-                "entity_type": EntityType.SAMPLE,
-                "entity_id": str(sample.id),
-                "entity_name": sample.sample_db_id or f"SAM-{sample.id}",
-                "data": {
-                    "type": sample.sample_type,
-                },
-                "created_at": sample.created_at.isoformat() if sample.created_at else None,
-                "active": True,
-            })
+            barcodes.append(
+                {
+                    "id": str(sample.id),
+                    "barcode_value": barcode_value,
+                    "format": BarcodeFormat.DATA_MATRIX,
+                    "entity_type": EntityType.SAMPLE,
+                    "entity_id": str(sample.id),
+                    "entity_name": sample.sample_db_id or f"SAM-{sample.id}",
+                    "data": {
+                        "type": sample.sample_type,
+                    },
+                    "created_at": sample.created_at.isoformat() if sample.created_at else None,
+                    "active": True,
+                }
+            )
 
         return barcodes
 
@@ -398,16 +404,23 @@ class BarcodeService:
             by_type[t] = by_type.get(t, 0) + 1
 
         # Get scan statistics
-        total_scans = await db.scalar(
-            select(func.count(BarcodeScan.id))
-            .where(BarcodeScan.organization_id == organization_id)
-        ) or 0
+        total_scans = (
+            await db.scalar(
+                select(func.count(BarcodeScan.id)).where(
+                    BarcodeScan.organization_id == organization_id
+                )
+            )
+            or 0
+        )
 
-        successful_scans = await db.scalar(
-            select(func.count(BarcodeScan.id))
-            .where(BarcodeScan.organization_id == organization_id)
-            .where(BarcodeScan.found)
-        ) or 0
+        successful_scans = (
+            await db.scalar(
+                select(func.count(BarcodeScan.id))
+                .where(BarcodeScan.organization_id == organization_id)
+                .where(BarcodeScan.found)
+            )
+            or 0
+        )
 
         scan_success_rate = (successful_scans / total_scans * 100) if total_scans > 0 else 0
 

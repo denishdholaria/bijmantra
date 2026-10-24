@@ -31,7 +31,7 @@ from sqlalchemy.future import select
 from sqlalchemy.orm import selectinload
 from starlette.middleware.base import BaseHTTPMiddleware
 
-from app.core.database import AsyncSessionLocal
+from brain.shared import AsyncSessionLocal
 from app.core.security import decode_access_token
 from app.models.core import User
 

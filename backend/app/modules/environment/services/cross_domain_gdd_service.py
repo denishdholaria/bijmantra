@@ -11,6 +11,7 @@ from app.modules.environment.services.gdd_calculator_service import gdd_calculat
 
 logger = logging.getLogger(__name__)
 
+
 class CrossDomainGDDService:
     def __init__(self, db: Session):
         self.db = db
@@ -47,7 +48,7 @@ class CrossDomainGDDService:
             requirements[variety] = {
                 "base_temp": base_temp,
                 "min_gdd": total_gdd + maturity_variance - 50,
-                "max_gdd": total_gdd + maturity_variance + 50
+                "max_gdd": total_gdd + maturity_variance + 50,
             }
 
         return {
@@ -61,7 +62,7 @@ class CrossDomainGDDService:
         """
         Matches crop varieties to a field's thermal history.
         """
-        # In production: Query Field's historical weather data -> calculate average seasonal GDD
+        # Promotion requires an owned historical-weather source and validated seasonal GDD method.
         # For now, we assume a typical season has ~2500 GDD
 
         seasonal_gdd = 2500 + random.randint(-200, 200)
@@ -79,7 +80,7 @@ class CrossDomainGDDService:
             matches[variety] = {
                 "suitability_score": round(suitability, 2),
                 "seasonal_gdd_potential": seasonal_gdd,
-                "variety_requirement": required_gdd
+                "variety_requirement": required_gdd,
             }
 
         return {
@@ -102,12 +103,14 @@ class CrossDomainGDDService:
         recommendations = []
         for variety, data in matches.items():
             score = data["suitability_score"]
-            reason = "Optimal GDD match" if score > 0.8 else "Acceptable GDD match" if score > 0.6 else "High risk of maturity issues"
-            recommendations.append({
-                "variety": variety,
-                "score": score,
-                "reason": reason
-            })
+            reason = (
+                "Optimal GDD match"
+                if score > 0.8
+                else "Acceptable GDD match"
+                if score > 0.6
+                else "High risk of maturity issues"
+            )
+            recommendations.append({"variety": variety, "score": score, "reason": reason})
 
         recommendations.sort(key=lambda x: x["score"], reverse=True)
 
@@ -119,9 +122,7 @@ class CrossDomainGDDService:
             },
         }
 
-    def analyze_planting_windows(
-        self, field_id: int, crop_name: str
-    ) -> dict[str, Any]:
+    def analyze_planting_windows(self, field_id: int, crop_name: str) -> dict[str, Any]:
         """
         Analyzes historical GDD accumulation patterns to project optimal planting dates.
         """
@@ -137,10 +138,7 @@ class CrossDomainGDDService:
             # Assuming 0 cumulative GDD at planting
             try:
                 prediction = gdd_calculator_service.predict_growth_stages(
-                    crop_name,
-                    0,
-                    start_date,
-                    current_date=start_date
+                    crop_name, 0, start_date, current_date=start_date
                 )
 
                 maturity_date = prediction.predicted_maturity_date
@@ -150,16 +148,20 @@ class CrossDomainGDDService:
                 # This is simplified logic
                 score = 0.9 if days_to_maturity < 130 else 0.7
 
-                windows.append({
-                    "start_date": start_date.isoformat(),
-                    "predicted_maturity": maturity_date.isoformat() if maturity_date else "Unknown",
-                    "days_to_maturity": days_to_maturity,
-                    "suitability_score": score,
-                    "confidence_interval": {
-                        "lower": round(score - 0.1, 2),
-                        "upper": round(score + 0.05, 2),
-                    },
-                })
+                windows.append(
+                    {
+                        "start_date": start_date.isoformat(),
+                        "predicted_maturity": maturity_date.isoformat()
+                        if maturity_date
+                        else "Unknown",
+                        "days_to_maturity": days_to_maturity,
+                        "suitability_score": score,
+                        "confidence_interval": {
+                            "lower": round(score - 0.1, 2),
+                            "upper": round(score + 0.05, 2),
+                        },
+                    }
+                )
             except Exception as e:
                 logger.error(f"Error predicting for planting date {start_date}: {e}")
 
@@ -179,16 +181,15 @@ class CrossDomainGDDService:
         # we'll estimate it or assume 0 if it's a future prediction
 
         # Ideally: cumulative_gdd = gdd_log_repo.get_cumulative(field_id)
-        cumulative_gdd = 0 # Placeholder for actual accumulated GDD
+        cumulative_gdd = 0  # Placeholder for actual accumulated GDD
 
         prediction = gdd_calculator_service.predict_growth_stages(
-            crop_name,
-            cumulative_gdd,
-            planting_date,
-            current_date=date.today()
+            crop_name, cumulative_gdd, planting_date, current_date=date.today()
         )
 
-        predicted_harvest_date = prediction.predicted_maturity_date or (planting_date + timedelta(days=120))
+        predicted_harvest_date = prediction.predicted_maturity_date or (
+            planting_date + timedelta(days=120)
+        )
 
         return {
             "predicted_harvest_date": predicted_harvest_date.isoformat(),
@@ -197,15 +198,9 @@ class CrossDomainGDDService:
                 "upper": (predicted_harvest_date + timedelta(days=5)).isoformat(),
             },
             "market_analysis": {
-                "premium_window_start": (
-                    predicted_harvest_date - timedelta(days=10)
-                ).isoformat(),
-                "premium_window_end": (
-                    predicted_harvest_date + timedelta(days=2)
-                ).isoformat(),
-                "economic_impact_usd": round(
-                    random.uniform(50, 200), 2
-                ),  # $/acre
+                "premium_window_start": (predicted_harvest_date - timedelta(days=10)).isoformat(),
+                "premium_window_end": (predicted_harvest_date + timedelta(days=2)).isoformat(),
+                "economic_impact_usd": round(random.uniform(50, 200), 2),  # $/acre
             },
             "uncertainty": {
                 "level": 0.18,

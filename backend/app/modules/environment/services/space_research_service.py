@@ -65,10 +65,7 @@ class SpaceResearchService:
     """Service for space agriculture research data and calculations."""
 
     async def get_space_crops(
-        self,
-        db: AsyncSession,
-        organization_id: int,
-        status: str | None = None
+        self, db: AsyncSession, organization_id: int, status: str | None = None
     ) -> list:
         """
         Get list of crops suitable for space agriculture.
@@ -81,9 +78,7 @@ class SpaceResearchService:
         Returns:
             List of space crops
         """
-        stmt = select(SpaceCrop).where(
-            SpaceCrop.organization_id == organization_id
-        )
+        stmt = select(SpaceCrop).where(SpaceCrop.organization_id == organization_id)
 
         if status:
             stmt = stmt.where(func.lower(SpaceCrop.status) == status.lower())
@@ -107,10 +102,7 @@ class SpaceResearchService:
         ]
 
     async def get_space_crop(
-        self,
-        db: AsyncSession,
-        organization_id: int,
-        crop_id: str
+        self, db: AsyncSession, organization_id: int, crop_id: str
     ) -> dict | None:
         """
         Get details of a specific space crop.
@@ -124,8 +116,7 @@ class SpaceResearchService:
             Crop dict or None if not found
         """
         stmt = select(SpaceCrop).where(
-            SpaceCrop.crop_code == crop_id,
-            SpaceCrop.organization_id == organization_id
+            SpaceCrop.crop_code == crop_id, SpaceCrop.organization_id == organization_id
         )
 
         result = await db.execute(stmt)
@@ -147,10 +138,7 @@ class SpaceResearchService:
         }
 
     async def get_experiments(
-        self,
-        db: AsyncSession,
-        organization_id: int,
-        status: str | None = None
+        self, db: AsyncSession, organization_id: int, status: str | None = None
     ) -> list:
         """
         Get list of space agriculture experiments.
@@ -163,9 +151,7 @@ class SpaceResearchService:
         Returns:
             List of experiments
         """
-        stmt = select(SpaceExperiment).where(
-            SpaceExperiment.organization_id == organization_id
-        )
+        stmt = select(SpaceExperiment).where(SpaceExperiment.organization_id == organization_id)
 
         if status:
             stmt = stmt.where(func.lower(SpaceExperiment.status) == status.lower())
@@ -189,10 +175,7 @@ class SpaceResearchService:
         ]
 
     async def get_experiment(
-        self,
-        db: AsyncSession,
-        organization_id: int,
-        exp_id: str
+        self, db: AsyncSession, organization_id: int, exp_id: str
     ) -> dict | None:
         """
         Get details of a specific experiment.
@@ -207,7 +190,7 @@ class SpaceResearchService:
         """
         stmt = select(SpaceExperiment).where(
             SpaceExperiment.experiment_code == exp_id,
-            SpaceExperiment.organization_id == organization_id
+            SpaceExperiment.organization_id == organization_id,
         )
 
         result = await db.execute(stmt)
@@ -366,24 +349,31 @@ class SpaceResearchService:
             },
             "crop_contribution": {
                 "oxygen_kg": round(crop_o2, 1),
-                "oxygen_percent": round(crop_o2 / total_o2_needed * 100, 1) if total_o2_needed > 0 else 0,
+                "oxygen_percent": round(crop_o2 / total_o2_needed * 100, 1)
+                if total_o2_needed > 0
+                else 0,
                 "co2_absorbed_kg": round(crop_co2_absorbed, 1),
-                "co2_percent": round(crop_co2_absorbed / total_co2_produced * 100, 1) if total_co2_produced > 0 else 0,
+                "co2_percent": round(crop_co2_absorbed / total_co2_produced * 100, 1)
+                if total_co2_produced > 0
+                else 0,
                 "water_recycled_kg": round(crop_water, 1),
-                "water_percent": round(crop_water / total_water_needed * 100, 1) if total_water_needed > 0 else 0,
+                "water_percent": round(crop_water / total_water_needed * 100, 1)
+                if total_water_needed > 0
+                else 0,
                 "food_kg": round(crop_food, 1),
-                "food_percent": round(crop_food / total_food_needed * 100, 1) if total_food_needed > 0 else 0,
+                "food_percent": round(crop_food / total_food_needed * 100, 1)
+                if total_food_needed > 0
+                else 0,
             },
             "self_sufficiency_score": round(
                 (crop_o2 / total_o2_needed + crop_food / total_food_needed) / 2 * 100, 1
-            ) if total_o2_needed > 0 and total_food_needed > 0 else 0,
+            )
+            if total_o2_needed > 0 and total_food_needed > 0
+            else 0,
         }
 
     async def get_controlled_environment_params(
-        self,
-        db: AsyncSession,
-        organization_id: int,
-        crop_id: str
+        self, db: AsyncSession, organization_id: int, crop_id: str
     ) -> dict:
         """
         Get optimal controlled environment parameters for a space crop.
@@ -400,7 +390,7 @@ class SpaceResearchService:
         if not crop:
             return {"error": "Crop not found"}
 
-        # Default optimal parameters (would be crop-specific in production)
+        # Prototype defaults; scientific promotion requires crop-specific validation.
         # These are general CEA parameters based on NASA research
         params = {
             "crop": crop["name"],

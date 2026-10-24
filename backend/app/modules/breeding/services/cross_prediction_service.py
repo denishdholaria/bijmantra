@@ -22,6 +22,7 @@ from app.services.compute_engine import compute_engine
 @dataclass
 class CrossPrediction:
     """Prediction for a single cross"""
+
     parent1_id: str
     parent2_id: str
     predicted_mean: float
@@ -35,6 +36,7 @@ class CrossPrediction:
 @dataclass
 class CrossRanking:
     """Ranked list of crosses"""
+
     crosses: list[CrossPrediction]
     selection_intensity: float
     threshold: float
@@ -55,11 +57,7 @@ class CrossPredictionService:
     def __init__(self):
         self.compute = compute_engine
 
-    def predict_cross_mean(
-        self,
-        parent1_gebv: float,
-        parent2_gebv: float
-    ) -> float:
+    def predict_cross_mean(self, parent1_gebv: float, parent2_gebv: float) -> float:
         """
         Predict mean progeny performance (mid-parent value)
 
@@ -71,7 +69,7 @@ class CrossPredictionService:
         self,
         parent1_genotypes: np.ndarray,
         parent2_genotypes: np.ndarray,
-        marker_effects: np.ndarray
+        marker_effects: np.ndarray,
     ) -> float:
         """
         Predict genetic variance among progeny
@@ -100,7 +98,7 @@ class CrossPredictionService:
             else:
                 seg_var = 0.0
 
-            variance += (a ** 2) * seg_var
+            variance += (a**2) * seg_var
 
         return variance
 
@@ -108,7 +106,7 @@ class CrossPredictionService:
         self,
         predicted_mean: float,
         predicted_variance: float,
-        selection_intensity: float = 2.06  # Top 5%
+        selection_intensity: float = 2.06,  # Top 5%
     ) -> float:
         """
         Calculate usefulness criterion (Schnell & Utz, 1975)
@@ -124,10 +122,7 @@ class CrossPredictionService:
         return predicted_mean + selection_intensity * predicted_sd
 
     def calculate_superior_progeny_probability(
-        self,
-        predicted_mean: float,
-        predicted_variance: float,
-        threshold: float
+        self, predicted_mean: float, predicted_variance: float, threshold: float
     ) -> float:
         """
         Calculate probability of progeny exceeding threshold
@@ -149,7 +144,7 @@ class CrossPredictionService:
         parent2_genotypes: np.ndarray,
         grm: np.ndarray | None = None,
         parent1_idx: int | None = None,
-        parent2_idx: int | None = None
+        parent2_idx: int | None = None,
     ) -> float:
         """
         Calculate expected inbreeding coefficient of progeny
@@ -168,9 +163,7 @@ class CrossPredictionService:
         return 0.5 * ibs
 
     def calculate_genetic_distance(
-        self,
-        parent1_genotypes: np.ndarray,
-        parent2_genotypes: np.ndarray
+        self, parent1_genotypes: np.ndarray, parent2_genotypes: np.ndarray
     ) -> float:
         """
         Calculate genetic distance between parents
@@ -179,7 +172,7 @@ class CrossPredictionService:
         """
         n_markers = len(parent1_genotypes)
         diff = np.abs(parent1_genotypes - parent2_genotypes)
-        return np.sqrt(np.sum(diff ** 2) / (2 * n_markers))
+        return np.sqrt(np.sum(diff**2) / (2 * n_markers))
 
     def predict_single_cross(
         self,
@@ -191,7 +184,7 @@ class CrossPredictionService:
         parent2_genotypes: np.ndarray,
         marker_effects: np.ndarray | None = None,
         selection_intensity: float = 2.06,
-        threshold: float | None = None
+        threshold: float | None = None,
     ) -> CrossPrediction:
         """
         Predict performance of a single cross
@@ -232,7 +225,7 @@ class CrossPredictionService:
             usefulness=usefulness,
             superior_progeny_prob=sup_prob,
             inbreeding_coefficient=inbreeding,
-            genetic_distance=gen_dist
+            genetic_distance=gen_dist,
         )
 
     def rank_crosses(
@@ -246,7 +239,7 @@ class CrossPredictionService:
         max_inbreeding: float = 0.25,
         min_genetic_distance: float = 0.1,
         top_n: int = 20,
-        rank_by: str = "usefulness"
+        rank_by: str = "usefulness",
     ) -> CrossRanking:
         """
         Rank all possible crosses
@@ -273,15 +266,15 @@ class CrossPredictionService:
         for i in range(n_parents):
             for j in range(i + 1, n_parents):
                 prediction = self.predict_single_cross(
-                    parent1_id=parents[i]['id'],
-                    parent2_id=parents[j]['id'],
+                    parent1_id=parents[i]["id"],
+                    parent2_id=parents[j]["id"],
                     parent1_gebv=gebvs[i],
                     parent2_gebv=gebvs[j],
                     parent1_genotypes=genotypes[i],
                     parent2_genotypes=genotypes[j],
                     marker_effects=marker_effects,
                     selection_intensity=selection_intensity,
-                    threshold=threshold
+                    threshold=threshold,
                 )
 
                 # Apply filters
@@ -306,7 +299,7 @@ class CrossPredictionService:
             crosses=crosses[:top_n],
             selection_intensity=selection_intensity,
             threshold=threshold or 0.0,
-            method=rank_by
+            method=rank_by,
         )
 
     async def save_prediction(
@@ -315,7 +308,7 @@ class CrossPredictionService:
         organization_id: int,
         prediction: CrossPrediction,
         model_id: int | None = None,
-        trait_name: str | None = None
+        trait_name: str | None = None,
     ) -> CrossPredictionResult:
         """
         Save a cross prediction to the database.
@@ -331,7 +324,7 @@ class CrossPredictionService:
             genetic_distance=prediction.genetic_distance,
             inbreeding_coeff=prediction.inbreeding_coefficient,
             model_id=model_id,
-            trait_name=trait_name
+            trait_name=trait_name,
         )
 
         db.add(db_result)

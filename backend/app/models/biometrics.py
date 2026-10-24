@@ -7,7 +7,7 @@ from sqlalchemy import JSON, Column, DateTime, Float, ForeignKey, Integer, Strin
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 
-from app.models.base import BaseModel
+from brain.shared import BaseModel
 
 
 class BiometricsGSModel(BaseModel):

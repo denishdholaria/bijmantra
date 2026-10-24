@@ -9,7 +9,7 @@ from app.modules.core.services.infra.marketplace_webhook_dispatcher import Marke
 from app.modules.core.services.event_bus import EventBus, EventType
 
 # Import the router to test
-from app.api.bijmantra.system.marketplace import router
+from app.modules.system.api.marketplace import router
 from fastapi import FastAPI
 
 # Create a TestClient instance for the isolated router
@@ -77,7 +77,7 @@ def override_dependency(mock_dispatcher):
     # which is hard.
 
     # Easier: Monkeypatch the `dispatcher` instance in the module.
-    import app.api.bijmantra.system.marketplace as marketplace_module
+    import app.modules.system.api.marketplace as marketplace_module
     original_dispatcher = marketplace_module.dispatcher
     marketplace_module.dispatcher = mock_dispatcher
     yield

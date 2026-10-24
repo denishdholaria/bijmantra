@@ -6,7 +6,7 @@ import pytest
 from unittest.mock import AsyncMock, MagicMock
 from datetime import datetime
 
-from app.api.bijmantra.future.soil_moisture import (
+from app.modules.future.api.soil_moisture import (
     list_soil_moisture_readings,
     create_soil_moisture_reading,
     get_device_readings,

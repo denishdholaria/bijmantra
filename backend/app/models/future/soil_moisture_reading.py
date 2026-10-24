@@ -7,7 +7,7 @@ Stores soil moisture sensor readings for irrigation management.
 from sqlalchemy import Column, DateTime, Float, ForeignKey, Index, Integer, String
 from sqlalchemy.orm import relationship
 
-from app.models.base import BaseModel
+from brain.shared import BaseModel
 
 
 class SoilMoistureReading(BaseModel):

@@ -6,7 +6,7 @@ Variants, CallSets, Calls, References, ReferenceSets, Maps, MarkerPositions, Pla
 from sqlalchemy import JSON, Boolean, Column, Float, ForeignKey, Integer, String, Table, Text
 from sqlalchemy.orm import relationship
 
-from app.models.base import BaseModel
+from brain.shared import BaseModel
 
 
 class ReferenceSet(BaseModel):

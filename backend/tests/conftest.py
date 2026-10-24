@@ -17,9 +17,9 @@ from geoalchemy2 import Geometry
 from httpx import AsyncClient, ASGITransport
 from app.main import app
 from app.models.core import User, Organization
-from app.models.base import Base
+from brain.shared import Base
 from app.core.security import create_access_token
-from app.core.database import get_db
+from brain.shared import get_db
 from datetime import timedelta
 
 # Add parent directory to path for imports
@@ -160,10 +160,19 @@ def setup_db():
         "ai_provider_models",
         "reevu_agent_settings",
         "reevu_routing_policies",
-        "developer_control_plane_active_boards",
-        "developer_control_plane_board_revisions",
-        "developer_control_plane_approval_receipts",
-        "developer_control_plane_learning_entries",
+        "reevu_case_files",
+        "reevu_case_messages",
+        "reevu_case_artifacts",
+        "reevu_case_evidence_snapshots",
+        "reevu_approval_gates",
+        "reevu_approval_decisions",
+        "reevu_run_event_journal",
+        "reevu_artifact_ingestions",
+        "reevu_playbook_runs",
+        "reevu_connector_tools",
+        "reevu_expert_lane_states",
+        "reevu_trust_promotion_reviews",
+        "reevu_approval_execution_receipts",
         "orchestrator_missions",
         "orchestrator_subtasks",
         "orchestrator_assignments",

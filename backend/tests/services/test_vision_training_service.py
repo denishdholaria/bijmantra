@@ -2,7 +2,7 @@ import pytest
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-from app.models.base import Base
+from brain.shared import Base
 from app.models.core import Organization
 from app.modules.phenotyping.services.vision.datasets_service import (
     DatasetType,

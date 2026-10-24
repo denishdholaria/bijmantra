@@ -66,11 +66,17 @@ class NvidiaNimAdapter(IProviderAdapter):
                     },
                 )
                 elapsed_ms = (time.monotonic() - t0) * 1000
-                logger.debug("[NIM] call latency=%.1f ms status=%s", elapsed_ms, response.status_code)
+                logger.debug(
+                    "[NIM] call latency=%.1f ms status=%s", elapsed_ms, response.status_code
+                )
 
                 if response.status_code == 429 and attempt < _MAX_RETRIES:
                     attempt += 1
-                    logger.warning("[NIM] 429 rate-limited; retrying in %.1fs (attempt %d)", _RETRY_BACKOFF_SECONDS, attempt)
+                    logger.warning(
+                        "[NIM] 429 rate-limited; retrying in %.1fs (attempt %d)",
+                        _RETRY_BACKOFF_SECONDS,
+                        attempt,
+                    )
                     await asyncio.sleep(_RETRY_BACKOFF_SECONDS)
                     continue
 
@@ -78,15 +84,25 @@ class NvidiaNimAdapter(IProviderAdapter):
                     data = response.json()
                     usage = data.get("usage", {})
                     content = data["choices"][0]["message"]["content"].strip()
+                    finish_reason = data.get("choices", [{}])[0].get("finish_reason")
+                    if finish_reason == "length":
+                        logger.warning(
+                            "[NIM] response truncated by max_tokens=%s model=%s",
+                            config.max_tokens,
+                            config.model,
+                        )
                     return LLMCallResult(
                         content=content,
                         model_from_response=data.get("model"),
                         tokens_used=usage.get("total_tokens"),
                         input_tokens=usage.get("prompt_tokens"),
                         output_tokens=usage.get("completion_tokens"),
+                        truncated=(finish_reason == "length"),
                     )
 
-                logger.error("[NIM] Unexpected status %s: %s", response.status_code, response.text[:200])
+                logger.error(
+                    "[NIM] Unexpected status %s: %s", response.status_code, response.text[:200]
+                )
                 return None
 
             except Exception as e:
@@ -101,7 +117,7 @@ class NvidiaNimAdapter(IProviderAdapter):
         self,
         messages: list[dict[str, str]],
         config: LLMConfig,
-    ) -> AsyncGenerator[str, None]:
+    ) -> AsyncGenerator[str]:
         attempt = 0
         while True:
             try:
@@ -124,7 +140,10 @@ class NvidiaNimAdapter(IProviderAdapter):
                 ) as response:
                     if response.status_code == 429 and attempt < _MAX_RETRIES:
                         attempt += 1
-                        logger.warning("[NIM] 429 rate-limited (stream); retrying in %.1fs", _RETRY_BACKOFF_SECONDS)
+                        logger.warning(
+                            "[NIM] 429 rate-limited (stream); retrying in %.1fs",
+                            _RETRY_BACKOFF_SECONDS,
+                        )
                         await asyncio.sleep(_RETRY_BACKOFF_SECONDS)
                         continue
 
@@ -138,7 +157,14 @@ class NvidiaNimAdapter(IProviderAdapter):
                                 return
                             try:
                                 data = json.loads(data_str)
-                                delta = data.get("choices", [{}])[0].get("delta", {})
+                                choice = data.get("choices", [{}])[0]
+                                delta = choice.get("delta", {})
+                                if choice.get("finish_reason") == "length":
+                                    logger.warning(
+                                        "[NIM] stream truncated by max_tokens=%s model=%s",
+                                        config.max_tokens,
+                                        config.model,
+                                    )
                                 if "content" in delta:
                                     if first_token:
                                         ttft_ms = (time.monotonic() - t0) * 1000

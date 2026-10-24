@@ -92,8 +92,10 @@ async def handle_compare(
                     obs = [
                         item
                         for item in obs
-                        if (item.get("trait") or {}).get("name", "").lower() in requested_traits_lower
-                        or (item.get("trait") or {}).get("trait_name", "").lower() in requested_traits_lower
+                        if (item.get("trait") or {}).get("name", "").lower()
+                        in requested_traits_lower
+                        or (item.get("trait") or {}).get("trait_name", "").lower()
+                        in requested_traits_lower
                     ]
                 germplasm["observation_count"] = len(obs)
                 identifier = _get_germplasm_identifier(germplasm) or str(germplasm["id"])
@@ -134,7 +136,10 @@ async def handle_compare(
                         },
                         "safe_failure": {
                             "error_category": "insufficient_retrieval_scope",
-                            "searched": ["phenotype_comparison.compare", "germplasm_search_service"],
+                            "searched": [
+                                "phenotype_comparison.compare",
+                                "germplasm_search_service",
+                            ],
                             "missing": ["at least two resolvable germplasm identifiers"],
                             "next_steps": [
                                 "Retry with exact accession or germplasm IDs.",
@@ -291,16 +296,18 @@ async def handle_compare(
                         "message": f"Compared {len(germplasm_data)} germplasm entries using the shared phenotype interpretation contract",
                     },
                     "evidence_refs": interpretation.evidence_refs,
-                    "calculation_ids": list(dict.fromkeys(
-                        [
-                            *interpretation.calculation_ids,
-                            *[
-                                step.step_id
-                                for step in statistical_comparison.calculation_steps
-                            ],
-                            *[step.step_id for step in trait_profile.calculation_steps],
-                        ]
-                    )),
+                    "calculation_ids": list(
+                        dict.fromkeys(
+                            [
+                                *interpretation.calculation_ids,
+                                *[
+                                    step.step_id
+                                    for step in statistical_comparison.calculation_steps
+                                ],
+                                *[step.step_id for step in trait_profile.calculation_steps],
+                            ]
+                        )
+                    ),
                     "response_contract_version": contract_metadata.response_contract_version,
                     "trust_surface": contract_metadata.trust_surface,
                     "data_source": contract_metadata.data_source,

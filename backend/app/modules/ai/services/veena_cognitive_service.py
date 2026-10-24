@@ -91,7 +91,9 @@ class VeenaCognitiveService:
         """)
         )
 
-    async def _resolve_organization_id(self, user_id: int, organization_id: int | None = None) -> int:
+    async def _resolve_organization_id(
+        self, user_id: int, organization_id: int | None = None
+    ) -> int:
         if organization_id is not None:
             return organization_id
 

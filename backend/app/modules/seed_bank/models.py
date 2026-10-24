@@ -10,7 +10,7 @@ from sqlalchemy import Boolean, Column, DateTime, Enum, Float, ForeignKey, Integ
 from sqlalchemy.dialects.postgresql import ARRAY, UUID
 from sqlalchemy.orm import relationship
 
-from app.core.database import Base
+from brain.shared import Base
 
 
 def _utcnow_naive() -> datetime:
@@ -69,6 +69,7 @@ class ExchangeStatus(enum.StrEnum):
 
 class Vault(Base):
     """Seed storage vault/facility"""
+
     __tablename__ = "seed_bank_vaults"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -89,6 +90,7 @@ class Vault(Base):
 
 class Accession(Base):
     """Germplasm accession record"""
+
     __tablename__ = "seed_bank_accessions"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -123,6 +125,7 @@ class Accession(Base):
 
 class ViabilityTest(Base):
     """Germination/viability test record"""
+
     __tablename__ = "seed_bank_viability_tests"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -144,6 +147,7 @@ class ViabilityTest(Base):
 
 class RegenerationTask(Base):
     """Seed regeneration planning and tracking"""
+
     __tablename__ = "seed_bank_regeneration_tasks"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -165,6 +169,7 @@ class RegenerationTask(Base):
 
 class GermplasmExchange(Base):
     """Germplasm exchange/transfer record"""
+
     __tablename__ = "seed_bank_exchanges"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)

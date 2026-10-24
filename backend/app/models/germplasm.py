@@ -7,7 +7,7 @@ from sqlalchemy import JSON, BigInteger, Column, Date, Float, ForeignKey, Intege
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 
-from app.models.base import BaseModel
+from brain.shared import BaseModel
 
 
 class Germplasm(BaseModel):

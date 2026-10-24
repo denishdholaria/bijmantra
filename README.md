@@ -12,13 +12,13 @@
 
 ---
 
-## **Status as of <!-- METRIC:LAST_UPDATED -->2026-07-03<!-- /METRIC -->:**
+## **Status as of <!-- METRIC:LAST_UPDATED -->2026-10-24<!-- /METRIC -->:**
 
-* In the past eight weeks, the architectural challenges remains; However, development has very slowly advancing through focused backend hardening, capability-driven platform work, and documentation/architecture cleanup.
+* Everything is work-in-progress.
 
-* Security improvements include tenant-isolated RLS, socket and API tenant guards, Keycloak SSO/realm contract work, and dependency patches to remediate high-risk CVEs.
+* In the past months, the architectural challenges remains; However, development has very slowly advancing through focused backend hardening, capability-driven platform work, and documentation/architecture cleanup.
 
-* The WASM compute engine and Plant Vision ML pipeline were hardened, with better dataset enforcement, runtime fallback handling, and operational safeguards.
+* Lots of trial & errors in experimenting new things on the RUST based backend considering future. Also updated for old python backend, refactored and updated, havent had time to check it. 
 
 * Knowledge graph, FAIR metadata, and federated research asset capabilities received significant additions, while the capability access model and platform installation guards were refined for domain-aware access control.
 

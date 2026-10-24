@@ -43,7 +43,7 @@ class DiseaseResistanceSearchService:
         Returns:
             List of resistance profile dicts. Empty list when no data.
         """
-        from app.models.stress_resistance import ResistanceGene, Disease
+        from app.models.stress_resistance import Disease, ResistanceGene
 
         stmt = (
             select(ResistanceGene)
@@ -118,10 +118,14 @@ class DiseaseResistanceSearchService:
             "id": str(g.id),
             "gene_code": g.gene_code,
             "gene_name": g.name,
-            "resistance_type": str(g.resistance_type.value) if hasattr(g.resistance_type, "value") else str(g.resistance_type),
+            "resistance_type": str(g.resistance_type.value)
+            if hasattr(g.resistance_type, "value")
+            else str(g.resistance_type),
             "disease_name": disease.name if disease else None,
             "disease_crop": disease.crop if disease else None,
-            "pathogen_type": str(disease.pathogen_type.value) if disease and hasattr(disease.pathogen_type, "value") else (str(disease.pathogen_type) if disease else None),
+            "pathogen_type": str(disease.pathogen_type.value)
+            if disease and hasattr(disease.pathogen_type, "value")
+            else (str(disease.pathogen_type) if disease else None),
             "chromosome": g.chromosome,
             "markers": list(g.markers) if g.markers else [],
             "source_germplasm": g.source_germplasm,

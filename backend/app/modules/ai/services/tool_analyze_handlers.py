@@ -23,7 +23,9 @@ class AnalyzeHandlerSharedContext:
 
 def _build_variety_recommendation_message(recommendations: dict[str, Any], field_id: Any) -> str:
     recommendation_items = recommendations.get("recommendations")
-    recommendation_count = len(recommendation_items) if isinstance(recommendation_items, list) else 0
+    recommendation_count = (
+        len(recommendation_items) if isinstance(recommendation_items, list) else 0
+    )
     return f"Recommended {recommendation_count} varieties for field {field_id} based on GDD suitability."
 
 
@@ -133,7 +135,9 @@ async def handle_analyze(
                     genotype_name = germplasm.get("name", f"G{genotype_id}")
 
                     study = observation.get("study", {})
-                    environment_id = study.get("id") if study else observation.get("location_id", "unknown")
+                    environment_id = (
+                        study.get("id") if study else observation.get("location_id", "unknown")
+                    )
                     environment_name = study.get("name") if study else f"Env{environment_id}"
 
                     if genotype_id and environment_id:
@@ -171,9 +175,13 @@ async def handle_analyze(
                             if key_tuple[0] == genotype_id
                             for value in values
                         ]
-                        yield_matrix[row_index, column_index] = np.mean(genotype_values) if genotype_values else 0
+                        yield_matrix[row_index, column_index] = (
+                            np.mean(genotype_values) if genotype_values else 0
+                        )
 
-            genotype_name_list = [geno_names.get(genotype_id, f"G{genotype_id}") for genotype_id in genotype_list]
+            genotype_name_list = [
+                geno_names.get(genotype_id, f"G{genotype_id}") for genotype_id in genotype_list
+            ]
             environment_name_list = [
                 env_names.get(environment_id, f"E{environment_id}")
                 for environment_id in environment_list

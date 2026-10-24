@@ -35,9 +35,7 @@ TRIAL_ID_PREFIX_PATTERN = r"\b(TRIAL[-_ ]?\d+|T[-_]\d+)\b"
 # Matches contextual trial references like "trial id: ABC123" or "trial 42".
 TRIAL_ID_CONTEXT_PATTERN = r"\btrial(?:\s+(?:id|db\s*id))?\s*[:#-]?\s*([A-Za-z]*\d[\w-]*)\b"
 # Matches contextual germplasm references like "germplasm IR64" or "accession: G-7".
-GERMPLASM_ID_CONTEXT_PATTERN = (
-    r"\b(?:germplasm|variety|accession)(?:\s+(?:id|db\s*id|named))?\s*[:#-]?\s*([A-Za-z0-9][\w-]*)\b"
-)
+GERMPLASM_ID_CONTEXT_PATTERN = r"\b(?:germplasm|variety|accession)(?:\s+(?:id|db\s*id|named))?\s*[:#-]?\s*([A-Za-z0-9][\w-]*)\b"
 MARKER_TRAIT_QUERY_PATTERN = (
     r"(?:linked to|associated with|associations for|association for|for)\s+"
     r"([A-Za-z0-9][A-Za-z0-9\s\-_]+)"
@@ -143,8 +141,25 @@ SEED_INVENTORY_TERMS: tuple[str, ...] = (
     "how much",
 )
 SEEDLOT_TERMS: tuple[str, ...] = ("seed lot", "seed lots", "seedlot", "seedlots")
-FIELD_LOCATION_TERMS: tuple[str, ...] = ("field", "fields", "location", "locations", "station", "stations", "plot", "plots")
-FIELD_INFO_TERMS: tuple[str, ...] = ("info", "details", "show", "what", "status", "history", "layout")
+FIELD_LOCATION_TERMS: tuple[str, ...] = (
+    "field",
+    "fields",
+    "location",
+    "locations",
+    "station",
+    "stations",
+    "plot",
+    "plots",
+)
+FIELD_INFO_TERMS: tuple[str, ...] = (
+    "info",
+    "details",
+    "show",
+    "what",
+    "status",
+    "history",
+    "layout",
+)
 CROP_CALENDAR_TERMS: tuple[str, ...] = (
     "crop calendar",
     "planting",
@@ -338,9 +353,7 @@ class FunctionCallingService:
         return self._client
 
     async def detect_function_call(
-        self,
-        user_message: str,
-        conversation_history: list[dict] | None = None
+        self, user_message: str, conversation_history: list[dict] | None = None
     ) -> FunctionCall | ClarificationResponse | None:
         """
         Detect if user message is a function call request.
@@ -364,9 +377,7 @@ class FunctionCallingService:
         return self._detect_with_patterns_hardened(user_message)
 
     async def _detect_with_functiongemma(
-        self,
-        user_message: str,
-        conversation_history: list[dict] | None = None
+        self, user_message: str, conversation_history: list[dict] | None = None
     ) -> FunctionCall | None:
         """Use FunctionGemma API to detect function calls"""
 
@@ -399,9 +410,9 @@ Response:"""
                     "parameters": {
                         "max_new_tokens": 256,
                         "temperature": 0.1,
-                        "return_full_text": False
-                    }
-                }
+                        "return_full_text": False,
+                    },
+                },
             )
 
             if response.status_code == 200:
@@ -443,7 +454,7 @@ Response:"""
         try:
             for match in re.finditer(r"\{", text):
                 try:
-                    data, _ = decoder.raw_decode(text[match.start():])
+                    data, _ = decoder.raw_decode(text[match.start() :])
                 except json.JSONDecodeError:
                     continue
 
@@ -469,7 +480,9 @@ Response:"""
         message_lower = user_message.lower()
         detected_domains = set(_detect_domains(user_message))
 
-        if self._is_trial_results_request(message_lower) and self._should_prefer_trial_results_route(
+        if self._is_trial_results_request(
+            message_lower
+        ) and self._should_prefer_trial_results_route(
             user_message=user_message,
             message_lower=message_lower,
             detected_domains=detected_domains,
@@ -480,7 +493,9 @@ Response:"""
                 confidence=0.75,
             )
 
-        if self._is_trait_summary_request(message_lower) and not self._has_explicit_cross_domain_cues(
+        if self._is_trait_summary_request(
+            message_lower
+        ) and not self._has_explicit_cross_domain_cues(
             user_message=user_message,
             message_lower=message_lower,
             detected_domains=detected_domains,
@@ -618,7 +633,9 @@ Response:"""
                 confidence=0.7,
             )
 
-        if "trial" in message_lower and re.search(r"\b(how many|count|number of|total)\b", message_lower):
+        if "trial" in message_lower and re.search(
+            r"\b(how many|count|number of|total)\b", message_lower
+        ):
             params = self._extract_search_params(user_message, "trial")
             params["summary_only"] = True
             return self._finalize_detected_call("search_trials", params, confidence=0.72)
@@ -630,12 +647,19 @@ Response:"""
                 params.setdefault("query", user_message.strip())
                 return self._finalize_detected_call("search_seedlots", params, confidence=0.7)
 
-            if any(term in message_lower for term in FIELD_LOCATION_TERMS) and "trial" not in message_lower:
+            if (
+                any(term in message_lower for term in FIELD_LOCATION_TERMS)
+                and "trial" not in message_lower
+            ):
                 params = self._extract_search_params(user_message, "location")
                 params.setdefault("query", user_message.strip())
                 return self._finalize_detected_call("search_locations", params, confidence=0.7)
 
-            if "germplasm" in message_lower or "variety" in message_lower or "varieties" in message_lower:
+            if (
+                "germplasm" in message_lower
+                or "variety" in message_lower
+                or "varieties" in message_lower
+            ):
                 params = self._extract_search_params(user_message, "germplasm")
                 return self._finalize_detected_call("search_germplasm", params, confidence=0.7)
 
@@ -657,15 +681,16 @@ Response:"""
                 "germplasm" in message_lower
                 or "variety" in message_lower
                 or "varieties" in message_lower
-                or any(term in message_lower for term in ("trait", "traits", "yield", "performance", "phenotype"))
+                or any(
+                    term in message_lower
+                    for term in ("trait", "traits", "yield", "performance", "phenotype")
+                )
             ):
                 varieties = self._extract_variety_names(user_message)
                 if varieties:
                     return self._finalize_detected_call(
                         "compare_germplasm",
-                        {
-                            "germplasm_ids": varieties
-                        },
+                        {"germplasm_ids": varieties},
                         confidence=0.6,
                     )
 
@@ -678,29 +703,23 @@ Response:"""
             params = self._extract_create_cross_params(user_message)
             return self._finalize_detected_call("propose_create_cross", params, confidence=0.7)
 
-        if "record" in message_lower and ("observation" in message_lower or "score" in message_lower):
+        if "record" in message_lower and (
+            "observation" in message_lower or "score" in message_lower
+        ):
             # Simple extraction for observation
             # Ideally needs more complex extraction logic, but this is fallback
             return self._finalize_detected_call(
                 "propose_record_observation",
-                {
-                    "trial_id": "extract_from_context",
-                    "date": "today"
-                },
+                {"trial_id": "extract_from_context", "date": "today"},
                 confidence=0.5,
             )
-
-
 
         # Weather patterns
         if "weather" in message_lower:
             location = self._extract_location(user_message)
             return self._finalize_detected_call(
                 "get_weather_forecast",
-                {
-                    "location": location or "current",
-                    "days": 7
-                },
+                {"location": location or "current", "days": 7},
                 confidence=0.7,
             )
 
@@ -773,10 +792,18 @@ Response:"""
         return None
 
     _GET_INSIGHTS_PHRASES: tuple[str, ...] = (
-        "any alerts", "any insights", "what should i know",
-        "any issues", "anything unusual", "notifications",
-        "any warnings", "any problems", "what's new",
-        "any updates", "proactive", "alert me",
+        "any alerts",
+        "any insights",
+        "what should i know",
+        "any issues",
+        "anything unusual",
+        "notifications",
+        "any warnings",
+        "any problems",
+        "what's new",
+        "any updates",
+        "proactive",
+        "alert me",
     )
 
     def _detect_get_insights(self, message: str) -> bool:
@@ -803,7 +830,7 @@ Response:"""
             match = re.search(pattern, message, re.IGNORECASE)
             if not match:
                 continue
-            context = message[match.start(): match.end() + 40].strip(" .?!,:;")
+            context = message[match.start() : match.end() + 40].strip(" .?!,:;")
             context = re.split(r"[.?!,;]", context, maxsplit=1)[0].strip()
             return True, context or None
         return False, None
@@ -820,9 +847,7 @@ Response:"""
 
     def _try_planner_fallback(self, user_message: str) -> FunctionCall | None:
         scores = _nlp_detect_domains(user_message)
-        high_confidence_domains = sorted(
-            domain for domain, score in scores.items() if score >= 0.8
-        )
+        high_confidence_domains = sorted(domain for domain, score in scores.items() if score >= 0.8)
         if not high_confidence_domains:
             return None
 
@@ -1112,9 +1137,8 @@ Response:"""
         if any(phrase in message_lower for phrase in TRAIT_SUMMARY_ACTION_PHRASES):
             return True
 
-        return (
-            "trait" in message_lower
-            and any(keyword in message_lower for keyword in ("summarize", "summary", "summarise"))
+        return "trait" in message_lower and any(
+            keyword in message_lower for keyword in ("summarize", "summary", "summarise")
         )
 
     def _should_prefer_trial_results_route(
@@ -1338,7 +1362,7 @@ Response:"""
         params = {}
 
         # Look for "between X and Y" pattern
-        match = re.search(r'between\s+(\w+)\s+and\s+(\w+)', message, re.IGNORECASE)
+        match = re.search(r"between\s+(\w+)\s+and\s+(\w+)", message, re.IGNORECASE)
         if match:
             params["parent1_id"] = match.group(1)
             params["parent2_id"] = match.group(2)

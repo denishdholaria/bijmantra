@@ -15,24 +15,21 @@ async def test_orchestrator_state_tracks_core_bootstrap_objects():
 
     mission = await service.register_mission(
         objective="Stabilize mission-state bootstrap",
-        owner="OmShriMaatreNamaha",
+        owner="chaitanya",
         priority="p0",
         producer_key="chaitanya",
-        queue_job_id="overnight-lane-control-plane-token1234",
-        source_lane_id="control-plane",
-        source_board_concurrency_token="token-1234",
         source_request="proceed autonomously",
         mission_id="mission-bootstrap",
     )
     subtask = await service.add_subtask(
         mission_id=mission.id,
         title="Implement storage-neutral interface",
-        owner_role="OmNamahShivaya",
+        owner_role="refactor-owner",
         subtask_id="subtask-interface",
     )
     assignment = await service.assign_subtask(
         subtask_id=subtask.id,
-        assigned_role="OmVishnaveNamah",
+        assigned_role="validation-review",
         handoff_reason="Validate the contract after implementation",
         assignment_id="assignment-verify",
     )
@@ -55,8 +52,8 @@ async def test_orchestrator_state_tracks_core_bootstrap_objects():
     decision = await service.record_decision_note(
         mission_id=mission.id,
         decision_class="bootstrap_scope",
-        rationale="Prove the contract before committing to SurrealDB runtime integration.",
-        authority_source="ADR-012",
+        rationale="Preserve the reason for the recorded CHAITANYA response.",
+        authority_source="CHAITANYA",
         decision_note_id="decision-bootstrap",
     )
     blocker = await service.record_blocker(
@@ -78,12 +75,9 @@ async def test_orchestrator_state_tracks_core_bootstrap_objects():
     assert subtask.status is SubtaskStatus.COMPLETED
     assert completed_assignment.completed_at is not None
     assert verification.evidence_ref == evidence.id
-    assert decision.authority_source == "ADR-012"
+    assert decision.authority_source == "CHAITANYA"
     assert blocker.escalation_needed is False
     assert snapshot.mission.producer_key == "chaitanya"
-    assert snapshot.mission.queue_job_id == "overnight-lane-control-plane-token1234"
-    assert snapshot.mission.source_lane_id == "control-plane"
-    assert snapshot.mission.source_board_concurrency_token == "token-1234"
     assert snapshot.mission.final_summary is not None
     assert [item.id for item in snapshot.subtasks] == [subtask.id]
     assert [item.id for item in snapshot.assignments] == [assignment.id]
@@ -99,7 +93,7 @@ async def test_add_subtask_rejects_unknown_dependency():
     service = OrchestratorMissionStateService(VolatileMissionStateRepository())
     mission = await service.register_mission(
         objective="Validate dependency wiring",
-        owner="OmShriMaatreNamaha",
+        owner="chaitanya",
         priority="p1",
         source_request="dependency validation",
     )
@@ -108,7 +102,7 @@ async def test_add_subtask_rejects_unknown_dependency():
         await service.add_subtask(
             mission_id=mission.id,
             title="Blocked task",
-            owner_role="OmNamahShivaya",
+            owner_role="refactor-owner",
             depends_on=("subtask-missing",),
         )
 
@@ -118,22 +112,22 @@ async def test_record_evidence_for_subtask_inherits_parent_mission():
     service = OrchestratorMissionStateService(VolatileMissionStateRepository())
     mission = await service.register_mission(
         objective="Link evidence correctly",
-        owner="OmShriMaatreNamaha",
+        owner="chaitanya",
         priority="p1",
         source_request="evidence linking",
     )
     subtask = await service.add_subtask(
         mission_id=mission.id,
         title="Gather evidence",
-        owner_role="OmShriGaneshayaNamah",
+        owner_role="research-review",
     )
 
     evidence = await service.record_evidence(
         subtask_id=subtask.id,
         kind="doc",
-        source_path=".ai/decisions/ADR-012-orchestrator-authority-and-state-bootstrap.md",
-        evidence_class="decision",
-        summary="Accepted bootstrap state model",
+        source_path="backend/app/modules/ai/services/orchestrator_state.py",
+        evidence_class="implementation",
+        summary="Mission evidence inherits its parent mission",
     )
 
     assert evidence.mission_id == mission.id

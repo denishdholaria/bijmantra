@@ -106,7 +106,7 @@ class NIRSPredictionService:
         W = np.zeros((p, n_components))  # X weights
         P = np.zeros((p, n_components))  # X loadings
         T = np.zeros((n, n_components))  # X scores
-        Q = np.zeros(n_components)        # y loadings
+        Q = np.zeros(n_components)  # y loadings
 
         E = Xc.copy()
         f = yc.copy()
@@ -170,9 +170,7 @@ class NIRSPredictionService:
             "n_wavelengths": int(p),
         }
 
-    def predict(
-        self, model: dict[str, Any], X_new: np.ndarray
-    ) -> np.ndarray:
+    def predict(self, model: dict[str, Any], X_new: np.ndarray) -> np.ndarray:
         """
         Predict trait values using a fitted PLS model.
 

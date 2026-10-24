@@ -5,7 +5,7 @@ AI Utilization Models
 from sqlalchemy import Column, Date, ForeignKey, Integer, UniqueConstraint
 from sqlalchemy.orm import relationship
 
-from app.models.base import BaseModel
+from brain.shared import BaseModel
 
 
 class AIUsageDaily(BaseModel):

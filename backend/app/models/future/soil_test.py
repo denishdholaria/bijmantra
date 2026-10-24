@@ -15,7 +15,7 @@ Key Soil Parameters:
 from sqlalchemy import Column, Date, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import relationship
 
-from app.models.base import BaseModel
+from brain.shared import BaseModel
 
 
 class SoilTest(BaseModel):

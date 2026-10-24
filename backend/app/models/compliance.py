@@ -3,7 +3,7 @@ import enum
 from sqlalchemy import JSON, Column, DateTime, Enum, Integer, String
 from sqlalchemy.sql import func
 
-from app.core.database import Base
+from brain.shared import Base
 
 
 class CertificateStatus(enum.StrEnum):

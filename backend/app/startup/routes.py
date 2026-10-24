@@ -33,26 +33,19 @@ def register_brapi_routes(app: FastAPI):
 
 
 def register_product_routes(app: FastAPI):
-    """
-    Register all BijMantra product API routes via apex_router.
+    """No-op: all product routes are wired by the brain.
 
-    The apex_router is the single aggregation point for all domain packages:
-    AI, Breeding, Collaboration, Compute, Control Plane, Data, Developer,
-    Environment, Field, Future, Genomics, Germplasm, Inventory, IoT,
-    Monitoring, Operations, Phenotyping, Research, Security, System, Trials.
-
-    Do NOT add a second registration path here. All new domains belong in
-    apex_router.py.
+    Domain routers are discovered via their manifests in
+    app/modules/*/manifest.py and mounted by brain.wiring.register_modules.
     """
-    from app.api.bijmantra.apex_router import apex_router
-    app.include_router(apex_router, prefix="/api/v2")
+    pass
 
 
 def register_all_routes(app: FastAPI):
     """
     Register all application routes.
 
-    Single-path routing: auth → brapi → product (apex_router).
+    Single-path routing: auth → brapi → product (brain-wired modules).
     """
     logger.info("Registering routes...")
     register_auth_routes(app)

@@ -4,7 +4,7 @@ set -euo pipefail
 export POSTGRES_SERVER="${POSTGRES_SERVER:-localhost}"
 export POSTGRES_PORT="${POSTGRES_PORT:-5432}"
 export POSTGRES_USER="${POSTGRES_USER:-bijmantra_user}"
-export POSTGRES_PASSWORD="${POSTGRES_PASSWORD:-changeme_in_production}"
+export POSTGRES_PASSWORD="${POSTGRES_PASSWORD:-local_development_only}"
 export POSTGRES_DB="${POSTGRES_DB:-bijmantra_db}"
 echo "📌 REEVU local database authority"
 echo "   Server: ${POSTGRES_SERVER}:${POSTGRES_PORT}"

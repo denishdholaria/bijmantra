@@ -6,7 +6,7 @@ from sqlalchemy import Column, DateTime, Enum, Float, ForeignKey, Integer, Strin
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import relationship
 
-from app.core.database import Base
+from brain.shared import Base
 
 
 class MarsFailureMode(enum.StrEnum):

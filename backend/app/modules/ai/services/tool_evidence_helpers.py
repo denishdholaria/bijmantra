@@ -122,7 +122,9 @@ def _build_germplasm_evidence_envelope(
     )
     provenance_flags = validate_provenance(envelope)
     if provenance_flags:
-        envelope = envelope.model_copy(update={"policy_flags": envelope.policy_flags + provenance_flags})
+        envelope = envelope.model_copy(
+            update={"policy_flags": envelope.policy_flags + provenance_flags}
+        )
 
     payload = envelope.model_dump()
     payload["calculations"] = payload.get("calculation_steps", [])
@@ -203,7 +205,9 @@ def _build_genomics_evidence_envelope(
     )
     provenance_flags = validate_provenance(envelope)
     if provenance_flags:
-        envelope = envelope.model_copy(update={"policy_flags": envelope.policy_flags + provenance_flags})
+        envelope = envelope.model_copy(
+            update={"policy_flags": envelope.policy_flags + provenance_flags}
+        )
     return envelope.model_dump()
 
 
@@ -336,7 +340,9 @@ def _build_cross_domain_evidence_envelope(
     )
     provenance_flags = validate_provenance(envelope)
     if provenance_flags:
-        envelope = envelope.model_copy(update={"policy_flags": envelope.policy_flags + provenance_flags})
+        envelope = envelope.model_copy(
+            update={"policy_flags": envelope.policy_flags + provenance_flags}
+        )
     return envelope.model_dump()
 
 
@@ -352,8 +358,7 @@ def _build_compute_evidence_envelope(
     envelope = ReevuEnvelope(
         claims=[claim],
         evidence_refs=[
-            EvidenceRef.model_validate(item)
-            for item in provenance.get("evidence_refs", [])
+            EvidenceRef.model_validate(item) for item in provenance.get("evidence_refs", [])
         ],
         calculation_steps=provenance.get("calculation_steps", []),
         uncertainty=UncertaintyInfo(
@@ -364,7 +369,9 @@ def _build_compute_evidence_envelope(
     )
     provenance_flags = validate_provenance(envelope)
     if provenance_flags:
-        envelope = envelope.model_copy(update={"policy_flags": envelope.policy_flags + provenance_flags})
+        envelope = envelope.model_copy(
+            update={"policy_flags": envelope.policy_flags + provenance_flags}
+        )
     payload = envelope.model_dump()
     payload["calculations"] = payload.get("calculation_steps", [])
     payload["routine"] = routine

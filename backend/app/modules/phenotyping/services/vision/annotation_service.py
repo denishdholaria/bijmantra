@@ -47,7 +47,7 @@ class VisionAnnotationService:
             status=AnnotationStatus.PENDING,
             annotator_id=annotator_id,
             created_at=datetime.now(UTC),
-            updated_at=datetime.now(UTC)
+            updated_at=datetime.now(UTC),
         )
 
         db.add(annotation)
@@ -221,7 +221,7 @@ class VisionAnnotationService:
                 "image_id": annotation.image_id,
                 "status": annotation.status,
                 "data": annotation.data,
-                "updated_at": annotation.updated_at.isoformat()
+                "updated_at": annotation.updated_at.isoformat(),
             }
         except ValueError:
             return None
@@ -270,7 +270,7 @@ class VisionAnnotationService:
                 "status": annotation.status,
                 "reviewer_id": annotation.reviewer_id,
                 "review_notes": annotation.review_notes,
-                "updated_at": annotation.updated_at.isoformat()
+                "updated_at": annotation.updated_at.isoformat(),
             }
         except ValueError:
             return None
@@ -325,7 +325,7 @@ class AnnotationTaskService:
             completed_images=0,
             assigned_to=assigned_to,
             created_at=datetime.now(UTC),
-            updated_at=datetime.now(UTC)
+            updated_at=datetime.now(UTC),
         )
 
         db.add(task)
@@ -339,7 +339,7 @@ class AnnotationTaskService:
                 image_id=img_id,
                 status=AnnotationStatus.PENDING,
                 created_at=datetime.now(UTC),
-                updated_at=datetime.now(UTC)
+                updated_at=datetime.now(UTC),
             )
             for img_id in image_ids
         ]
@@ -369,7 +369,11 @@ class AnnotationTaskService:
     ) -> dict | None:
         """Get task by ID."""
         try:
-            stmt = select(AnnotationTask).options(selectinload(AnnotationTask.items)).where(AnnotationTask.id == int(task_id))
+            stmt = (
+                select(AnnotationTask)
+                .options(selectinload(AnnotationTask.items))
+                .where(AnnotationTask.id == int(task_id))
+            )
             result = await db.execute(stmt)
             task = result.scalar_one_or_none()
 
@@ -421,17 +425,19 @@ class AnnotationTaskService:
             if annotator_id and annotator_id not in (task.assigned_to or []):
                 continue
 
-            task_list.append({
-                "id": task.id,
-                "dataset_id": task.dataset_id,
-                "name": task.name,
-                "annotation_type": task.annotation_type,
-                "status": task.status,
-                "total_images": task.total_images,
-                "completed_images": task.completed_images,
-                "assigned_to": task.assigned_to,
-                "created_at": task.created_at.isoformat(),
-            })
+            task_list.append(
+                {
+                    "id": task.id,
+                    "dataset_id": task.dataset_id,
+                    "name": task.name,
+                    "annotation_type": task.annotation_type,
+                    "status": task.status,
+                    "total_images": task.total_images,
+                    "completed_images": task.completed_images,
+                    "assigned_to": task.assigned_to,
+                    "created_at": task.created_at.isoformat(),
+                }
+            )
 
         return task_list
 
@@ -459,11 +465,7 @@ class AnnotationTaskService:
             task.updated_at = datetime.now(UTC)
             await db.commit()
 
-            return {
-                "id": task.id,
-                "completed_images": task.completed_images,
-                "status": task.status
-            }
+            return {"id": task.id, "completed_images": task.completed_images, "status": task.status}
         except ValueError:
             return None
 
@@ -487,10 +489,7 @@ class AnnotationTaskService:
             task.updated_at = datetime.now(UTC)
             await db.commit()
 
-            return {
-                "id": task.id,
-                "assigned_to": task.assigned_to
-            }
+            return {"id": task.id, "assigned_to": task.assigned_to}
         except ValueError:
             return None
 
@@ -523,12 +522,12 @@ class QualityControlService:
         annotators = set()
 
         for ann in annotations:
-            aid = ann.get('annotator_id')
-            iid = ann.get('image_id')
+            aid = ann.get("annotator_id")
+            iid = ann.get("image_id")
 
             # Check for data structure. Assuming classification uses 'label' in data.
-            data = ann.get('data') or {}
-            label = data.get('label')
+            data = ann.get("data") or {}
+            label = data.get("label")
 
             if not aid or not iid or label is None:
                 continue
@@ -638,12 +637,12 @@ class QualityControlService:
 
         return {
             "annotator_id": annotator_id,
-            "name": None, # Should fetch user name if possible
+            "name": None,  # Should fetch user name if possible
             "total_annotations": total,
-            "session_annotations": 0, # Not tracking sessions yet
+            "session_annotations": 0,  # Not tracking sessions yet
             "approved": approved,
             "rejected": rejected,
-            "accuracy": None, # Needs ground truth
+            "accuracy": None,  # Needs ground truth
             "approval_rate": round(approval_rate, 1),
             "message": "Stats calculated from database",
         }
@@ -711,7 +710,7 @@ class QualityControlService:
             "pending_review": sum(1 for a in annotations if a.status == AnnotationStatus.REVIEW),
             "in_progress": in_progress,
             "approval_rate": round(approval_rate, 1),
-            "quality_score": round(approval_rate, 1), # Simplified score
+            "quality_score": round(approval_rate, 1),  # Simplified score
             "message": "Metrics calculated from database",
         }
 

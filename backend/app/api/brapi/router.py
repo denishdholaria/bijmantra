@@ -27,7 +27,7 @@ from app.api.brapi.v2 import (
     variables,
 )
 from app.api.brapi.v2.extensions import iot as brapi_iot
-from app.api.deps import get_current_user
+from brain.shared import get_current_user
 
 
 brapi_germplasm_router = APIRouter(tags=["BrAPI Germplasm"], dependencies=[Depends(get_current_user)])

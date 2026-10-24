@@ -2,7 +2,7 @@
 BrAPI v2.1 Methods Endpoints
 Measurement methods for observation variables
 
-Production-ready: All data from database, no in-memory mock data.
+Legacy prototype: database-backed path with no in-memory mock data.
 """
 
 import uuid
@@ -12,14 +12,14 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.rls import set_tenant_context
-from app.middleware.tenant_context import get_tenant_db
+from brain.shared import get_tenant_db
 from app.models.brapi_phenotyping import Method
 
 
 router = APIRouter()
 
 
-# DEPRECATED (ADR-005): Use schemas.brapi.BrAPIResponse[T] instead of this local helper.
+# DEPRECATED: Use schemas.brapi.BrAPIResponse[T] instead of this local helper.
 def brapi_response(result, page: int = 0, page_size: int = 1000):
     """Wraps a result in the standard BrAPI response format.
 

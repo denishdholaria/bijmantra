@@ -3,8 +3,8 @@ from unittest.mock import AsyncMock, patch
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.api.deps import get_current_user
-from app.api.bijmantra.genomics import ld as ld_module
+from brain.shared import get_current_user
+from app.modules.genomics.api import ld as ld_module
 from app.middleware.tenant_context import get_tenant_db
 
 

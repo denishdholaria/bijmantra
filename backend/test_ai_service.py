@@ -1,5 +1,5 @@
 import asyncio
-from app.core.database import AsyncSessionLocal
+from brain.shared import AsyncSessionLocal
 from app.modules.ai.service import get_ai_provider_service
 from app.models.core import Organization
 from sqlalchemy import select

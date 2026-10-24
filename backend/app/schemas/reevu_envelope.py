@@ -83,6 +83,21 @@ class ClaimTrace(BaseModel):
     )
 
 
+class NumberedSource(BaseModel):
+    """Stable Perplexity-style source number bound to one retrieved record.
+
+    Numbers follow context order ([1] is the first record shown to the model),
+    so in-text [n] citations resolve deterministically run to run.
+    """
+
+    number: int = Field(..., description="1-based citation number shown to the model")
+    entity_id: str = Field(..., description="Stable identifier for the source entity")
+    source_type: str = Field(..., description="Domain of the evidence: 'rag', 'function', 'database', 'external'")
+    title: str | None = Field(None, description="Human-readable source title when known")
+
+    model_config = ConfigDict(frozen=True)
+
+
 class ReevuEnvelope(BaseModel):
     """
     The complete evidence envelope attached to every REEVU response.
@@ -104,6 +119,10 @@ class ReevuEnvelope(BaseModel):
     evidence_refs: list[EvidenceRef] = Field(
         default_factory=list,
         description="Traceable references backing the claims",
+    )
+    numbered_sources: list[NumberedSource] = Field(
+        default_factory=list,
+        description="Stable [n]-numbered source list in context order for citation resolution",
     )
     calculation_steps: list[CalculationStep] = Field(
         default_factory=list,

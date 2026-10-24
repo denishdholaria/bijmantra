@@ -26,9 +26,7 @@ class WaterBalanceService:
         )
         return records
 
-    async def get(
-        self, db: AsyncSession, id: int, org_id: int
-    ) -> WaterBalance | None:
+    async def get(self, db: AsyncSession, id: int, org_id: int) -> WaterBalance | None:
         """
         Get a single water balance record by ID.
         Ensures the record belongs to the organization.
@@ -53,16 +51,12 @@ class WaterBalanceService:
         #                       obj_in.deep_percolation_mm)
         # We could compare this with change in soil_water_content_mm if we had the previous day's record.
 
-        record = await water_crud.water_balance.create(
-            db, obj_in=obj_in, org_id=org_id
-        )
+        record = await water_crud.water_balance.create(db, obj_in=obj_in, org_id=org_id)
         await db.commit()
         await db.refresh(record)
         return record
 
-    async def delete(
-        self, db: AsyncSession, *, id: int, org_id: int
-    ) -> int | None:
+    async def delete(self, db: AsyncSession, *, id: int, org_id: int) -> int | None:
         """
         Delete a water balance record.
         Returns the ID if deleted, None if not found/unauthorized.
@@ -80,9 +74,7 @@ class WaterBalanceService:
         """
         Get all water balance records for a specific field.
         """
-        return await water_crud.water_balance.get_by_field(
-            db, field_id=field_id, org_id=org_id
-        )
+        return await water_crud.water_balance.get_by_field(db, field_id=field_id, org_id=org_id)
 
     async def get_field_summary(
         self, db: AsyncSession, *, field_id: int, org_id: int
@@ -93,5 +85,6 @@ class WaterBalanceService:
         return await water_crud.water_balance.get_field_summary(
             db, field_id=field_id, org_id=org_id
         )
+
 
 water_balance_service = WaterBalanceService()

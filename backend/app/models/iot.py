@@ -20,7 +20,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import relationship
 
-from app.models.base import BaseModel
+from brain.shared import BaseModel
 
 
 class IoTSensorType(BaseModel):
@@ -167,7 +167,7 @@ class IoTTelemetry(BaseModel):
     """
     IoT Telemetry - High-frequency time-series sensor data
 
-    Note: In production, consider using TimescaleDB hypertable for this table
+    Legacy note: high-volume telemetry storage requires a separately measured design.
     """
 
     __tablename__ = "iot_telemetry"

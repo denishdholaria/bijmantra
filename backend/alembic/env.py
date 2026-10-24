@@ -15,7 +15,7 @@ from alembic import context
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 from app.core.config import settings
-from app.core.database import Base
+from brain.shared import Base
 
 # Import all models here to ensure they are registered with Base
 from app.models import AuthIdentity, Location, Organization, Person, Program, Study, Trial, User

@@ -7,7 +7,7 @@ Stores crop yield predictions and their contributing factors.
 from sqlalchemy import JSON, Column, Date, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import relationship
 
-from app.models.base import BaseModel
+from brain.shared import BaseModel
 
 
 class YieldPrediction(BaseModel):

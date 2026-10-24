@@ -11,24 +11,21 @@ async def test_postgres_repository_persists_full_mission_snapshot(async_db_sessi
 
     mission = await service.register_mission(
         objective="Persist orchestrator state",
-        owner="OmShriMaatreNamaha",
+        owner="chaitanya",
         priority="p0",
         producer_key="chaitanya",
-        queue_job_id="overnight-lane-control-plane-token1234",
-        source_lane_id="control-plane",
-        source_board_concurrency_token="token-1234",
         source_request="durable adapter",
         mission_id="mission-pg",
     )
     subtask = await service.add_subtask(
         mission_id=mission.id,
         title="Persist accepted orchestration objects",
-        owner_role="OmNamahShivaya",
+        owner_role="refactor-owner",
         subtask_id="subtask-pg",
     )
     await service.assign_subtask(
         subtask_id=subtask.id,
-        assigned_role="OmVishnaveNamah",
+        assigned_role="validation-review",
         handoff_reason="Verify durable repository behavior",
         assignment_id="assignment-pg",
     )
@@ -50,8 +47,8 @@ async def test_postgres_repository_persists_full_mission_snapshot(async_db_sessi
     await service.record_decision_note(
         mission_id=mission.id,
         decision_class="persistence",
-        rationale="Use PostgreSQL first to prove access patterns before SurrealDB integration.",
-        authority_source="ADR-010",
+        rationale="Persist CHAITANYA evidence in the tenant-scoped repository.",
+        authority_source="CHAITANYA",
         decision_note_id="decision-pg",
     )
     await service.record_blocker(
@@ -70,9 +67,6 @@ async def test_postgres_repository_persists_full_mission_snapshot(async_db_sessi
 
     assert snapshot.mission.id == mission.id
     assert snapshot.mission.producer_key == "chaitanya"
-    assert snapshot.mission.queue_job_id == "overnight-lane-control-plane-token1234"
-    assert snapshot.mission.source_lane_id == "control-plane"
-    assert snapshot.mission.source_board_concurrency_token == "token-1234"
     assert snapshot.mission.final_summary == "Durable repository path proved."
     assert [item.id for item in snapshot.subtasks] == ["subtask-pg"]
     assert [item.id for item in snapshot.assignments] == ["assignment-pg"]
@@ -115,7 +109,7 @@ async def test_postgres_repository_isolates_by_organization(async_db_session, db
     primary_service = OrchestratorMissionStateService(primary_repository)
     await primary_service.register_mission(
         objective="Org one mission",
-        owner="OmShriMaatreNamaha",
+        owner="chaitanya",
         priority="p1",
         source_request="org one",
         mission_id="mission-org-one",
@@ -125,7 +119,7 @@ async def test_postgres_repository_isolates_by_organization(async_db_session, db
     secondary_service = OrchestratorMissionStateService(secondary_repository)
     await secondary_service.register_mission(
         objective="Org two mission",
-        owner="OmShriMaatreNamaha",
+        owner="chaitanya",
         priority="p1",
         source_request="org two",
         mission_id="mission-org-two",
@@ -146,14 +140,14 @@ async def test_postgres_repository_rejects_cross_mission_subject_mismatch(async_
 
     mission_one = await service.register_mission(
         objective="Mission one",
-        owner="OmShriMaatreNamaha",
+        owner="chaitanya",
         priority="p2",
         source_request="one",
         mission_id="mission-one",
     )
     mission_two = await service.register_mission(
         objective="Mission two",
-        owner="OmShriMaatreNamaha",
+        owner="chaitanya",
         priority="p2",
         source_request="two",
         mission_id="mission-two",
@@ -161,7 +155,7 @@ async def test_postgres_repository_rejects_cross_mission_subject_mismatch(async_
     subtask = await service.add_subtask(
         mission_id=mission_one.id,
         title="Subtask one",
-        owner_role="OmShriGaneshayaNamah",
+        owner_role="research-review",
         subtask_id="subtask-one",
     )
 
@@ -170,51 +164,43 @@ async def test_postgres_repository_rejects_cross_mission_subject_mismatch(async_
             mission_id=mission_two.id,
             subtask_id=subtask.id,
             kind="doc",
-            source_path=".ai/decisions/ADR-012-orchestrator-authority-and-state-bootstrap.md",
-            evidence_class="decision",
+            source_path="backend/app/modules/ai/services/orchestrator_state.py",
+            evidence_class="implementation",
             summary="Mismatched subject",
         )
 
 
 @pytest.mark.asyncio
-async def test_postgres_repository_filters_missions_by_owner_queue_and_lane(async_db_session, test_user):
+async def test_postgres_repository_filters_missions_by_owner(async_db_session, test_user):
     repository = PostgresMissionStateRepository(async_db_session, organization_id=test_user.organization_id)
     service = OrchestratorMissionStateService(repository)
 
     await service.register_mission(
-        objective="Linked control-plane mission",
-        owner="OmShriMaatreNamaha",
+        objective="First owner-filter mission",
+        owner="owner-filter-test",
         priority="p1",
-        source_request="structured linkage",
-        queue_job_id="overnight-lane-control-plane-token1234",
-        source_lane_id="control-plane",
-        source_board_concurrency_token="token-1234",
-        mission_id="mission-linked",
+        source_request="first posture response",
+        mission_id="mission-chaitanya-first",
     )
     await service.register_mission(
-        objective="Other control-plane mission",
-        owner="OmShriMaatreNamaha",
+        objective="Second owner-filter mission",
+        owner="owner-filter-test",
         priority="p1",
-        source_request="structured linkage",
-        queue_job_id="overnight-lane-other-token9999",
-        source_lane_id="other-lane",
-        mission_id="mission-other",
+        source_request="second posture response",
+        mission_id="mission-chaitanya-second",
     )
     await service.register_mission(
-        objective="Different owner mission",
-        owner="CHAITANYA",
+        objective="Different product mission",
+        owner="another-product",
         priority="p1",
-        source_request="structured linkage",
-        queue_job_id="overnight-lane-control-plane-token1234",
-        source_lane_id="control-plane",
-        mission_id="mission-chaitanya",
+        source_request="unrelated product behavior",
+        mission_id="mission-other-product",
     )
     await async_db_session.commit()
 
-    filtered = await repository.list_missions(
-        owner="OmShriMaatreNamaha",
-        queue_job_id="overnight-lane-control-plane-token1234",
-        source_lane_id="control-plane",
-    )
+    filtered = await repository.list_missions(owner="owner-filter-test")
 
-    assert [mission.id for mission in filtered] == ["mission-linked"]
+    assert [mission.id for mission in filtered] == [
+        "mission-chaitanya-first",
+        "mission-chaitanya-second",
+    ]

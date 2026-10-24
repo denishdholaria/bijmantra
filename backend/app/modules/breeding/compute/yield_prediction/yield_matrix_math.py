@@ -1,4 +1,3 @@
-
 import numpy as np
 
 
@@ -112,7 +111,7 @@ class YieldMatrixMath:
             raise ValueError("Kernel size must be odd.")
 
         pad_size = kernel_size // 2
-        padded_matrix = np.pad(matrix, pad_size, mode='edge')
+        padded_matrix = np.pad(matrix, pad_size, mode="edge")
         smoothed_matrix = np.zeros_like(matrix)
 
         rows, cols = matrix.shape
@@ -120,7 +119,7 @@ class YieldMatrixMath:
         for r in range(rows):
             for c in range(cols):
                 # Extract window
-                window = padded_matrix[r:r+kernel_size, c:c+kernel_size]
+                window = padded_matrix[r : r + kernel_size, c : c + kernel_size]
                 smoothed_matrix[r, c] = np.nanmean(window)
 
         return smoothed_matrix

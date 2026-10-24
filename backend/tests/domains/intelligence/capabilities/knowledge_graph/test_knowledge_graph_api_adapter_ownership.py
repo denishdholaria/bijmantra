@@ -2,7 +2,7 @@ from pathlib import Path
 
 from fastapi.routing import APIRoute
 
-from app.api.bijmantra.data import knowledge_graph as legacy_knowledge_graph_api
+from app.modules.data.api import knowledge_graph as legacy_knowledge_graph_api
 from app.domains.intelligence.capabilities.knowledge_graph.adapters.api import (
     knowledge_graph as capability_knowledge_graph_api,
 )
@@ -45,7 +45,7 @@ def test_knowledge_graph_api_route_inventory_remains_stable() -> None:
 
 def test_legacy_knowledge_graph_api_module_does_not_own_http_logic() -> None:
     backend_root = _backend_root()
-    legacy_path = backend_root / "app/api/bijmantra/data/knowledge_graph.py"
+    legacy_path = backend_root / "app/modules/data/api/knowledge_graph.py"
     forbidden_fragments = [
         "APIRouter",
         "HTTPException",

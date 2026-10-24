@@ -165,6 +165,11 @@ def deterministic_registry_defaults(monkeypatch):
         "app.modules.ai.adapters.provider_registry.ProviderRegistry._initialize_from_settings",
         fake_initialize_from_settings,
     )
+    # Also patch v2 registry
+    monkeypatch.setattr(
+        "app.modules.ai.adapters.provider_registry_v2.ProviderRegistry._initialize_from_settings",
+        fake_initialize_from_settings,
+    )
 
 
 @pytest.fixture

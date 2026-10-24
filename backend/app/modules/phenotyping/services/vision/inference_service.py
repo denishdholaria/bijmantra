@@ -139,7 +139,7 @@ class VisionInferenceService:
                 "predictions": [],
                 "explainability": {
                     "message": (
-                        "Image validated, but no production Plant Vision runtime is deployed "
+                        "Image validated, but no Plant Vision model runtime is configured "
                         "for this organization."
                     ),
                     "crop": crop,
@@ -156,7 +156,7 @@ class VisionInferenceService:
                 "image": asdict(image),
                 "predictions": [],
                 "explainability": {
-                    "message": "Selected model is not approved for production inference.",
+                    "message": "Selected model is not in the approved serving lifecycle state.",
                     "crop": crop,
                     "organization_id": organization_id,
                     "lifecycle_state": lifecycle_state,

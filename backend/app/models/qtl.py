@@ -5,7 +5,7 @@ QTL Mapping and Gene Ontology Models
 from sqlalchemy import Column, Float, ForeignKey, Integer, String, Table, Text
 from sqlalchemy.orm import relationship
 
-from app.models.base import BaseModel
+from brain.shared import BaseModel
 
 
 # Association table for Gene-GOTerm many-to-many

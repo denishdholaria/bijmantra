@@ -2,7 +2,7 @@ import pytest
 import pytest_asyncio
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
 from sqlalchemy.orm import sessionmaker
-from app.models.base import Base
+from brain.shared import Base
 from app.models.core import Organization
 from app.models.speed_breeding import SpeedBreedingProtocol
 from app.modules.breeding.services.speed_breeding_service import speed_breeding_service

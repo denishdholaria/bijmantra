@@ -219,8 +219,12 @@ class AIQuotaService:
         usage_record = await AIQuotaService._get_usage_record(db, organization_id, today)
 
         if usage_record:
-            usage_record.token_count_input = (usage_record.token_count_input or 0) + normalized_input
-            usage_record.token_count_output = (usage_record.token_count_output or 0) + normalized_output
+            usage_record.token_count_input = (
+                usage_record.token_count_input or 0
+            ) + normalized_input
+            usage_record.token_count_output = (
+                usage_record.token_count_output or 0
+            ) + normalized_output
             db.add(usage_record)
         else:
             db.add(

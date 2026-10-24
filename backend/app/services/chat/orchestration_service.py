@@ -50,6 +50,7 @@ from .context_service import ContextService
 from .message_service import MessageService
 from .session_service import SessionService
 from .streaming_service import StreamingService
+from .workbench_service import ReevuWorkbenchService
 
 logger = logging.getLogger(__name__)
 
@@ -111,6 +112,45 @@ TOOL_DISPLAY_NAMES = {
 
 def _tool_display_name(function_name: str) -> str:
     return TOOL_DISPLAY_NAMES.get(function_name, function_name.replace("_", "."))
+
+
+def _is_empty_cross_domain_result(function_call: Any | None, function_result: Any | None) -> bool:
+    """Detect a compound retrieval that found nothing usable.
+
+    The cross-domain handler answers theoretical or unanswerable-from-DB
+    questions with success=False ("not enough domain evidence"). Surfacing
+    that canned message is a dead end; the honest route is LLM synthesis
+    from general breeding knowledge, labeled as unattested (Tier 3).
+    """
+    if function_call is None or function_result is None:
+        return False
+    if getattr(function_call, "name", None) != "cross_domain_query":
+        return False
+    if not isinstance(function_result, dict):
+        return False
+    return not function_result.get("success", False)
+
+
+def _empty_retrieval_synthesis_prompt(request_message: str, function_result: dict[str, Any]) -> str:
+    """Prompt override for empty compound retrieval: answer from knowledge."""
+    missing: list[str] = []
+    try:
+        audit = function_result.get("retrieval_audit") or {}
+        entities = audit.get("entities") or {}
+        raw_missing = entities.get("missing_domains") or []
+        missing = [str(item) for item in raw_missing if str(item).strip()]
+    except Exception:
+        missing = []
+    scope_note = (
+        f" The database has no usable records in: {', '.join(missing)}." if missing else ""
+    )
+    return (
+        "The database retrieval for the user's question returned no usable records, "
+        f"so answer from general plant-breeding knowledge instead.{scope_note}"
+        " Mark quantitative or variety-specific claims as unattested synthesis — "
+        "do not invent trial IDs, accession numbers, or measured values.\n\n"
+        f"User question: {request_message}"
+    )
 
 
 def _tool_authority_level(function_name: str) -> str:
@@ -252,6 +292,41 @@ class OrchestrationService:
             protocol_search_service=speed_breeding_service,
         )
 
+    async def _persist_approval_gate(
+        self,
+        *,
+        request_id: str,
+        function_name: str,
+        approval_id: str,
+        approval_kind: str,
+        title: str,
+        reason: str,
+        tool_metadata: dict[str, Any],
+        records_touched: int | None = None,
+    ) -> None:
+        """Persist an approval gate without allowing persistence failure to break chat."""
+        try:
+            await ReevuWorkbenchService(
+                self.db,
+                organization_id=self.organization_id,
+                user_id=self.user_id,
+            ).ensure_approval_gate(
+                approval_id=approval_id,
+                kind=approval_kind,
+                title=title,
+                status="pending_review",
+                reason=reason,
+                trust_state=str(tool_metadata.get("trust_state") or "requires_review"),
+                run_id=request_id,
+                external_case_id=f"reevu-case-{request_id}",
+                tool_display_name=tool_metadata.get("tool_display_name"),
+                tool_name=function_name,
+                authority_level=tool_metadata.get("authority_level"),
+                records_touched=records_touched,
+            )
+        except Exception as exc:
+            logger.warning("[REEVU] Approval gate persistence skipped: %s", exc)
+
     # ------------------------------------------------------------------ #
     # Sync chat handler                                                    #
     # ------------------------------------------------------------------ #
@@ -276,6 +351,10 @@ class OrchestrationService:
         )
 
         # --- Function call path ---
+        # Initialized before detection so the regular path can tell
+        # "no function needed" apart from "detection crashed".
+        function_call = None
+        function_detection_failed = False
         try:
             function_call = await function_calling_service.detect_function_call(
                 user_message=request.message,
@@ -329,6 +408,17 @@ class OrchestrationService:
 
             if function_call:
                 logger.info("[REEVU] Function call detected: %s", function_call.name)
+                tool_metadata = _run_tool_metadata(function_call.name)
+                if tool_metadata["approval_required"]:
+                    await self._persist_approval_gate(
+                        request_id=request_id,
+                        function_name=function_call.name,
+                        approval_id=f"{request_id}:{function_call.name}",
+                        approval_kind=_approval_kind(function_call.name),
+                        title="Human approval gate",
+                        reason="High-impact REEVU action requires human review before operational use.",
+                        tool_metadata=tool_metadata,
+                    )
                 function_executor = self._build_function_executor(capability_registry)
                 try:
                     execution_parameters = {**function_call.parameters, "organization_id": self.organization_id}
@@ -356,6 +446,17 @@ class OrchestrationService:
 
                     function_result = await function_executor.execute(function_call.name, execution_parameters)
                     function_call_data = function_call.to_dict()
+                    if function_result.get("result_type") == "proposal_created":
+                        await self._persist_approval_gate(
+                            request_id=request_id,
+                            function_name=function_call.name,
+                            approval_id=f"{request_id}:{function_call.name}:proposal",
+                            approval_kind="proposal_creation",
+                            title="Proposal awaiting review",
+                            reason="Draft proposal must be reviewed before operational execution.",
+                            tool_metadata=tool_metadata,
+                            records_touched=1,
+                        )
                     function_result = await ResponseEnrichmentService.enrich(
                         function_call.name, function_result, self.db, self.organization_id
                     )
@@ -366,14 +467,28 @@ class OrchestrationService:
                     response_model_confirmed = False
                     response_latency_ms: float | None = None
                     llm_response = None
+                    # Empty compound retrieval is not a failure to report — it is
+                    # a signal to answer from general knowledge (Tier 3 synthesis).
+                    synthesis_fallback = _is_empty_cross_domain_result(function_call, function_result)
+                    if synthesis_fallback:
+                        response_message = None
 
                     if response_message is None:
+                        fallback_prompt = (
+                            _empty_retrieval_synthesis_prompt(request.message, function_result)
+                            if synthesis_fallback
+                            else None
+                        )
                         llm_response = await llm_service.chat(
-                            user_message=MessageService.build_function_explanation_prompt(
-                                request_message=request.message,
-                                function_name=function_call.name,
-                                function_parameters=function_call.parameters,
-                                function_result=function_result,
+                            user_message=(
+                                fallback_prompt
+                                if fallback_prompt is not None
+                                else MessageService.build_function_explanation_prompt(
+                                    request_message=request.message,
+                                    function_name=function_call.name,
+                                    function_parameters=function_call.parameters,
+                                    function_result=function_result,
+                                )
                             ),
                             conversation_history=None,
                             context=scoped_task_context or None,
@@ -414,7 +529,7 @@ class OrchestrationService:
                         "evidence_count": len(evidence_pack.evidence_refs),
                         "calculation_count": len(evidence_pack.calculation_ids),
                     }
-                    if not validation.valid:
+                    if not validation.valid and not synthesis_fallback:
                         policy_validation_payload["safe_failure"] = MessageService.build_safe_failure_payload(
                             error_category="insufficient_evidence",
                             searched=["function_result", "retrieved_context", "response_validation"],
@@ -428,6 +543,12 @@ class OrchestrationService:
                             "I could not fully verify this answer against current evidence. "
                             "Please rerun with more specific filters or review source records before taking action."
                         )
+                    elif not validation.valid:
+                        policy_validation_payload["synthesis_mode"] = "general_knowledge"
+                        policy_validation_payload["note"] = (
+                            "Compound retrieval found no usable records, so this answer "
+                            "is unattested model synthesis, not measured evidence."
+                        )
 
                     retrieval_audit_payload = MessageService.build_response_retrieval_audit(
                         request_message=request.message,
@@ -439,12 +560,12 @@ class OrchestrationService:
                     ReevuMetrics.get().record_request(
                         domain=MessageService.get_primary_domain(executed_plan_summary),
                         function_name=function_call.name,
-                        status="safe_failure" if not validation.valid else "ok",
+                        status="synthesis" if synthesis_fallback else ("safe_failure" if not validation.valid else "ok"),
                         latency_seconds=total_latency,
                         stage="total",
                         policy_flags=list(validation.errors) if validation else [],
                         provider=response_provider,
-                        safe_failure_reason="insufficient_evidence" if not validation.valid else None,
+                        safe_failure_reason="insufficient_evidence" if (not validation.valid and not synthesis_fallback) else None,
                         routing_decisions=SessionService.derive_routing_decisions(
                             requested_provider=request.preferred_provider,
                             actual_provider=response_provider,
@@ -498,6 +619,7 @@ class OrchestrationService:
 
         except Exception as exc:
             logger.warning("[REEVU] Function detection error: %s, proceeding with regular chat", exc)
+            function_detection_failed = True
             with contextlib.suppress(Exception):
                 plan_summary = await MessageService.build_plan_summary_async(request.message, self.db)
 
@@ -587,7 +709,25 @@ class OrchestrationService:
             "evidence_count": len(evidence_pack.evidence_refs),
             "calculation_count": len(evidence_pack.calculation_ids),
         }
-        if not validation.valid:
+        # Intelligent routing: no function ran, no context was retrieved, and
+        # detection itself did not crash — this turn asked for no domain
+        # evidence, so the answer is general-knowledge synthesis (Tier 3),
+        # not a failed evidence claim. Keep the model's answer and label it
+        # instead of clobbering it. Strict behavior is preserved whenever
+        # evidence was expected (function path, retrieved docs, or an
+        # inconclusive detection).
+        evidence_expected = (
+            function_call is not None
+            or bool(context_docs)
+            or function_detection_failed
+        )
+        if not validation.valid and not evidence_expected:
+            policy_validation_payload["synthesis_mode"] = "general_knowledge"
+            policy_validation_payload["note"] = (
+                "No domain evidence was requested or retrieved for this turn; "
+                "the answer is unattested model synthesis, not measured evidence."
+            )
+        elif not validation.valid:
             policy_validation_payload["safe_failure"] = MessageService.build_safe_failure_payload(
                 error_category="insufficient_evidence",
                 searched=["retrieved_context", "response_validation"],
@@ -742,6 +882,7 @@ class OrchestrationService:
                 prompt_override = None
                 accumulated_response = ""
                 plan_summary: dict[str, Any] | None = None
+                function_detection_failed = False
 
                 try:
                     yield streaming_svc.run_event(
@@ -787,6 +928,7 @@ class OrchestrationService:
                     )
                 except Exception as exc:
                     logger.warning("[REEVU] Function detection failed: %s", exc)
+                    function_detection_failed = True
                     with contextlib.suppress(Exception):
                         plan_summary = await MessageService.build_plan_summary_async(request.message, self.db)
                     yield streaming_svc.stage_event(ReevuStage.PLAN_GENERATION, "failed", error=str(exc))
@@ -856,10 +998,20 @@ class OrchestrationService:
                         return
 
                 function_response_message: str | None = None
+                synthesis_fallback = False
                 if function_call:
                     logger.info("[REEVU] Executing function in stream: %s", function_call.name)
                     tool_metadata = _run_tool_metadata(function_call.name)
                     if tool_metadata["approval_required"]:
+                        await self._persist_approval_gate(
+                            request_id=request_id,
+                            function_name=function_call.name,
+                            approval_id=f"{request_id}:{function_call.name}",
+                            approval_kind=_approval_kind(function_call.name),
+                            title="Human approval gate",
+                            reason="High-impact REEVU action requires human review before operational use.",
+                            tool_metadata=tool_metadata,
+                        )
                         yield streaming_svc.run_event(
                             "approval.requested",
                             "required",
@@ -889,11 +1041,17 @@ class OrchestrationService:
                         function_result = await function_executor.execute(function_call.name, execution_parameters)
                         tool_duration_ms = round((perf_counter() - tool_started_at) * 1000, 3)
                         yield streaming_svc.stage_event(ReevuStage.DATA_EXECUTION, "completed", function_name=function_call.name)
+                        empty_retrieval = _is_empty_cross_domain_result(function_call, function_result)
                         yield streaming_svc.run_event(
                             "tool.completed",
                             "completed",
                             title="Domain tool completed",
-                            detail="Tool output is available for evidence synthesis and validation.",
+                            detail=(
+                                "Compound retrieval found no usable records; REEVU will answer "
+                                "from general breeding knowledge instead."
+                                if empty_retrieval
+                                else "Tool output is available for evidence synthesis and validation."
+                            ),
                             **tool_metadata,
                             duration_ms=tool_duration_ms,
                             records_touched=_estimate_records_touched(function_result),
@@ -902,6 +1060,16 @@ class OrchestrationService:
                         )
 
                         if function_result.get("result_type") == "proposal_created":
+                            await self._persist_approval_gate(
+                                request_id=request_id,
+                                function_name=function_call.name,
+                                approval_id=f"{request_id}:{function_call.name}:proposal",
+                                approval_kind="proposal_creation",
+                                title="Proposal awaiting review",
+                                reason="Draft proposal must be reviewed before operational execution.",
+                                tool_metadata=tool_metadata,
+                                records_touched=1,
+                            )
                             yield streaming_svc.run_event(
                                 "approval.requested",
                                 "required",
@@ -920,7 +1088,15 @@ class OrchestrationService:
                             function_call.name, function_result, self.db, self.organization_id
                         )
                         function_response_message = MessageService.extract_function_response_message(function_result)
-                        if function_response_message is None:
+                        # Empty compound retrieval → answer from knowledge, not the canned dead end.
+                        if _is_empty_cross_domain_result(function_call, function_result):
+                            synthesis_fallback = True
+                            function_response_message = None
+                            prompt_override = _empty_retrieval_synthesis_prompt(
+                                request.message,
+                                function_result if isinstance(function_result, dict) else {},
+                            )
+                        if function_response_message is None and prompt_override is None:
                             prompt_override = MessageService.build_function_explanation_prompt(
                                 request_message=request.message,
                                 function_name=function_call.name,
@@ -1011,7 +1187,22 @@ class OrchestrationService:
                     "evidence_count": len(evidence_pack.evidence_refs),
                     "calculation_count": len(evidence_pack.calculation_ids),
                 }
-                if not validation.valid:
+                # Same intelligent-routing rule as the non-stream path: a turn
+                # that requested and retrieved no domain evidence is
+                # general-knowledge synthesis, not a failed evidence claim.
+                # An empty compound retrieval also lands here by design.
+                stream_evidence_expected = (
+                    (function_call is not None and not synthesis_fallback)
+                    or bool(context_docs if request.include_context else None)
+                    or function_detection_failed
+                )
+                if not validation.valid and not stream_evidence_expected:
+                    policy_stage_payload["synthesis_mode"] = "general_knowledge"
+                    policy_stage_payload["note"] = (
+                        "No domain evidence was requested or retrieved for this turn; "
+                        "the answer is unattested model synthesis, not measured evidence."
+                    )
+                elif not validation.valid:
                     policy_stage_payload["safe_failure"] = MessageService.build_safe_failure_payload(
                         error_category="insufficient_evidence",
                         searched=["stream_response", "retrieved_context", "response_validation"],
@@ -1022,16 +1213,30 @@ class OrchestrationService:
                         ],
                     )
                 yield streaming_svc.stage_event(ReevuStage.POLICY_VALIDATION, "completed", **policy_stage_payload)
+                validation_completed_status = (
+                    "completed"
+                    if validation.valid or policy_stage_payload.get("synthesis_mode")
+                    else "safe_failure"
+                )
                 yield streaming_svc.run_event(
                     "validation.completed",
-                    "completed" if validation.valid else "safe_failure",
+                    validation_completed_status,
                     title="Evidence validation complete",
                     detail=(
                         "Claims are grounded against the available evidence."
                         if validation.valid
-                        else "REEVU found evidence gaps and will expose a safe-failure path."
+                        else (
+                            (
+                                "Compound retrieval found no usable records; answering "
+                                "from general breeding knowledge instead."
+                                if synthesis_fallback
+                                else "General-knowledge synthesis: no domain evidence was requested for this turn."
+                            )
+                            if policy_stage_payload.get("synthesis_mode")
+                            else "REEVU found evidence gaps and will expose a safe-failure path."
+                        )
                     ),
-                    trust_state="trusted" if validation.valid else "missing_authority",
+                    trust_state="trusted" if validation.valid else ("model_synthesis" if policy_stage_payload.get("synthesis_mode") else "missing_authority"),
                     authority_level="policy_validation_surface",
                     evidence_count=len(evidence_pack.evidence_refs),
                     calculation_count=len(evidence_pack.calculation_ids),
@@ -1058,7 +1263,13 @@ class OrchestrationService:
                 executed_plan_summary = MessageService.extract_plan_execution_summary(function_result, plan_summary)
                 if executed_plan_summary:
                     summary_payload["plan_execution_summary"] = executed_plan_summary
-                summary_safe_failure = MessageService.extract_summary_safe_failure(function_result, validation)
+                # Synthesis turns carry no safe failure: the answer was never
+                # presented as evidence-backed, so there is nothing to fail safe on.
+                summary_safe_failure = (
+                    None
+                    if policy_stage_payload.get("synthesis_mode")
+                    else MessageService.extract_summary_safe_failure(function_result, validation)
+                )
                 if summary_safe_failure:
                     summary_payload["safe_failure"] = summary_safe_failure
                 comparison = MessageService.maybe_format_comparison(

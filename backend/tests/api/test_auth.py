@@ -7,9 +7,9 @@ from unittest.mock import AsyncMock
 from app.api import auth as auth_api
 from app.core.config import settings
 from app.main import app
-from app.core.database import get_db
+from brain.shared import get_db
 from app.models.core import User, Organization
-from app.core.security import decode_access_token, get_password_hash
+from app.core.security import decode_access_token, decode_refresh_token, get_password_hash
 from tests.conftest import AsyncTestingSessionLocal
 
 @pytest.fixture
@@ -84,6 +84,56 @@ async def test_login_success(
     assert decoded_token["sub"] == str(user.id)
     assert decoded_token["organization_id"] == org.id
     assert decoded_token["is_superuser"] is False
+
+
+@pytest.mark.asyncio
+async def test_refresh_renews_access_token_and_logout_revokes_refresh_session(
+    unauthenticated_client: AsyncClient,
+    async_db_session: AsyncSession,
+):
+    org = Organization(name="Refresh Test Org")
+    async_db_session.add(org)
+    await async_db_session.flush()
+    password = "StrongPassword123!"
+    user = User(
+        email="refresh_test@example.com",
+        hashed_password=get_password_hash(password),
+        organization_id=org.id,
+        is_active=True,
+    )
+    async_db_session.add(user)
+    await async_db_session.commit()
+
+    login = await unauthenticated_client.post(
+        "/api/auth/login",
+        data={"username": user.email, "password": password},
+    )
+    assert login.status_code == status.HTTP_200_OK
+    original_access = login.json()["access_token"]
+    refresh_cookie = unauthenticated_client.cookies.get("bijmantra_refresh")
+    assert refresh_cookie
+    refresh_payload = decode_refresh_token(refresh_cookie)
+    assert refresh_payload is not None
+
+    refreshed = await unauthenticated_client.post("/api/auth/refresh")
+    assert refreshed.status_code == status.HTTP_200_OK
+    refreshed_access = refreshed.json()["access_token"]
+    assert refreshed_access != original_access
+    assert decode_access_token(refreshed_access)["session_exp"] == refresh_payload["session_exp"]
+
+    me = await unauthenticated_client.get(
+        "/api/auth/me",
+        headers={"Authorization": f"Bearer {refreshed_access}"},
+    )
+    assert me.status_code == status.HTTP_200_OK
+
+    logout = await unauthenticated_client.post(
+        "/api/auth/logout",
+        headers={"Authorization": f"Bearer {refreshed_access}"},
+    )
+    assert logout.status_code == status.HTTP_200_OK
+    refresh_after_logout = await unauthenticated_client.post("/api/auth/refresh")
+    assert refresh_after_logout.status_code == status.HTTP_401_UNAUTHORIZED
 
 
 @pytest.mark.asyncio

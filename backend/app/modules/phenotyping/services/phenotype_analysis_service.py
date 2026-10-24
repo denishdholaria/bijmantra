@@ -22,6 +22,7 @@ logger = logging.getLogger(__name__)
 @dataclass
 class DescriptiveStats:
     """Descriptive statistics for a trait"""
+
     trait: str
     n: int
     mean: float
@@ -46,6 +47,7 @@ class DescriptiveStats:
 @dataclass
 class HeritabilityResult:
     """Heritability estimation result"""
+
     trait: str
     h2_broad: float  # Broad-sense heritability
     h2_narrow: float | None  # Narrow-sense (if available)
@@ -71,6 +73,7 @@ class HeritabilityResult:
 @dataclass
 class SelectionResponse:
     """Expected response to selection"""
+
     trait: str
     selection_intensity: float
     heritability: float
@@ -97,11 +100,7 @@ class PhenotypeAnalysisService:
     def __init__(self):
         pass
 
-    def descriptive_stats(
-        self,
-        values: list[float],
-        trait_name: str = "trait"
-    ) -> DescriptiveStats:
+    def descriptive_stats(self, values: list[float], trait_name: str = "trait") -> DescriptiveStats:
         """
         Calculate descriptive statistics
 
@@ -132,9 +131,7 @@ class PhenotypeAnalysisService:
         )
 
     def estimate_heritability(
-        self,
-        genotype_means: dict[str, list[float]],
-        trait_name: str = "trait"
+        self, genotype_means: dict[str, list[float]], trait_name: str = "trait"
     ) -> HeritabilityResult:
         """
         Estimate broad-sense heritability from replicated data
@@ -165,15 +162,10 @@ class PhenotypeAnalysisService:
         n_reps = len(list(genotype_means.values())[0])
 
         # Sum of squares
-        ss_geno = sum(
-            n_reps * (geno_means[g] - grand_mean) ** 2
-            for g in genotype_means
-        )
+        ss_geno = sum(n_reps * (geno_means[g] - grand_mean) ** 2 for g in genotype_means)
 
         ss_error = sum(
-            (v - geno_means[g]) ** 2
-            for g, values in genotype_means.items()
-            for v in values
+            (v - geno_means[g]) ** 2 for g, values in genotype_means.items() for v in values
         )
 
         # Mean squares
@@ -192,8 +184,16 @@ class PhenotypeAnalysisService:
         h2 = vg / vp if vp > 0 else 0
 
         # Standard error of heritability
-        se = math.sqrt(2 * (1 - h2) ** 2 * (1 + (n_reps - 1) * h2) ** 2 /
-                      (n_reps * (n_reps - 1) * (n_geno - 1))) if n_geno > 1 and n_reps > 1 else 0
+        se = (
+            math.sqrt(
+                2
+                * (1 - h2) ** 2
+                * (1 + (n_reps - 1) * h2) ** 2
+                / (n_reps * (n_reps - 1) * (n_geno - 1))
+            )
+            if n_geno > 1 and n_reps > 1
+            else 0
+        )
 
         return HeritabilityResult(
             trait=trait_name,
@@ -206,9 +206,7 @@ class PhenotypeAnalysisService:
         )
 
     def genetic_correlation(
-        self,
-        trait1_geno_means: dict[str, float],
-        trait2_geno_means: dict[str, float]
+        self, trait1_geno_means: dict[str, float], trait2_geno_means: dict[str, float]
     ) -> dict[str, Any]:
         """
         Calculate genetic correlation between two traits
@@ -263,8 +261,10 @@ class PhenotypeAnalysisService:
             "n_genotypes": n,
             "interpretation": f"{strength} {direction} correlation",
             "selection_implication": (
-                "Selection for one trait will increase the other" if r > 0.3
-                else "Selection for one trait will decrease the other" if r < -0.3
+                "Selection for one trait will increase the other"
+                if r > 0.3
+                else "Selection for one trait will decrease the other"
+                if r < -0.3
                 else "Traits can be selected independently"
             ),
         }
@@ -275,7 +275,7 @@ class PhenotypeAnalysisService:
         phenotypic_std: float,
         selection_proportion: float,
         trait_mean: float,
-        trait_name: str = "trait"
+        trait_name: str = "trait",
     ) -> SelectionResponse:
         """
         Calculate expected response to selection
@@ -319,7 +319,7 @@ class PhenotypeAnalysisService:
         traits: list[str],
         phenotypic_values: dict[str, list[float]],
         economic_weights: list[float],
-        heritabilities: list[float]
+        heritabilities: list[float],
     ) -> dict[str, Any]:
         """
         Calculate Smith-Hazel selection index
@@ -359,7 +359,9 @@ class PhenotypeAnalysisService:
             index = 0
             for i in range(n_traits):
                 if trait_stats[i]["std"] > 0:
-                    standardized = (phenotypic_values[geno][i] - trait_stats[i]["mean"]) / trait_stats[i]["std"]
+                    standardized = (
+                        phenotypic_values[geno][i] - trait_stats[i]["mean"]
+                    ) / trait_stats[i]["std"]
                     index += economic_weights[i] * heritabilities[i] * standardized
             index_values[geno] = index
 
@@ -371,15 +373,13 @@ class PhenotypeAnalysisService:
             "economic_weights": economic_weights,
             "heritabilities": heritabilities,
             "index_values": {g: round(v, 4) for g, v in index_values.items()},
-            "ranking": [{"rank": i + 1, "genotype": g, "index": round(v, 4)}
-                       for i, (g, v) in enumerate(ranked)],
+            "ranking": [
+                {"rank": i + 1, "genotype": g, "index": round(v, 4)}
+                for i, (g, v) in enumerate(ranked)
+            ],
         }
 
-    def anova_rcbd(
-        self,
-        data: list[dict[str, Any]],
-        trait: str
-    ) -> dict[str, Any]:
+    def anova_rcbd(self, data: list[dict[str, Any]], trait: str) -> dict[str, Any]:
         """
         ANOVA for Randomized Complete Block Design
 
@@ -473,7 +473,7 @@ class PhenotypeAnalysisService:
         trait: str,
         genotype_col: str = "genotype",
         env_col: str = "environment",
-        rep_col: str = "rep"
+        rep_col: str = "rep",
     ) -> HeritabilityResult:
         """
         Estimate heritability from multi-environment data (ANOVA method).
@@ -520,7 +520,7 @@ class PhenotypeAnalysisService:
         env_means = dict.fromkeys(envs, 0.0)
         env_counts = dict.fromkeys(envs, 0)
 
-        ge_means = {} # Key: (geno, env)
+        ge_means = {}  # Key: (geno, env)
         ge_counts = {}
 
         for d in data:
@@ -549,20 +549,30 @@ class PhenotypeAnalysisService:
         # 3. Sum of Squares (Type III / Balanced ANOVA Logic)
 
         # Correction Factor
-        (grand_mean * n_total) ** 2 / n_total # or just (sum Y)^2 / N
+        (grand_mean * n_total) ** 2 / n_total  # or just (sum Y)^2 / N
         # Actually standard definition: SS_Total = sum(Y^2) - CF
-        sum_sq_total = sum(d["value"]**2 for d in data) - (sum(d["value"] for d in data)**2 / n_total)
+        sum_sq_total = sum(d["value"] ** 2 for d in data) - (
+            sum(d["value"] for d in data) ** 2 / n_total
+        )
 
         # SS Genotype = r*e * sum((mean_g - grand)^2)
-        ss_g = sum(r * e * (geno_means[geno] - grand_mean)**2 for geno in genotypes)
+        ss_g = sum(r * e * (geno_means[geno] - grand_mean) ** 2 for geno in genotypes)
 
         # SS Environment = r*g * sum((mean_e - grand)^2)
-        ss_e = sum(r * g * (env_means[env] - grand_mean)**2 for env in envs)
+        ss_e = sum(r * g * (env_means[env] - grand_mean) ** 2 for env in envs)
 
         # SS GxE = r * sum((mean_ge - mean_g - mean_e + grand)^2)
         ss_ge = sum(
-            r * (ge_means.get((geno, env), grand_mean) - geno_means[geno] - env_means[env] + grand_mean)**2
-            for geno in genotypes for env in envs
+            r
+            * (
+                ge_means.get((geno, env), grand_mean)
+                - geno_means[geno]
+                - env_means[env]
+                + grand_mean
+            )
+            ** 2
+            for geno in genotypes
+            for env in envs
         )
 
         # Note: Rep(Env) is usually nested.
@@ -612,9 +622,9 @@ class PhenotypeAnalysisService:
             h2_broad=h2,
             h2_narrow=None,
             vg=vg,
-            ve=ve, # This is residual plot error
-            vp=vp_mean, # Phenotypic variance of the mean
-            se=se
+            ve=ve,  # This is residual plot error
+            vp=vp_mean,  # Phenotypic variance of the mean
+            se=se,
         )
 
 

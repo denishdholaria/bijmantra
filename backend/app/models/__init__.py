@@ -7,7 +7,7 @@ from app.models.ai_configuration import AIProvider, AIProviderModel, ReevuAgentS
 from app.models.ai_quota import AIUsageDaily
 from app.models.audit import AuditLog, Permission, RolePermission
 from app.models.barcode import BarcodeScan
-from app.models.base import BaseModel
+from brain.shared import BaseModel
 from app.models.biosimulation import CropModel, SimulationRun
 from app.models.climate import (
     AdoptionLevel,
@@ -131,12 +131,6 @@ from app.models.devguru import (
     ThesisChapter,
     WritingSession,
 )
-from app.models.developer_control_plane import (
-    DeveloperControlPlaneActiveBoard,
-    DeveloperControlPlaneApprovalReceipt,
-    DeveloperControlPlaneBoardRevision,
-    DeveloperControlPlaneLearningEntry,
-)
 from app.models.dispatch import Dispatch, DispatchItem, Firm
 from app.models.doubled_haploid import DHBatch, DHProtocol
 from app.models.dus import DUSEntry, DUSResult, DUSScore, DUSTrial, DUSTrialStatus
@@ -217,6 +211,21 @@ from app.models.orchestrator_state import (
     OrchestratorMission,
     OrchestratorSubtask,
     OrchestratorVerificationRun,
+)
+from app.models.reevu_workbench import (
+    ReevuApprovalDecision,
+    ReevuApprovalExecutionReceipt,
+    ReevuApprovalGate,
+    ReevuArtifactIngestion,
+    ReevuCaseArtifact,
+    ReevuCaseEvidenceSnapshot,
+    ReevuCaseFile,
+    ReevuCaseMessage,
+    ReevuConnectorTool,
+    ReevuExpertLaneState,
+    ReevuPlaybookRun,
+    ReevuRunEventJournal,
+    ReevuTrustPromotionReview,
 )
 from app.models.phenomic import PhenomicDataset, PhenomicModel
 from app.models.phenotyping import (
@@ -316,6 +325,12 @@ __all__ = [
     "FederatedAssetRecord",
     "FederatedAssetSyncReceipt",
     "ReevuRoutingPolicy",
+    "ReevuCaseFile",
+    "ReevuCaseMessage",
+    "ReevuCaseArtifact",
+    "ReevuCaseEvidenceSnapshot",
+    "ReevuApprovalGate",
+    "ReevuApprovalDecision",
     "OrchestratorMission",
     "OrchestratorSubtask",
     "OrchestratorAssignment",

@@ -620,7 +620,7 @@ class VisionModelService:
                 "model": model,
             }
         return {
-            "error": "No production inference runtime adapter is configured",
+            "error": "No inference runtime adapter is configured",
             "status": "runtime_unavailable",
             "model": model,
         }

@@ -134,6 +134,40 @@ def _assert_policy_stage_contract(payload: dict, *, safe_failure_expected: bool)
         assert "safe_failure" not in payload
 
 
+def _restore_request_seam_through_inner_fakes():
+    """Re-enable the real get_request_llm_service seam under inner fakes.
+
+    The autouse mock_llm_service fixture replaces the whole seam; tests that
+    verify seam behavior itself need the real seam code running against their
+    own inner fakes (patched MultiTierLLMService / get_llm_service /
+    get_ai_provider_service in the session_service namespace).
+    """
+    from unittest.mock import patch
+
+    from app.services.chat.session_service import SessionService
+
+    async def seam(db, user):
+        from app.services.chat.session_service import (
+            MultiTierLLMService as service_factory,
+            get_ai_provider_service,
+            get_llm_service,
+        )
+
+        base_service = get_llm_service()
+        if not isinstance(base_service, service_factory):
+            return base_service
+        registry = await get_ai_provider_service().load_registry(
+            db,
+            int(user.organization_id),
+            is_superuser=bool(getattr(user, "is_superuser", False)),
+        )
+        llm_service = service_factory()
+        llm_service.set_provider_registry(registry)
+        return llm_service
+
+    return patch.object(SessionService, "get_request_llm_service", side_effect=seam)
+
+
 class TestChatStreamingEndpoint:
     """Test cases for the streaming chat endpoint"""
 
@@ -145,14 +179,15 @@ class TestChatStreamingEndpoint:
     @pytest.fixture(autouse=True)
     def _disable_quota_limits(self):
         """Prevent env-dependent quota state from causing 429 test flakiness."""
-        with patch("app.api.bijmantra.chat.AIQuotaService.check_and_increment_usage", return_value=None):
+        with patch("app.services.chat.session_service.AIQuotaService.check_and_increment_usage", return_value=None):
             yield
 
     @pytest.fixture
     def client(self, mock_breeding_service):
         """Create test client"""
-        from app.api.deps import get_current_user, get_db
-        from app.api.bijmantra.ai.chat import get_breeding_service, get_reevu_service, router
+        from brain.shared import get_current_user
+        from app.modules.ai.api.chat import get_breeding_service, get_reevu_service, router
+        from app.middleware.tenant_context import get_tenant_db
 
         app = FastAPI()
         app.include_router(router, prefix="/api/v2")
@@ -178,7 +213,7 @@ class TestChatStreamingEndpoint:
             # Chat endpoint casts id/org to int during request handling.
             return SimpleNamespace(id=1, organization_id=1, email="test@bijmantra.org", is_demo=False)
 
-        async def override_get_db():
+        async def override_get_tenant_db():
             yield db_session
 
         async def override_reevu_service():
@@ -188,7 +223,7 @@ class TestChatStreamingEndpoint:
             return mock_breeding_service
 
         app.dependency_overrides[get_current_user] = override_current_user
-        app.dependency_overrides[get_db] = override_get_db
+        app.dependency_overrides[get_tenant_db] = override_get_tenant_db
         app.dependency_overrides[get_reevu_service] = override_reevu_service
         app.dependency_overrides[get_breeding_service] = override_breeding_service
 
@@ -199,41 +234,53 @@ class TestChatStreamingEndpoint:
 
     @pytest.fixture
     def mock_llm_service(self):
-        """Mock the LLM service"""
-        with patch("app.services.chat.session_service.get_llm_service") as mock:
-            service = MagicMock()
+        """Mock the request-scoped LLM service (current SessionService seam)."""
+        from app.services.chat.session_service import SessionService
 
-            # Mock get_status
-            async def mock_status():
-                return {
-                    "active_provider": "template",
-                    "active_model": "template-v1",
-                    "providers": {"template": {"available": True}},
-                }
+        service = MagicMock()
 
-            service.get_status = mock_status
+        # Mock get_status
+        async def mock_status():
+            return {
+                "active_provider": "template",
+                "active_model": "template-v1",
+                "providers": {"template": {"available": True}},
+            }
 
-            # Mock stream_chat as async generator
-            async def mock_stream_chat(*args, **kwargs):
-                yield "Hello"
-                yield " from"
-                yield " Veena!"
+        service.get_status = mock_status
 
-            service.stream_chat = mock_stream_chat
-            mock.return_value = service
+        # Mock stream_chat as async generator
+        async def mock_stream_chat(*args, **kwargs):
+            yield "Hello"
+            yield " from"
+            yield " Veena!"
+
+        service.stream_chat = mock_stream_chat
+
+        async def mock_get_request_llm_service(db, user):
+            return service
+
+        with patch.object(
+            SessionService, "get_request_llm_service", side_effect=mock_get_request_llm_service
+        ):
             yield service
 
     @pytest.fixture
     def mock_breeding_service(self):
-        """Mock the breeding service"""
-        with patch("app.api.bijmantra.chat.get_breeding_service") as mock:
-            service = MagicMock()
+        """Mock breeding context via the current SessionService seam."""
+        from app.services.chat.session_service import SessionService
 
-            async def mock_search(*args, **kwargs):
-                return []
+        service = MagicMock()
 
-            service.search_breeding_knowledge = mock_search
-            mock.return_value = service
+        async def mock_search(*args, **kwargs):
+            return []
+
+        service.search_breeding_knowledge = mock_search
+        with patch.object(
+            SessionService,
+            "get_breeding_service",
+            new=AsyncMock(return_value=service),
+        ):
             yield service
 
     def test_streaming_endpoint_returns_200(self, client):
@@ -328,7 +375,7 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ):
             response = client.post(
@@ -364,7 +411,7 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ):
             response = client.post(
@@ -397,7 +444,7 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ):
             response = client.post(
@@ -433,7 +480,7 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ):
             response = client.post(
@@ -467,7 +514,7 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ):
             response = client.post(
@@ -505,7 +552,7 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ):
             response = client.post(
@@ -536,7 +583,7 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ):
             response = client.post(
@@ -735,7 +782,7 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ):
             response = client.post(
@@ -792,7 +839,7 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ):
             response = client.post(
@@ -875,7 +922,7 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ):
             response = client.post(
@@ -898,7 +945,7 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=failing_execute,
         ):
             response = client.post(
@@ -927,7 +974,7 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=failing_execute,
         ):
             response = client.post(
@@ -968,10 +1015,10 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(invalid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -1042,7 +1089,7 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ):
             response = client.post(
@@ -1115,7 +1162,7 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ):
             response = client.post(
@@ -1177,10 +1224,10 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -1228,10 +1275,10 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -1292,10 +1339,10 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -1343,10 +1390,10 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -1404,10 +1451,10 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -1455,10 +1502,10 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -1518,10 +1565,10 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -1569,10 +1616,10 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -1654,10 +1701,10 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -1781,10 +1828,10 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -1867,10 +1914,10 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -1930,10 +1977,10 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -1981,10 +2028,10 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -2078,10 +2125,10 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -2150,10 +2197,10 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -2222,10 +2269,10 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -2276,10 +2323,10 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -2337,10 +2384,10 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -2404,10 +2451,10 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -2471,10 +2518,10 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -2520,10 +2567,10 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -2708,46 +2755,6 @@ class TestChatStreamingEndpoint:
                     "Next step: Retry with the exact trait name used in QTL or GWAS records."
                 ),
             ),
-            (
-                "cross_domain_query",
-                {"query": "Which wheat varieties performed best in trials at Ludhiana under current weather?"},
-                "Which wheat varieties performed best in trials at Ludhiana under current weather?",
-                "cross_domain_results",
-                "The compound query was recognized, but not enough domain evidence was retrieved to produce a grounded joined response.",
-                "Cross-domain query could not retrieve requested domains: weather",
-                {
-                    "error_category": "insufficient_retrieval_scope",
-                    "searched": [
-                        "germplasm_search_service.search",
-                        "trial_search_service.search",
-                        "location_search_service.search",
-                    ],
-                    "missing": ["weather"],
-                    "missing_context": [
-                        {
-                            "domain": "weather",
-                            "location_query": "Ludhiana",
-                            "reason": "weather service is unavailable",
-                        }
-                    ],
-                    "next_steps": ["Add or enable the missing domain data before retrying."],
-                },
-                [
-                    "germplasm_search_service.search",
-                    "trial_search_service.search",
-                    "location_search_service.search",
-                ],
-                {
-                    "original_query": "Which wheat varieties performed best in trials at Ludhiana under current weather?",
-                    "missing_domains": ["weather"],
-                    "resolved_domains": ["breeding", "trials"],
-                    "resolved_germplasm_ids": ["IR64"],
-                    "resolved_trial_ids": ["TRIAL-1"],
-                    "resolved_location_ids": ["LOC-1"],
-                },
-                ["breeding", "trials", "weather", "analytics"],
-                "The compound query was recognized, but not enough domain evidence was retrieved to produce a grounded joined response.",
-            ),
         ],
     )
     def test_streaming_function_path_prefers_structured_safe_failure_over_llm_stream(
@@ -2804,10 +2811,10 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -2833,6 +2840,57 @@ class TestChatStreamingEndpoint:
             "entities": entities,
         }
         assert summary_payload["plan_execution_summary"]["domains_involved"] == domains_involved
+
+    def test_streaming_empty_cross_domain_result_falls_back_to_synthesis(self, client, mock_llm_service):
+        """Empty compound retrieval streams a knowledge answer, not the canned dead end."""
+        invalid_validation = SimpleNamespace(valid=False, errors=["claim[0] has no supporting evidence"])
+        empty_evidence_pack = SimpleNamespace(evidence_refs=set(), calculation_ids=set())
+
+        async def mock_detect_function_call(*args, **kwargs):
+            return SimpleNamespace(name="cross_domain_query", parameters={"query": "BC2 F3 purity?"})
+
+        async def mock_execute(*args, **kwargs):
+            return {
+                "success": False,
+                "function": "cross_domain_query",
+                "result_type": "cross_domain_results",
+                "message": "The compound query was recognized, but not enough domain evidence was retrieved.",
+                "error": "Cross-domain query could not retrieve requested domains: field",
+                "retrieval_audit": {"services": [], "entities": {}},
+            }
+
+        async def mock_stream_chat(*args, **kwargs):
+            yield "BC2 gives 87.5% recurrent parent genome."
+
+        mock_llm_service.stream_chat = mock_stream_chat
+
+        with patch(
+            "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
+            side_effect=mock_detect_function_call,
+        ), patch(
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
+            side_effect=mock_execute,
+        ), patch(
+            "app.services.chat.message_service.MessageService.validate_response_content",
+            return_value=(invalid_validation, empty_evidence_pack),
+        ):
+            response = client.post(
+                "/api/v2/chat/stream",
+                json={"message": "BC2 F3 purity?", "include_context": False},
+            )
+
+        assert response.status_code == 200
+        chunk_events = _extract_sse_events(response.text, event_type="chunk")
+        assert chunk_events
+        assert "87.5%" in "".join(chunk.get("content", "") for chunk in chunk_events)
+        policy_events = _extract_sse_events(response.text, event_type="stage", stage="policy_validation")
+        completed = _completed_stage_events(policy_events)
+        assert completed
+        assert completed[-1].get("synthesis_mode") == "general_knowledge"
+        assert "safe_failure" not in completed[-1]
+        summary_events = _extract_sse_events(response.text, event_type="summary")
+        assert summary_events
+        assert "safe_failure" not in summary_events[-1]
 
     def test_streaming_function_path_prefers_seedlot_data_message_over_llm_stream(self, client, mock_llm_service):
         async def mock_detect_function_call(*args, **kwargs):
@@ -2873,10 +2931,10 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -2942,10 +3000,10 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -3019,10 +3077,10 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -3083,10 +3141,10 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -3132,10 +3190,10 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -3204,10 +3262,10 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -3253,10 +3311,10 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -3318,10 +3376,10 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -3367,10 +3425,10 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -3432,10 +3490,10 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -3496,10 +3554,10 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -3563,10 +3621,10 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -3630,10 +3688,10 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -3781,10 +3839,10 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -3873,10 +3931,10 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -3964,10 +4022,10 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -4018,10 +4076,10 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -4086,10 +4144,10 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -4149,10 +4207,10 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -4217,7 +4275,7 @@ class TestChatStreamingEndpoint:
                     "interpretation": {"contract_version": "phenotyping.interpretation.v1"},
                     "message": "Trial 'Ludhiana advanced yield trial' summary retrieved from database-backed trial surfaces.",
                 },
-                ["app.api.bijmantra.trial_summary.get_trial_summary"],
+                ["app.modules.trials.api.trial_summary.get_trial_summary"],
                 {"trial_id": "TRIAL-1", "trial_db_id": "TRIAL-1"},
                 ["trials", "analytics"],
                 "Trial 'Ludhiana advanced yield trial' summary retrieved from database-backed trial surfaces.",
@@ -4234,7 +4292,7 @@ class TestChatStreamingEndpoint:
                     "interpretation": {"contract_version": "phenotyping.interpretation.v1"},
                     "message": "Trait summary statistics retrieved from database-backed phenotype comparison surfaces.",
                 },
-                ["app.api.bijmantra.phenotype_comparison.get_comparison_statistics"],
+                ["app.modules.phenotyping.api.phenotype_comparison.get_comparison_statistics"],
                 {
                     "requested_germplasm_ids": ["IR64", "Swarna"],
                     "resolved_germplasm_ids": ["IR64", "Swarna"],
@@ -4313,10 +4371,10 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, empty_evidence_pack),
         ):
             response = client.post(
@@ -4391,7 +4449,7 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=mock_detect_function_call,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=mock_execute,
         ):
             response = client.post(
@@ -4443,9 +4501,9 @@ class TestChatStreamingEndpoint:
         async def no_function_call(*args, **kwargs):
             return None
 
-        with patch("app.services.chat.session_service.MultiTierLLMService", FakeMultiTierLLMService), patch(
+        with _restore_request_seam_through_inner_fakes(), patch("app.services.chat.session_service.MultiTierLLMService", FakeMultiTierLLMService), patch(
             "app.services.chat.session_service.get_llm_service", return_value=FakeMultiTierLLMService()
-        ), patch("app.modules.ai.service.get_ai_provider_service", return_value=provider_service), patch(
+        ), patch("app.services.chat.session_service.get_ai_provider_service", return_value=provider_service), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=no_function_call,
         ):
@@ -4497,10 +4555,10 @@ class TestChatStreamingEndpoint:
             "app.services.chat.orchestration_service.FunctionCallingService._get_client",
             new=mock_get_client,
         ), patch(
-            "app.api.bijmantra.chat.FunctionExecutor.execute",
+            "app.modules.ai.services.tools.FunctionExecutor.execute",
             side_effect=fail_if_called,
         ), patch(
-            "app.api.bijmantra.chat._validate_response_content",
+            "app.services.chat.message_service.MessageService.validate_response_content",
             return_value=(valid_validation, evidence_pack),
         ):
             response = client.post(
@@ -4568,9 +4626,9 @@ class TestChatStreamingEndpoint:
 
         base_service = FakeMultiTierLLMService()
 
-        with patch("app.services.chat.session_service.MultiTierLLMService", FakeMultiTierLLMService), patch(
+        with _restore_request_seam_through_inner_fakes(), patch("app.services.chat.session_service.MultiTierLLMService", FakeMultiTierLLMService), patch(
             "app.services.chat.session_service.get_llm_service", return_value=base_service
-        ), patch("app.modules.ai.service.get_ai_provider_service", return_value=provider_service), patch(
+        ), patch("app.services.chat.session_service.get_ai_provider_service", return_value=provider_service), patch(
             "app.services.chat.orchestration_service.FunctionCallingService.detect_function_call",
             side_effect=no_function_call,
         ):
@@ -4593,7 +4651,7 @@ class TestRequestScopedLLMService:
 
         async def run_test():
             with patch("app.services.chat.session_service.get_llm_service", return_value=base_service), patch(
-                "app.modules.ai.service.get_ai_provider_service"
+                "app.services.chat.session_service.get_ai_provider_service"
             ) as mock_provider_service:
                 resolved = await SessionService.get_request_llm_service(
                     db=SimpleNamespace(),
@@ -4631,7 +4689,7 @@ class TestRequestScopedLLMService:
         async def run_test():
             with patch("app.services.chat.session_service.MultiTierLLMService", FakeMultiTierLLMService), patch(
                 "app.services.chat.session_service.get_llm_service", return_value=base_service
-            ), patch("app.modules.ai.service.get_ai_provider_service", return_value=provider_service):
+            ), patch("app.services.chat.session_service.get_ai_provider_service", return_value=provider_service):
                 resolved = await SessionService.get_request_llm_service(db=db, current_user=user)
 
             assert resolved is not base_service

@@ -18,21 +18,22 @@ import re
 import statistics
 import time
 from collections import defaultdict
+from collections.abc import Callable, Coroutine
 from dataclasses import dataclass, field
-from typing import Any, Callable, Coroutine, Literal
+from typing import Any, Literal
 
+from app.modules.ai.services.reevu.analytics_engine import (
+    AnalyticsEngine,
+    AnalyticsResult,
+    extract_observations,
+)
 from app.modules.environment.services.weather_service import WeatherForecastUnavailableError
 from app.modules.germplasm.services.seedlot_search_service import seedlot_search_service
 from app.modules.phenotyping.services.observation_search_service import observation_search_service
 from app.modules.phenotyping.services.trait_search_service import trait_search_service
-from app.modules.ai.services.reevu.analytics_engine import (
-    AnalyticsEngine,
-    AnalyticsResult,
-    TemporalTrendResult,
-    extract_observations,
-)
 from app.schemas.reevu_envelope import EvidenceRef
 from app.schemas.reevu_plan import PlanStep, ReevuExecutionPlan
+
 
 logger = logging.getLogger(__name__)
 
@@ -228,7 +229,9 @@ def _observation_trait_name(observation: dict[str, Any]) -> str | None:
         or _as_nonempty_string(observation.get("traitName"))
         or _as_nonempty_string(observation.get("observation_variable_name"))
         or _as_nonempty_string(observation.get("observationVariableName"))
-        or _as_nonempty_string(trait.get("trait_name") or trait.get("traitName") or trait.get("name"))
+        or _as_nonempty_string(
+            trait.get("trait_name") or trait.get("traitName") or trait.get("name")
+        )
         or _as_nonempty_string(
             observation_variable.get("trait_name")
             or observation_variable.get("traitName")
@@ -340,7 +343,9 @@ def _seedlot_identity(seedlot: dict[str, Any]) -> str:
 
 
 def _seedlot_id(seedlot: dict[str, Any]) -> str | None:
-    return _as_nonempty_string(seedlot.get("seedlot_db_id")) or _as_nonempty_string(seedlot.get("id"))
+    return _as_nonempty_string(seedlot.get("seedlot_db_id")) or _as_nonempty_string(
+        seedlot.get("id")
+    )
 
 
 def _build_seed_inventory_summary(seedlots: list[dict[str, Any]]) -> dict[str, Any]:
@@ -480,14 +485,18 @@ def _calendar_to_events(calendar: Any, *, default_season: str | None) -> list[di
                 {
                     **calendar,
                     "planned_date": _iso_or_none(planned_date),
-                    "event_type": calendar.get("event_type") or calendar.get("activity_name") or "calendar_event",
+                    "event_type": calendar.get("event_type")
+                    or calendar.get("activity_name")
+                    or "calendar_event",
                 }
             ]
         if isinstance(calendar.get("crop_calendar_events"), list):
             return [
                 {
                     **event,
-                    "planned_date": _iso_or_none(event.get("planned_date") or event.get("scheduled_date")),
+                    "planned_date": _iso_or_none(
+                        event.get("planned_date") or event.get("scheduled_date")
+                    ),
                 }
                 for event in calendar["crop_calendar_events"]
                 if isinstance(event, dict)
@@ -533,7 +542,9 @@ def _calendar_to_events(calendar: Any, *, default_season: str | None) -> list[di
         events.append(
             _calendar_event_dict(
                 event_type=(
-                    _as_nonempty_string(_record_value(schedule_event, "activity_name", "event_type"))
+                    _as_nonempty_string(
+                        _record_value(schedule_event, "activity_name", "event_type")
+                    )
                     or "calendar_event"
                 ),
                 crop=crop,
@@ -841,13 +852,15 @@ class StepExecutor:
             if elapsed >= self.MAX_TOTAL_SECONDS:
                 # Mark this and all remaining steps as timed_out
                 for remaining in ordered_steps[idx:]:
-                    context.add(StepResult(
-                        step_id=remaining.step_id,
-                        domain=remaining.domain,
-                        status="timed_out",
-                        error_category="budget_exhausted",
-                        error_message=f"Total budget of {self.MAX_TOTAL_SECONDS}s exhausted",
-                    ))
+                    context.add(
+                        StepResult(
+                            step_id=remaining.step_id,
+                            domain=remaining.domain,
+                            status="timed_out",
+                            error_category="budget_exhausted",
+                            error_message=f"Total budget of {self.MAX_TOTAL_SECONDS}s exhausted",
+                        )
+                    )
                 return ExecutionOutcome(
                     step_results=context.all_results(),
                     evidence_refs=context.all_evidence_refs(),
@@ -855,31 +868,37 @@ class StepExecutor:
                     steps_completed=sum(1 for r in context.all_results() if r.status == "success"),
                     steps_failed=sum(1 for r in context.all_results() if r.status == "failed"),
                     steps_skipped=sum(1 for r in context.all_results() if r.status == "skipped"),
-                    steps_timed_out=sum(1 for r in context.all_results() if r.status == "timed_out"),
+                    steps_timed_out=sum(
+                        1 for r in context.all_results() if r.status == "timed_out"
+                    ),
                     budget_exhausted=True,
                 )
 
             # Prerequisite check
             if not self._prerequisites_met(step, context):
                 failed_prereq = self._find_failed_prerequisite(step, context)
-                context.add(StepResult(
-                    step_id=step.step_id,
-                    domain=step.domain,
-                    status="skipped",
-                    metadata={"skipped_prerequisite": failed_prereq},
-                ))
+                context.add(
+                    StepResult(
+                        step_id=step.step_id,
+                        domain=step.domain,
+                        status="skipped",
+                        metadata={"skipped_prerequisite": failed_prereq},
+                    )
+                )
                 continue
 
             # Execute with per-step timeout
             handler = self._domain_handler(step.domain)
             if handler is None:
-                context.add(StepResult(
-                    step_id=step.step_id,
-                    domain=step.domain,
-                    status="failed",
-                    error_category="unknown_domain",
-                    error_message=f"No handler for domain '{step.domain}'",
-                ))
+                context.add(
+                    StepResult(
+                        step_id=step.step_id,
+                        domain=step.domain,
+                        status="failed",
+                        error_category="unknown_domain",
+                        error_message=f"No handler for domain '{step.domain}'",
+                    )
+                )
                 continue
 
             step_start = time.monotonic()
@@ -889,7 +908,7 @@ class StepExecutor:
                     timeout=self.MAX_STEP_SECONDS,
                 )
                 result.duration_ms = (time.monotonic() - step_start) * 1000
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 result = StepResult(
                     step_id=step.step_id,
                     domain=step.domain,
@@ -913,11 +932,12 @@ class StepExecutor:
         # 4. Build outcome
         return self._build_outcome(context, wall_start)
 
-
     # ── Query Narrowing ──────────────────────────────────────────────
 
     def _narrow_from_trials(
-        self, context: IntermediateResultContext, prereq_step_id: str,
+        self,
+        context: IntermediateResultContext,
+        prereq_step_id: str,
     ) -> dict[str, Any]:
         """Extract trial IDs and location info from a completed trials step."""
         result = context.get(prereq_step_id)
@@ -944,7 +964,9 @@ class StepExecutor:
         return narrowing
 
     def _narrow_from_breeding(
-        self, context: IntermediateResultContext, prereq_step_id: str,
+        self,
+        context: IntermediateResultContext,
+        prereq_step_id: str,
     ) -> dict[str, Any]:
         """Extract germplasm IDs and trait names from a completed breeding step."""
         result = context.get(prereq_step_id)
@@ -968,7 +990,9 @@ class StepExecutor:
         return narrowing
 
     def _narrow_from_phenotyping(
-        self, context: IntermediateResultContext, prereq_step_id: str,
+        self,
+        context: IntermediateResultContext,
+        prereq_step_id: str,
     ) -> dict[str, Any]:
         """Extract trait IDs and prefetched observations from a phenotyping step."""
         result = context.get(prereq_step_id)
@@ -991,7 +1015,9 @@ class StepExecutor:
         return narrowing
 
     def _narrow_from_field(
-        self, context: IntermediateResultContext, prereq_step_id: str,
+        self,
+        context: IntermediateResultContext,
+        prereq_step_id: str,
     ) -> dict[str, Any]:
         """Extract location records with coordinates from a field step."""
         result = context.get(prereq_step_id)
@@ -1009,7 +1035,9 @@ class StepExecutor:
         return {"location_records": location_records}
 
     def _narrow_from_weather(
-        self, context: IntermediateResultContext, prereq_step_id: str,
+        self,
+        context: IntermediateResultContext,
+        prereq_step_id: str,
     ) -> dict[str, Any]:
         """Extract weather summary, location, and alerts from a completed weather step.
 
@@ -1037,7 +1065,9 @@ class StepExecutor:
         return narrowing
 
     def _narrow_from_seed_ops(
-        self, context: IntermediateResultContext, prereq_step_id: str,
+        self,
+        context: IntermediateResultContext,
+        prereq_step_id: str,
     ) -> dict[str, Any]:
         """Extract available germplasm IDs (those with seedlots in stock) from a seed_ops step.
 
@@ -1082,7 +1112,9 @@ class StepExecutor:
         return {"available_germplasm_ids": available_germplasm_ids}
 
     def _narrow_from_soil(
-        self, context: IntermediateResultContext, prereq_step_id: str,
+        self,
+        context: IntermediateResultContext,
+        prereq_step_id: str,
     ) -> dict[str, Any]:
         """Extract nutrient_summary and soil_health_indicators from a soil step.
 
@@ -1105,7 +1137,9 @@ class StepExecutor:
         return narrowing
 
     def _narrow_from_pest_disease(
-        self, context: IntermediateResultContext, prereq_step_id: str,
+        self,
+        context: IntermediateResultContext,
+        prereq_step_id: str,
     ) -> dict[str, Any]:
         """Extract resistance_profiles from a pest_disease step.
 
@@ -1123,7 +1157,9 @@ class StepExecutor:
         return {"resistance_profiles": profiles}
 
     def _narrow_from_sensors(
-        self, context: IntermediateResultContext, prereq_step_id: str,
+        self,
+        context: IntermediateResultContext,
+        prereq_step_id: str,
     ) -> dict[str, Any]:
         """Extract telemetry_summary from a sensors step for analytics correlation."""
         result = context.get(prereq_step_id)
@@ -1137,7 +1173,9 @@ class StepExecutor:
         return {"telemetry_summary": summary}
 
     def _get_narrowing_for_step(
-        self, step: PlanStep, context: IntermediateResultContext,
+        self,
+        step: PlanStep,
+        context: IntermediateResultContext,
     ) -> dict[str, Any]:
         """Get narrowing data from all prerequisites of a step."""
         narrowing: dict[str, Any] = {}
@@ -1165,11 +1203,12 @@ class StepExecutor:
                 narrowing.update(self._narrow_from_sensors(context, prereq_id))
         return narrowing
 
-
     # ── Per-Domain Handlers ──────────────────────────────────────────
 
     async def _execute_trials_step(
-        self, step: PlanStep, context: IntermediateResultContext,
+        self,
+        step: PlanStep,
+        context: IntermediateResultContext,
     ) -> StepResult:
         """Execute a trials domain step."""
         try:
@@ -1203,8 +1242,7 @@ class StepExecutor:
             if context_trial_ids:
                 context_id_set = {str(cid).strip() for cid in context_trial_ids if cid}
                 trial_results = [
-                    t for t in trial_results
-                    if str(t.get("id", "")).strip() in context_id_set
+                    t for t in trial_results if str(t.get("id", "")).strip() in context_id_set
                 ]
 
             # Extract trial IDs for downstream narrowing
@@ -1246,13 +1284,20 @@ class StepExecutor:
                 and any(
                     token in self._original_query.lower()
                     for token in (
-                        "performance", "yield", "observation", "phenotype",
-                        "environment", "field data", "plot data",
+                        "performance",
+                        "yield",
+                        "observation",
+                        "phenotype",
+                        "environment",
+                        "field data",
+                        "plot data",
                     )
                 )
             )
 
-            if trial_phenotype_environment_mode and hasattr(self._executor.trial_search_service, "get_by_id"):
+            if trial_phenotype_environment_mode and hasattr(
+                self._executor.trial_search_service, "get_by_id"
+            ):
                 observation_service = self._observation_search_service()
                 observation_ids_seen: set[str] = set()
                 for trial in trial_results[:5]:
@@ -1347,7 +1392,9 @@ class StepExecutor:
             )
 
     async def _execute_field_step(
-        self, step: PlanStep, context: IntermediateResultContext,
+        self,
+        step: PlanStep,
+        context: IntermediateResultContext,
     ) -> StepResult:
         """Execute a field operations domain step."""
         try:
@@ -1482,7 +1529,6 @@ class StepExecutor:
                 error_message=str(exc),
             )
 
-
     def _query_suggests_distribution(self) -> bool:
         query_lower = self._original_query.lower()
         return any(keyword in query_lower for keyword in self._DISTRIBUTION_KEYWORDS)
@@ -1567,7 +1613,9 @@ class StepExecutor:
         return resolved_study_ids
 
     async def _execute_phenotyping_step(
-        self, step: PlanStep, context: IntermediateResultContext,
+        self,
+        step: PlanStep,
+        context: IntermediateResultContext,
     ) -> StepResult:
         """Execute a phenotyping domain step."""
         try:
@@ -1631,7 +1679,9 @@ class StepExecutor:
                 for study_id in study_ids[:10]:
                     int_study_id = _coerce_int(study_id)
                     if int_study_id is None:
-                        logger.debug("Skipping non-integer study_id in phenotyping step: %s", study_id)
+                        logger.debug(
+                            "Skipping non-integer study_id in phenotyping step: %s", study_id
+                        )
                         continue
                     observations.extend(
                         await observation_service.search(
@@ -1790,9 +1840,10 @@ class StepExecutor:
                 error_message=str(exc),
             )
 
-
     async def _execute_breeding_step(
-        self, step: PlanStep, context: IntermediateResultContext,
+        self,
+        step: PlanStep,
+        context: IntermediateResultContext,
     ) -> StepResult:
         """Execute a breeding domain step."""
         try:
@@ -1825,7 +1876,10 @@ class StepExecutor:
                 # trial_phenotype_environment_mode is active.  For the
                 # breeding step we fetch observations per trial study.
                 for tid in trial_ids[:5]:
-                    if hasattr(self._executor, "trial_search_service") and self._executor.trial_search_service:
+                    if (
+                        hasattr(self._executor, "trial_search_service")
+                        and self._executor.trial_search_service
+                    ):
                         trial_detail = None
                         if hasattr(self._executor.trial_search_service, "get_by_id"):
                             trial_detail = await self._executor.trial_search_service.get_by_id(
@@ -1873,7 +1927,8 @@ class StepExecutor:
                 if context_breeding_ids:
                     context_id_set = {str(cid).strip() for cid in context_breeding_ids if cid}
                     germplasm_results = [
-                        g for g in germplasm_results
+                        g
+                        for g in germplasm_results
                         if str(g.get("id", "")).strip() in context_id_set
                     ]
 
@@ -1972,9 +2027,10 @@ class StepExecutor:
                 error_message=str(exc),
             )
 
-
     async def _execute_seed_ops_step(
-        self, step: PlanStep, context: IntermediateResultContext,
+        self,
+        step: PlanStep,
+        context: IntermediateResultContext,
     ) -> StepResult:
         """Execute a seed operations domain step."""
         try:
@@ -2077,7 +2133,9 @@ class StepExecutor:
                     "inventory_summary": inventory_summary,
                     "availability": inventory_summary["availability"],
                 },
-                entity_ids=[seedlot_id for seedlot in seedlots if (seedlot_id := _seedlot_id(seedlot))],
+                entity_ids=[
+                    seedlot_id for seedlot in seedlots if (seedlot_id := _seedlot_id(seedlot))
+                ],
                 evidence_refs=evidence_refs,
                 metadata={
                     "narrowing_applied": bool(germplasm_ids and narrowing),
@@ -2100,7 +2158,9 @@ class StepExecutor:
             )
 
     async def _execute_soil_step(
-        self, step: PlanStep, context: IntermediateResultContext,
+        self,
+        step: PlanStep,
+        context: IntermediateResultContext,
     ) -> StepResult:
         """Execute a soil analysis domain step.
 
@@ -2196,7 +2256,9 @@ class StepExecutor:
             )
 
     async def _execute_pest_disease_step(
-        self, step: PlanStep, context: IntermediateResultContext,
+        self,
+        step: PlanStep,
+        context: IntermediateResultContext,
     ) -> StepResult:
         """Execute a pest/disease domain step.
 
@@ -2222,9 +2284,7 @@ class StepExecutor:
 
             # Germplasm IDs from breeding narrowing
             germplasm_ids = [
-                str(v).strip()
-                for v in _as_list(narrowing.get("germplasm_ids"))
-                if str(v).strip()
+                str(v).strip() for v in _as_list(narrowing.get("germplasm_ids")) if str(v).strip()
             ]
 
             # Location from trials narrowing
@@ -2304,7 +2364,9 @@ class StepExecutor:
             )
 
     async def _execute_sensors_step(
-        self, step: PlanStep, context: IntermediateResultContext,
+        self,
+        step: PlanStep,
+        context: IntermediateResultContext,
     ) -> StepResult:
         """Execute an IoT sensors domain step.
 
@@ -2423,7 +2485,9 @@ class StepExecutor:
             )
 
     async def _execute_spatial_step(
-        self, step: PlanStep, context: IntermediateResultContext,
+        self,
+        step: PlanStep,
+        context: IntermediateResultContext,
     ) -> StepResult:
         """Execute a spatial domain step.
 
@@ -2509,11 +2573,7 @@ class StepExecutor:
                     "proximity_records": spatial_results,
                     "region_summary": region_summary,
                 },
-                entity_ids=[
-                    str(r["location_id"])
-                    for r in spatial_results
-                    if r.get("location_id")
-                ],
+                entity_ids=[str(r["location_id"]) for r in spatial_results if r.get("location_id")],
                 evidence_refs=evidence_refs,
                 metadata={
                     "radius_km": radius_f,
@@ -2535,14 +2595,29 @@ class StepExecutor:
 
     # ── Outer Ring Domain Handlers ───────────────────────────────────────────
 
-    _VALID_SSP_SCENARIOS: frozenset[str] = frozenset({
-        "SSP1-1.9", "SSP1-2.6", "SSP2-4.5", "SSP3-7.0", "SSP5-8.5",
-        "ssp1-1.9", "ssp1-2.6", "ssp2-4.5", "ssp3-7.0", "ssp5-8.5",
-        "RCP2.6", "RCP4.5", "RCP6.0", "RCP8.5",
-    })
+    _VALID_SSP_SCENARIOS: frozenset[str] = frozenset(
+        {
+            "SSP1-1.9",
+            "SSP1-2.6",
+            "SSP2-4.5",
+            "SSP3-7.0",
+            "SSP5-8.5",
+            "ssp1-1.9",
+            "ssp1-2.6",
+            "ssp2-4.5",
+            "ssp3-7.0",
+            "ssp5-8.5",
+            "RCP2.6",
+            "RCP4.5",
+            "RCP6.0",
+            "RCP8.5",
+        }
+    )
 
     async def _execute_climate_step(
-        self, step: PlanStep, context: IntermediateResultContext,
+        self,
+        step: PlanStep,
+        context: IntermediateResultContext,
     ) -> StepResult:
         """Execute a climate intelligence domain step.
 
@@ -2554,7 +2629,9 @@ class StepExecutor:
             climate_svc = self._climate_service()
             if climate_svc is None:
                 return StepResult(
-                    step_id=step.step_id, domain=step.domain, status="failed",
+                    step_id=step.step_id,
+                    domain=step.domain,
+                    status="failed",
                     error_category="missing_service",
                     error_message="climate_service is not available",
                     metadata={"missing_runtime_service": "climate_service"},
@@ -2563,10 +2640,12 @@ class StepExecutor:
             scenario = _as_nonempty_string(self._params.get("scenario")) or "SSP2-4.5"
             if scenario not in self._VALID_SSP_SCENARIOS:
                 return StepResult(
-                    step_id=step.step_id, domain=step.domain, status="failed",
+                    step_id=step.step_id,
+                    domain=step.domain,
+                    status="failed",
                     error_category="invalid_parameter",
                     error_message=f"Unrecognized climate scenario '{scenario}'. "
-                                  f"Valid values: {sorted(self._VALID_SSP_SCENARIOS)}",
+                    f"Valid values: {sorted(self._VALID_SSP_SCENARIOS)}",
                 )
 
             year = _coerce_int(self._params.get("year")) or 2050
@@ -2581,14 +2660,18 @@ class StepExecutor:
             # Call service — sync or async, handle both
             try:
                 projections = climate_svc.get_projections(
-                    scenario=scenario, year=year, crop=crop,
+                    scenario=scenario,
+                    year=year,
+                    crop=crop,
                     location_records=location_records or None,
                 )
             except Exception:
                 projections = {"scenario": scenario, "year": year}
 
             # Simple crop suitability: stub — real scoring requires calibrated models
-            temp_change = projections.get("temp_change_c", 0.0) if isinstance(projections, dict) else 0.0
+            temp_change = (
+                projections.get("temp_change_c", 0.0) if isinstance(projections, dict) else 0.0
+            )
             suitability_score = max(0.0, 1.0 - abs(temp_change) * 0.1)
 
             evidence_refs = [
@@ -2600,10 +2683,18 @@ class StepExecutor:
             ]
 
             return StepResult(
-                step_id=step.step_id, domain=step.domain, status="success",
+                step_id=step.step_id,
+                domain=step.domain,
+                status="success",
                 records={
-                    "climate_projections": projections if isinstance(projections, list) else [projections],
-                    "crop_suitability": {"score": suitability_score, "scenario": scenario, "year": year},
+                    "climate_projections": projections
+                    if isinstance(projections, list)
+                    else [projections],
+                    "crop_suitability": {
+                        "score": suitability_score,
+                        "scenario": scenario,
+                        "year": year,
+                    },
                     "adaptation_recommendations": [],
                 },
                 entity_ids=[],
@@ -2619,12 +2710,17 @@ class StepExecutor:
         except Exception as exc:
             logger.error("Climate step %s failed: %s", step.step_id, exc)
             return StepResult(
-                step_id=step.step_id, domain=step.domain, status="failed",
-                error_category="execution_error", error_message=str(exc),
+                step_id=step.step_id,
+                domain=step.domain,
+                status="failed",
+                error_category="execution_error",
+                error_message=str(exc),
             )
 
     async def _execute_commercial_step(
-        self, step: PlanStep, context: IntermediateResultContext,
+        self,
+        step: PlanStep,
+        context: IntermediateResultContext,
     ) -> StepResult:
         """Execute a commercial/market domain step.
 
@@ -2635,14 +2731,18 @@ class StepExecutor:
             commercial_svc = self._commercial_service()
             if commercial_svc is None:
                 return StepResult(
-                    step_id=step.step_id, domain=step.domain, status="failed",
+                    step_id=step.step_id,
+                    domain=step.domain,
+                    status="failed",
                     error_category="missing_service",
                     error_message="commercial_service is not available",
                     metadata={"missing_runtime_service": "commercial_service"},
                 )
 
             narrowing = self._get_narrowing_for_step(step, context)
-            germplasm_ids = [str(v) for v in _as_list(narrowing.get("germplasm_ids")) if str(v).strip()]
+            germplasm_ids = [
+                str(v) for v in _as_list(narrowing.get("germplasm_ids")) if str(v).strip()
+            ]
             crop = _as_nonempty_string(self._params.get("crop"))
 
             narrowing_sources: list[str] = []
@@ -2651,9 +2751,13 @@ class StepExecutor:
                 narrowing_sources.append("breeding")
                 narrowing_counts["germplasm_ids"] = len(germplasm_ids)
 
-            variety_releases = commercial_svc.list_varieties(
-                crop=crop,
-            ) if hasattr(commercial_svc, "list_varieties") else []
+            variety_releases = (
+                commercial_svc.list_varieties(
+                    crop=crop,
+                )
+                if hasattr(commercial_svc, "list_varieties")
+                else []
+            )
 
             evidence_refs = [
                 EvidenceRef(
@@ -2664,13 +2768,17 @@ class StepExecutor:
             ]
 
             return StepResult(
-                step_id=step.step_id, domain=step.domain, status="success",
+                step_id=step.step_id,
+                domain=step.domain,
+                status="success",
                 records={
                     "variety_releases": variety_releases,
                     "market_demand": [],
                     "cost_analysis": {},
                 },
-                entity_ids=[str(v.get("variety_id", "")) for v in variety_releases if isinstance(v, dict)],
+                entity_ids=[
+                    str(v.get("variety_id", "")) for v in variety_releases if isinstance(v, dict)
+                ],
                 evidence_refs=evidence_refs,
                 metadata={
                     "narrowing_applied": bool(narrowing_sources),
@@ -2682,12 +2790,17 @@ class StepExecutor:
         except Exception as exc:
             logger.error("Commercial step %s failed: %s", step.step_id, exc)
             return StepResult(
-                step_id=step.step_id, domain=step.domain, status="failed",
-                error_category="execution_error", error_message=str(exc),
+                step_id=step.step_id,
+                domain=step.domain,
+                status="failed",
+                error_category="execution_error",
+                error_message=str(exc),
             )
 
     async def _execute_harvest_step(
-        self, step: PlanStep, context: IntermediateResultContext,
+        self,
+        step: PlanStep,
+        context: IntermediateResultContext,
     ) -> StepResult:
         """Execute a harvest/post-harvest domain step.
 
@@ -2698,7 +2811,9 @@ class StepExecutor:
             harvest_svc = self._harvest_service()
             if harvest_svc is None:
                 return StepResult(
-                    step_id=step.step_id, domain=step.domain, status="failed",
+                    step_id=step.step_id,
+                    domain=step.domain,
+                    status="failed",
                     error_category="missing_service",
                     error_message="harvest_service is not available",
                     metadata={"missing_runtime_service": "harvest_service"},
@@ -2718,9 +2833,13 @@ class StepExecutor:
                 narrowing_sources.append("field")
                 narrowing_counts["location_records"] = len(location_records)
 
-            harvest_records = harvest_svc.list_harvests(
-                crop=crop,
-            ) if hasattr(harvest_svc, "list_harvests") else []
+            harvest_records = (
+                harvest_svc.list_harvests(
+                    crop=crop,
+                )
+                if hasattr(harvest_svc, "list_harvests")
+                else []
+            )
 
             # Compute yield summary
             yield_values = [
@@ -2746,16 +2865,21 @@ class StepExecutor:
             ]
 
             return StepResult(
-                step_id=step.step_id, domain=step.domain, status="success",
+                step_id=step.step_id,
+                domain=step.domain,
+                status="success",
                 records={
                     "harvest_records": harvest_records,
                     "yield_summary": yield_summary,
                     "quality_grades": [
-                        r.get("quality_grade") for r in harvest_records
+                        r.get("quality_grade")
+                        for r in harvest_records
                         if isinstance(r, dict) and r.get("quality_grade")
                     ],
                 },
-                entity_ids=[str(r.get("harvest_id", "")) for r in harvest_records if isinstance(r, dict)],
+                entity_ids=[
+                    str(r.get("harvest_id", "")) for r in harvest_records if isinstance(r, dict)
+                ],
                 evidence_refs=evidence_refs,
                 metadata={
                     "narrowing_applied": bool(narrowing_sources),
@@ -2767,12 +2891,17 @@ class StepExecutor:
         except Exception as exc:
             logger.error("Harvest step %s failed: %s", step.step_id, exc)
             return StepResult(
-                step_id=step.step_id, domain=step.domain, status="failed",
-                error_category="execution_error", error_message=str(exc),
+                step_id=step.step_id,
+                domain=step.domain,
+                status="failed",
+                error_category="execution_error",
+                error_message=str(exc),
             )
 
     async def _execute_nursery_step(
-        self, step: PlanStep, context: IntermediateResultContext,
+        self,
+        step: PlanStep,
+        context: IntermediateResultContext,
     ) -> StepResult:
         """Execute a nursery/crop management domain step.
 
@@ -2783,7 +2912,9 @@ class StepExecutor:
             nursery_svc = self._nursery_service()
             if nursery_svc is None:
                 return StepResult(
-                    step_id=step.step_id, domain=step.domain, status="failed",
+                    step_id=step.step_id,
+                    domain=step.domain,
+                    status="failed",
                     error_category="missing_service",
                     error_message="nursery_service is not available",
                     metadata={"missing_runtime_service": "nursery_service"},
@@ -2799,9 +2930,13 @@ class StepExecutor:
                 narrowing_sources.append("field")
                 narrowing_counts["location_records"] = len(location_records)
 
-            nursery_ops = nursery_svc.list_nurseries(
-                crop=crop,
-            ) if hasattr(nursery_svc, "list_nurseries") else []
+            nursery_ops = (
+                nursery_svc.list_nurseries(
+                    crop=crop,
+                )
+                if hasattr(nursery_svc, "list_nurseries")
+                else []
+            )
 
             evidence_refs = [
                 EvidenceRef(
@@ -2812,13 +2947,17 @@ class StepExecutor:
             ]
 
             return StepResult(
-                step_id=step.step_id, domain=step.domain, status="success",
+                step_id=step.step_id,
+                domain=step.domain,
+                status="success",
                 records={
                     "nursery_operations": nursery_ops,
                     "transplanting_schedules": [],
                     "crop_management_events": [],
                 },
-                entity_ids=[str(n.get("nursery_id", "")) for n in nursery_ops if isinstance(n, dict)],
+                entity_ids=[
+                    str(n.get("nursery_id", "")) for n in nursery_ops if isinstance(n, dict)
+                ],
                 evidence_refs=evidence_refs,
                 metadata={
                     "narrowing_applied": bool(narrowing_sources),
@@ -2830,12 +2969,17 @@ class StepExecutor:
         except Exception as exc:
             logger.error("Nursery step %s failed: %s", step.step_id, exc)
             return StepResult(
-                step_id=step.step_id, domain=step.domain, status="failed",
-                error_category="execution_error", error_message=str(exc),
+                step_id=step.step_id,
+                domain=step.domain,
+                status="failed",
+                error_category="execution_error",
+                error_message=str(exc),
             )
 
     async def _execute_vision_step(
-        self, step: PlanStep, context: IntermediateResultContext,
+        self,
+        step: PlanStep,
+        context: IntermediateResultContext,
     ) -> StepResult:
         """Execute a vision/image analysis domain step.
 
@@ -2847,7 +2991,9 @@ class StepExecutor:
             vision_svc = self._vision_service()
             if vision_svc is None:
                 return StepResult(
-                    step_id=step.step_id, domain=step.domain, status="failed",
+                    step_id=step.step_id,
+                    domain=step.domain,
+                    status="failed",
                     error_category="missing_service",
                     error_message="vision_service is not available",
                     metadata={"missing_runtime_service": "vision_service"},
@@ -2859,21 +3005,37 @@ class StepExecutor:
 
             if not image_url and not image_b64:
                 return StepResult(
-                    step_id=step.step_id, domain=step.domain, status="failed",
+                    step_id=step.step_id,
+                    domain=step.domain,
+                    status="failed",
                     error_category="missing_input",
                     error_message="No image provided. Please attach an image or provide an image_url "
-                                  "to use the vision analysis step.",
+                    "to use the vision analysis step.",
                 )
 
-            analysis_result = vision_svc.analyze(
-                image_url=image_url,
-                image_base64=image_b64,
-                crop=crop,
-            ) if hasattr(vision_svc, "analyze") else {}
+            analysis_result = (
+                vision_svc.analyze(
+                    image_url=image_url,
+                    image_base64=image_b64,
+                    crop=crop,
+                )
+                if hasattr(vision_svc, "analyze")
+                else {}
+            )
 
-            classification = analysis_result.get("classification", "Unknown") if isinstance(analysis_result, dict) else "Unknown"
-            confidence = analysis_result.get("confidence", 0.0) if isinstance(analysis_result, dict) else 0.0
-            recommendation = analysis_result.get("recommendation", "") if isinstance(analysis_result, dict) else ""
+            classification = (
+                analysis_result.get("classification", "Unknown")
+                if isinstance(analysis_result, dict)
+                else "Unknown"
+            )
+            confidence = (
+                analysis_result.get("confidence", 0.0) if isinstance(analysis_result, dict) else 0.0
+            )
+            recommendation = (
+                analysis_result.get("recommendation", "")
+                if isinstance(analysis_result, dict)
+                else ""
+            )
 
             evidence_refs = [
                 EvidenceRef(
@@ -2884,7 +3046,9 @@ class StepExecutor:
             ]
 
             return StepResult(
-                step_id=step.step_id, domain=step.domain, status="success",
+                step_id=step.step_id,
+                domain=step.domain,
+                status="success",
                 records={
                     "classification_result": classification,
                     "confidence_score": confidence,
@@ -2901,12 +3065,17 @@ class StepExecutor:
         except Exception as exc:
             logger.error("Vision step %s failed: %s", step.step_id, exc)
             return StepResult(
-                step_id=step.step_id, domain=step.domain, status="failed",
-                error_category="execution_error", error_message=str(exc),
+                step_id=step.step_id,
+                domain=step.domain,
+                status="failed",
+                error_category="execution_error",
+                error_message=str(exc),
             )
 
     async def _execute_weather_step(
-        self, step: PlanStep, context: IntermediateResultContext,
+        self,
+        step: PlanStep,
+        context: IntermediateResultContext,
     ) -> StepResult:
         """Execute a weather domain step."""
         try:
@@ -2961,7 +3130,11 @@ class StepExecutor:
                 )
 
             # If no coordinates from narrowing, search locations
-            if resolved_weather_location is None and resolved_location_query and self._executor.location_search_service:
+            if (
+                resolved_weather_location is None
+                and resolved_location_query
+                and self._executor.location_search_service
+            ):
                 search_results = await self._executor.location_search_service.search(
                     db=self._executor.db,
                     organization_id=self._organization_id,
@@ -3000,7 +3173,9 @@ class StepExecutor:
                         or resolved_weather_location.get("location_db_id")
                         or resolved_location_query
                     ),
-                    location_name=resolved_weather_location.get("name") or resolved_location_query or "",
+                    location_name=resolved_weather_location.get("name")
+                    or resolved_location_query
+                    or "",
                     days=7,
                     crop=crop_query or "wheat",
                     lat=resolved_weather_location.get("latitude"),
@@ -3058,9 +3233,10 @@ class StepExecutor:
                 error_message=str(exc),
             )
 
-
     async def _execute_genomics_step(
-        self, step: PlanStep, context: IntermediateResultContext,
+        self,
+        step: PlanStep,
+        context: IntermediateResultContext,
     ) -> StepResult:
         """Execute a genomics domain step."""
         try:
@@ -3079,7 +3255,8 @@ class StepExecutor:
             qtl_service = self._qtl_mapping_service_factory()()
 
             available_traits = await qtl_service.get_traits(
-                self._executor.db, self._organization_id,
+                self._executor.db,
+                self._organization_id,
             )
 
             # Resolve the requested trait against available traits
@@ -3159,7 +3336,9 @@ class StepExecutor:
             )
 
     async def _execute_protocols_step(
-        self, step: PlanStep, context: IntermediateResultContext,
+        self,
+        step: PlanStep,
+        context: IntermediateResultContext,
     ) -> StepResult:
         """Execute a protocols domain step."""
         try:
@@ -3199,7 +3378,9 @@ class StepExecutor:
                 if serialized.get("id"):
                     serialized_protocols.append(serialized)
 
-            protocol_ids = [str(p.get("id", "")).strip() for p in serialized_protocols if p.get("id")]
+            protocol_ids = [
+                str(p.get("id", "")).strip() for p in serialized_protocols if p.get("id")
+            ]
 
             evidence_refs = [
                 EvidenceRef(
@@ -3237,10 +3418,24 @@ class StepExecutor:
         return any(keyword in query_lower for keyword in self._COMPARISON_KEYWORDS)
 
     _TEMPORAL_KEYWORDS: tuple[str, ...] = (
-        "trend", "over time", "over the last", "last n years", "last n seasons",
-        "genetic gain", "breeding progress", "improved", "changed over",
-        "how has", "how have", "since 20", "between 20", "per year",
-        "per season", "per cycle", "year on year", "season on season",
+        "trend",
+        "over time",
+        "over the last",
+        "last n years",
+        "last n seasons",
+        "genetic gain",
+        "breeding progress",
+        "improved",
+        "changed over",
+        "how has",
+        "how have",
+        "since 20",
+        "between 20",
+        "per year",
+        "per season",
+        "per cycle",
+        "year on year",
+        "season on season",
     )
 
     def _query_suggests_temporal(self) -> bool:
@@ -3257,8 +3452,7 @@ class StepExecutor:
     @staticmethod
     def _has_trial_data(context: IntermediateResultContext) -> bool:
         return any(
-            result.domain == "trials"
-            and result.status == "success"
+            result.domain == "trials" and result.status == "success"
             for result in context.all_results()
         )
 
@@ -3302,7 +3496,9 @@ class StepExecutor:
         return None
 
     async def _execute_analytics_step(
-        self, step: PlanStep, context: IntermediateResultContext,
+        self,
+        step: PlanStep,
+        context: IntermediateResultContext,
     ) -> StepResult:
         """Execute an analytics domain step with deterministic statistics."""
         try:
@@ -3404,7 +3600,10 @@ class StepExecutor:
                 time_field = "season"
                 if any(kw in self._original_query.lower() for kw in ("year", "annual", "per year")):
                     time_field = "year"
-                elif any(kw in self._original_query.lower() for kw in ("cycle", "generation", "breeding progress", "genetic gain")):
+                elif any(
+                    kw in self._original_query.lower()
+                    for kw in ("cycle", "generation", "breeding progress", "genetic gain")
+                ):
                     time_field = "cycle"
 
                 compute_gain = any(
@@ -3469,7 +3668,9 @@ class StepExecutor:
             ]
             narrowing_counts: dict[str, int] = {}
             if narrowing.get("phenotyping_observations"):
-                narrowing_counts["phenotyping_observations"] = len(narrowing["phenotyping_observations"])
+                narrowing_counts["phenotyping_observations"] = len(
+                    narrowing["phenotyping_observations"]
+                )
             if narrowing.get("germplasm_ids"):
                 narrowing_counts["germplasm_ids"] = len(narrowing["germplasm_ids"])
             if narrowing.get("study_ids"):

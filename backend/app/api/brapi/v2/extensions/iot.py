@@ -3,7 +3,7 @@ BrAPI IoT Extension Endpoints
 
 Implements: /brapi/v2/extensions/iot/
 
-PRODUCTION-READY: All data from database, no in-memory mock data.
+LEGACY PROTOTYPE: database-backed path with no in-memory mock data.
 This extension bridges IoT sensor data with BrAPI breeding workflows.
 """
 
@@ -15,7 +15,7 @@ from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.middleware.tenant_context import get_tenant_db
+from brain.shared import get_tenant_db
 from app.models.iot import (
     IoTAggregate,
     IoTAlertEvent,

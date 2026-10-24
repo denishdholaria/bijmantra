@@ -5,7 +5,7 @@ CRUD operations for Crop Suitability
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.crud.base import CRUDBase
+from brain.shared import CRUDBase
 from app.models.future.crop_suitability import CropSuitability
 from app.schemas.future.crop_intelligence import CropSuitabilityBase, CropSuitabilityCreate
 

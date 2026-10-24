@@ -33,7 +33,9 @@ class PolicyGuard:
         "private_keys",
     }
 
-    def evaluate_access(self, domain_scope: str, entity: str, operation: str = "read") -> AccessDecision:
+    def evaluate_access(
+        self, domain_scope: str, entity: str, operation: str = "read"
+    ) -> AccessDecision:
         """Evaluate whether REEVU may access a domain/entity pair."""
         normalized_scope = domain_scope.strip().lower()
         normalized_entity = entity.strip().lower()

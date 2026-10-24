@@ -6,7 +6,7 @@ Growing Degree Days, Soil Moisture Profiles, and Photothermal Units
 from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, String
 from sqlalchemy.orm import relationship
 
-from app.models.base import Base
+from brain.shared import Base
 
 
 class EnvironmentalUnit(Base):

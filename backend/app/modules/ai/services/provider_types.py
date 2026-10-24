@@ -9,6 +9,7 @@ from enum import StrEnum
 class LLMProvider(StrEnum):
     """Available local and cloud LLM providers."""
 
+    OPENCODE_ZEN = "opencode_zen"
     OLLAMA = "ollama"
     GROQ = "groq"
     GOOGLE = "google"
@@ -29,7 +30,9 @@ class LLMConfig:
     source: str = "server_env"
     api_key: str | None = None
     base_url: str | None = None
-    max_tokens: int = 1024
+    # Default output cap. 1024 truncated detailed scientific answers
+    # mid-sentence (2026-09 pilot); 4096 fits full explanations + tables.
+    max_tokens: int = 4096
     temperature: float = 0.7
     available: bool = False
     free_tier: bool = True
@@ -45,3 +48,6 @@ class LLMCallResult:
     tokens_used: int | None = None
     input_tokens: int | None = None
     output_tokens: int | None = None
+    # True when the provider reported finish_reason=length (output cut by
+    # max_tokens). Observed by adapters; surfaced to callers later.
+    truncated: bool = False

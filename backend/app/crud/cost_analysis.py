@@ -3,7 +3,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.crud.base import CRUDBase
+from brain.shared import CRUDBase
 from app.models.cost_analysis import BudgetCategory, Expense
 from app.schemas.cost_analysis import (
     BudgetCategoryCreate,

@@ -76,7 +76,7 @@ async def initialize_domain_embeddings():
         return
 
     try:
-        from app.core.database import AsyncSessionLocal
+        from brain.shared import AsyncSessionLocal
         from app.modules.ai.services.reevu.domain_embedding_service import DomainEmbeddingService
 
         async with AsyncSessionLocal() as db:

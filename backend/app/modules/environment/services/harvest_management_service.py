@@ -356,10 +356,22 @@ class HarvestManagementService:
     def get_storage_types(self) -> list[dict]:
         """Get available storage types"""
         return [
-            {"code": "ambient", "name": "Ambient Storage", "description": "Room temperature storage"},
+            {
+                "code": "ambient",
+                "name": "Ambient Storage",
+                "description": "Room temperature storage",
+            },
             {"code": "cold", "name": "Cold Storage", "description": "Refrigerated storage (2-8°C)"},
-            {"code": "controlled_atmosphere", "name": "Controlled Atmosphere", "description": "Modified O2/CO2 levels"},
-            {"code": "hermetic", "name": "Hermetic Storage", "description": "Airtight sealed containers"},
+            {
+                "code": "controlled_atmosphere",
+                "name": "Controlled Atmosphere",
+                "description": "Modified O2/CO2 levels",
+            },
+            {
+                "code": "hermetic",
+                "name": "Hermetic Storage",
+                "description": "Airtight sealed containers",
+            },
             {"code": "silo", "name": "Silo", "description": "Large grain storage structure"},
         ]
 
@@ -384,7 +396,9 @@ class HarvestManagementService:
             "storage_units": len(units),
             "total_storage_capacity_kg": total_capacity,
             "total_stock_kg": total_stock,
-            "storage_utilization_percent": round((total_stock / total_capacity) * 100, 2) if total_capacity > 0 else 0,
+            "storage_utilization_percent": round((total_stock / total_capacity) * 100, 2)
+            if total_capacity > 0
+            else 0,
         }
 
 

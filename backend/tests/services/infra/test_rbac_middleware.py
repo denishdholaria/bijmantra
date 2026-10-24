@@ -23,6 +23,8 @@ sys.modules["starlette.datastructures"] = MagicMock()
 
 # Mock app modules
 sys.modules["app.core.database"] = MagicMock()
+sys.modules["brain.database"] = MagicMock()
+sys.modules["brain.shared"] = MagicMock()
 sys.modules["app.core.security"] = MagicMock()
 sys.modules["app.models.core"] = MagicMock()
 

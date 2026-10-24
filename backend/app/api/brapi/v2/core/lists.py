@@ -2,7 +2,7 @@
 BrAPI Core - Lists endpoints
 CRUD operations for generic lists
 
-Database-backed implementation for production use.
+Database-backed implementation retained in the legacy Python prototype.
 """
 
 import uuid
@@ -13,8 +13,8 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_organization_id
-from app.middleware.tenant_context import get_tenant_db
+from brain.shared import get_organization_id
+from brain.shared import get_tenant_db
 from app.models.core import List as ListModel
 
 

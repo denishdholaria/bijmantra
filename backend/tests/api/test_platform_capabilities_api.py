@@ -8,7 +8,7 @@ from fastapi import HTTPException
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.bijmantra.system.capabilities import (
+from app.modules.system.api.capabilities import (
     CapabilityBootstrapRequest,
     CapabilityInstallRequest,
     bootstrap_first_wave_capabilities,
@@ -19,8 +19,8 @@ from app.api.bijmantra.system.capabilities import (
     list_capability_manifests,
     list_organization_capability_installations,
 )
-from app.api.bijmantra.system.router import system_router
-from app.core.database import get_db
+from app.modules.system.api.router import system_router
+from brain.shared import get_db
 from app.core.security import create_access_token
 from app.main import app
 from app.models.core import User

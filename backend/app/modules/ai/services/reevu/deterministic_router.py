@@ -11,6 +11,7 @@ import re
 
 from app.schemas.reevu_plan import RoutingDecision
 
+
 # ── routing criteria ─────────────────────────────────────────────────
 
 # Function prefixes that always trigger deterministic routing.
@@ -24,11 +25,25 @@ DETERMINISTIC_FUNCTION_PREFIXES: tuple[str, ...] = (
 
 # Message-level heuristics: keywords indicating numeric computation need.
 NUMERIC_KEYWORDS: list[str] = [
-    "calculate", "compute", "formula", "equation",
-    "how many", "what percentage", "sum of", "total of",
-    "average", "mean", "median", "standard deviation",
-    "correlation", "regression", "gdd", "growing degree days",
-    "yield prediction", "yield gap", "cost analysis",
+    "calculate",
+    "compute",
+    "formula",
+    "equation",
+    "how many",
+    "what percentage",
+    "sum of",
+    "total of",
+    "average",
+    "mean",
+    "median",
+    "standard deviation",
+    "correlation",
+    "regression",
+    "gdd",
+    "growing degree days",
+    "yield prediction",
+    "yield gap",
+    "cost analysis",
 ]
 
 # Threshold for numeric token density (tokens with digits / total words).

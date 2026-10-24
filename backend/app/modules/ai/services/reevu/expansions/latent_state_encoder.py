@@ -12,8 +12,8 @@ REEVU pipeline.
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional, Union
+from datetime import UTC, datetime
+from typing import Any
 
 import numpy as np
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -21,13 +21,18 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 # ── Schemas ──────────────────────────────────────────────────────────
 
+
 class SensorStreamConfig(BaseModel):
     """Configuration for a specific sensor input stream."""
 
     stream_id: str = Field(..., description="Unique identifier for the sensor stream")
-    sensor_type: str = Field(..., description="Type of sensor, e.g., 'camera', 'lidar', 'gnss', 'imu'")
+    sensor_type: str = Field(
+        ..., description="Type of sensor, e.g., 'camera', 'lidar', 'gnss', 'imu'"
+    )
     frequency_hz: float = Field(..., gt=0, description="Sampling frequency in Hz")
-    resolution: Optional[List[int]] = Field(None, description="Resolution [H, W] for grid-based sensors")
+    resolution: list[int] | None = Field(
+        None, description="Resolution [H, W] for grid-based sensors"
+    )
     channels: int = Field(1, ge=1, description="Number of data channels (e.g., 3 for RGB)")
 
     model_config = ConfigDict(frozen=True)
@@ -38,17 +43,16 @@ class SensorObservation(BaseModel):
 
     observation_id: str = Field(
         default_factory=lambda: uuid.uuid4().hex,
-        description="Unique identifier for this observation"
+        description="Unique identifier for this observation",
     )
     stream_id: str = Field(..., description="ID of the source sensor stream")
     timestamp: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc),
-        description="UTC timestamp of the observation"
+        default_factory=lambda: datetime.now(UTC), description="UTC timestamp of the observation"
     )
     data: Any = Field(..., description="Raw sensor data (e.g., numpy array, list of floats)")
-    metadata: Dict[str, Any] = Field(
+    metadata: dict[str, Any] = Field(
         default_factory=dict,
-        description="Additional metadata (e.g., sensor health, calibration info)"
+        description="Additional metadata (e.g., sensor health, calibration info)",
     )
 
     model_config = ConfigDict(arbitrary_types_allowed=True)
@@ -58,7 +62,7 @@ class SensorObservation(BaseModel):
     def ensure_timezone(cls, v: datetime) -> datetime:
         """Ensure timestamp is timezone-aware (UTC)."""
         if v.tzinfo is None:
-            return v.replace(tzinfo=timezone.utc)
+            return v.replace(tzinfo=UTC)
         return v
 
 
@@ -67,24 +71,24 @@ class LatentState(BaseModel):
 
     state_id: str = Field(
         default_factory=lambda: uuid.uuid4().hex,
-        description="Unique identifier for this latent state"
+        description="Unique identifier for this latent state",
     )
-    vector: List[float] = Field(..., description="The low-dimensional latent vector")
+    vector: list[float] = Field(..., description="The low-dimensional latent vector")
     dimension: int = Field(..., description="Dimension of the latent vector")
     confidence: float = Field(1.0, ge=0.0, le=1.0, description="Confidence score of the encoding")
-    source_observations: List[str] = Field(
-        default_factory=list,
-        description="List of observation IDs used to generate this state"
+    source_observations: list[str] = Field(
+        default_factory=list, description="List of observation IDs used to generate this state"
     )
     timestamp: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc),
-        description="UTC timestamp of the state generation"
+        default_factory=lambda: datetime.now(UTC),
+        description="UTC timestamp of the state generation",
     )
 
     model_config = ConfigDict(frozen=True)
 
 
 # ── Encoder Logic ────────────────────────────────────────────────────
+
 
 class LatentStateEncoder:
     """
@@ -96,7 +100,7 @@ class LatentStateEncoder:
     simulate the interface.
     """
 
-    def __init__(self, latent_dim: int = 64, random_seed: Optional[int] = None):
+    def __init__(self, latent_dim: int = 64, random_seed: int | None = None):
         """
         Initialize the encoder.
 
@@ -108,15 +112,17 @@ class LatentStateEncoder:
         self._rng = np.random.default_rng(random_seed)
 
         # Mock projection matrix cache (lazy initialization based on input dim)
-        self._projection_matrix: Optional[np.ndarray] = None
-        self._input_dim: Optional[int] = None
+        self._projection_matrix: np.ndarray | None = None
+        self._input_dim: int | None = None
 
     def _get_projection_matrix(self, input_dim: int) -> np.ndarray:
         """Get or create a random projection matrix for dimensionality reduction."""
         if self._projection_matrix is None or self._input_dim != input_dim:
             # Create a random Gaussian matrix for projection: (input_dim, latent_dim)
             # Normalize by sqrt(latent_dim) to maintain scale roughly
-            self._projection_matrix = self._rng.standard_normal((input_dim, self.latent_dim)) / np.sqrt(self.latent_dim)
+            self._projection_matrix = self._rng.standard_normal(
+                (input_dim, self.latent_dim)
+            ) / np.sqrt(self.latent_dim)
             self._input_dim = input_dim
         return self._projection_matrix
 
@@ -176,15 +182,17 @@ class LatentStateEncoder:
                 dimension=self.latent_dim,
                 confidence=0.95,  # Mock confidence
                 source_observations=[observation.observation_id],
-                timestamp=datetime.now(timezone.utc)
+                timestamp=datetime.now(UTC),
             )
 
         except Exception as e:
             # In a real system, we might log this or return a fallback state
             # For now, re-raise with context
-            raise RuntimeError(f"Encoding failed for observation {observation.observation_id}: {str(e)}") from e
+            raise RuntimeError(
+                f"Encoding failed for observation {observation.observation_id}: {str(e)}"
+            ) from e
 
-    def batch_encode(self, observations: List[SensorObservation]) -> List[LatentState]:
+    def batch_encode(self, observations: list[SensorObservation]) -> list[LatentState]:
         """
         Encode a batch of sensor observations.
 

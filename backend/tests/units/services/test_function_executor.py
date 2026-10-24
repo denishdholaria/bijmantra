@@ -2010,7 +2010,7 @@ async def test_get_trait_summary_returns_contract_metadata(monkeypatch):
     assert result["evidence_refs"] == ["db:germplasm:IR64", "db:germplasm:Swarna"]
     assert result["calculation_ids"] == ["calc:yield:mean"]
     assert result["retrieval_audit"]["services"] == [
-        "app.api.bijmantra.phenotype_comparison.get_comparison_statistics"
+        "app.modules.phenotyping.api.phenotype_comparison.get_comparison_statistics"
     ]
     assert result["retrieval_audit"]["tables"] == [
         "Germplasm",
@@ -3686,7 +3686,7 @@ async def test_get_trial_results_includes_interpretation(monkeypatch):
     assert result["evidence_envelope"]["evidence_refs"] == [{"entity_id": "db:trial:TRIAL-1"}]
     assert result["evidence_envelope"]["calculation_steps"] == [{"step_id": "calc:trial:yield_mean"}]
     assert result["calculation_ids"] == ["calc:trial:yield_mean"]
-    assert result["retrieval_audit"]["services"] == ["app.api.bijmantra.trial_summary.get_trial_summary"]
+    assert result["retrieval_audit"]["services"] == ["app.modules.trials.api.trial_summary.get_trial_summary"]
     assert result["retrieval_audit"]["tables"] == [
         "Trial",
         "Study",

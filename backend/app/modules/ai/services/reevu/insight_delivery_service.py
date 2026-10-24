@@ -15,6 +15,7 @@ from typing import Any
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+
 logger = logging.getLogger(__name__)
 
 
@@ -61,10 +62,7 @@ class InsightDeliveryService:
         """Transition insight from 'new' to 'read'."""
         from app.models.reevu_insights import ReevuInsight
 
-        stmt = (
-            select(ReevuInsight)
-            .where(ReevuInsight.id == insight_id)
-        )
+        stmt = select(ReevuInsight).where(ReevuInsight.id == insight_id)
         result = await db.execute(stmt)
         insight = result.scalar_one_or_none()
         if insight is None:
@@ -77,10 +75,7 @@ class InsightDeliveryService:
         """Transition insight to 'dismissed' — will not be re-generated for same data."""
         from app.models.reevu_insights import ReevuInsight
 
-        stmt = (
-            select(ReevuInsight)
-            .where(ReevuInsight.id == insight_id)
-        )
+        stmt = select(ReevuInsight).where(ReevuInsight.id == insight_id)
         result = await db.execute(stmt)
         insight = result.scalar_one_or_none()
         if insight is None:

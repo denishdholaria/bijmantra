@@ -1,7 +1,7 @@
 """Add bio QTL persistence tables.
 
 Revision ID: 20260402_0600
-Revises: 20260331_1500
+Revises: 20260328_1600
 Create Date: 2026-04-02 06:00:00.000000
 """
 
@@ -12,7 +12,7 @@ from app.core.rls import generate_rls_policy_sql
 
 
 revision = "20260402_0600"
-down_revision = "20260331_1500"
+down_revision = "20260328_1600"
 branch_labels = None
 depends_on = None
 

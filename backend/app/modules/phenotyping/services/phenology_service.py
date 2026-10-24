@@ -3,15 +3,16 @@ Phenology Tracker Service
 Track plant growth stages and development using Zadoks/BBCH scale.
 Queries real data from database - no demo/mock data.
 """
+
 from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
 
-from sqlalchemy import select, desc, func, inspect
+from sqlalchemy import desc, func, inspect, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.models.phenology import PhenologyRecord, PhenologyObservation
+from app.models.phenology import PhenologyObservation, PhenologyRecord
 
 
 # Zadoks/BBCH Growth Stages (reference data - not demo data)
@@ -62,9 +63,7 @@ class PhenologyService:
         Returns:
             Dictionary with records list and pagination info
         """
-        query = select(PhenologyRecord).where(
-            PhenologyRecord.organization_id == organization_id
-        )
+        query = select(PhenologyRecord).where(PhenologyRecord.organization_id == organization_id)
 
         if study_id:
             query = query.where(PhenologyRecord.study_id == study_id)
@@ -90,14 +89,11 @@ class PhenologyService:
             "records": [self._record_to_dict(r) for r in records],
             "total": total,
             "limit": limit,
-            "offset": offset
+            "offset": offset,
         }
 
     async def get_record(
-        self,
-        db: AsyncSession,
-        organization_id: int,
-        record_id: str
+        self, db: AsyncSession, organization_id: int, record_id: str
     ) -> dict[str, Any] | None:
         """Get a single phenology record with observations.
 
@@ -109,10 +105,14 @@ class PhenologyService:
         Returns:
             Record dictionary with observations or None if not found
         """
-        query = select(PhenologyRecord).where(
-            PhenologyRecord.organization_id == organization_id,
-            PhenologyRecord.record_id == record_id
-        ).options(selectinload(PhenologyRecord.observations))
+        query = (
+            select(PhenologyRecord)
+            .where(
+                PhenologyRecord.organization_id == organization_id,
+                PhenologyRecord.record_id == record_id,
+            )
+            .options(selectinload(PhenologyRecord.observations))
+        )
 
         result = await db.execute(query)
         record = result.scalars().first()
@@ -123,10 +123,7 @@ class PhenologyService:
         return self._record_to_dict(record, include_observations=True)
 
     async def create_record(
-        self,
-        db: AsyncSession,
-        organization_id: int,
-        data: dict[str, Any]
+        self, db: AsyncSession, organization_id: int, data: dict[str, Any]
     ) -> dict[str, Any]:
         """Create a new phenology record.
 
@@ -166,7 +163,7 @@ class PhenologyService:
             current_stage_name=current_stage_name,
             days_from_sowing=days_from_sowing,
             expected_maturity=data.get("expected_maturity", 120),
-            crop=data.get("crop", "rice")
+            crop=data.get("crop", "rice"),
         )
 
         db.add(new_record)
@@ -176,11 +173,7 @@ class PhenologyService:
         return self._record_to_dict(new_record)
 
     async def update_record(
-        self,
-        db: AsyncSession,
-        organization_id: int,
-        record_id: str,
-        data: dict[str, Any]
+        self, db: AsyncSession, organization_id: int, record_id: str, data: dict[str, Any]
     ) -> dict[str, Any] | None:
         """Update a phenology record.
 
@@ -193,10 +186,14 @@ class PhenologyService:
         Returns:
             Updated record dictionary or None if not found
         """
-        query = select(PhenologyRecord).where(
-            PhenologyRecord.organization_id == organization_id,
-            PhenologyRecord.record_id == record_id
-        ).options(selectinload(PhenologyRecord.observations))
+        query = (
+            select(PhenologyRecord)
+            .where(
+                PhenologyRecord.organization_id == organization_id,
+                PhenologyRecord.record_id == record_id,
+            )
+            .options(selectinload(PhenologyRecord.observations))
+        )
 
         result = await db.execute(query)
         record = result.scalars().first()
@@ -224,11 +221,7 @@ class PhenologyService:
         return self._record_to_dict(record)
 
     async def record_observation(
-        self,
-        db: AsyncSession,
-        organization_id: int,
-        record_id: str,
-        data: dict[str, Any]
+        self, db: AsyncSession, organization_id: int, record_id: str, data: dict[str, Any]
     ) -> dict[str, Any] | None:
         """Record a stage observation.
 
@@ -243,7 +236,7 @@ class PhenologyService:
         """
         query = select(PhenologyRecord).where(
             PhenologyRecord.organization_id == organization_id,
-            PhenologyRecord.record_id == record_id
+            PhenologyRecord.record_id == record_id,
         )
         result = await db.execute(query)
         record = result.scalars().first()
@@ -265,12 +258,12 @@ class PhenologyService:
         new_observation = PhenologyObservation(
             organization_id=organization_id,
             observation_id=observation_id,
-            record_id=record.id, # Link to internal ID
+            record_id=record.id,  # Link to internal ID
             stage=stage,
             stage_name=self._get_stage_name(stage),
             date=obs_date,
             notes=data.get("notes", ""),
-            recorded_by=data.get("recorded_by", "system")
+            recorded_by=data.get("recorded_by", "system"),
         )
 
         db.add(new_observation)
@@ -286,10 +279,7 @@ class PhenologyService:
         return self._observation_to_dict(new_observation)
 
     async def get_observations(
-        self,
-        db: AsyncSession,
-        organization_id: int,
-        record_id: str
+        self, db: AsyncSession, organization_id: int, record_id: str
     ) -> list[dict[str, Any]]:
         """Get all observations for a record.
 
@@ -304,7 +294,7 @@ class PhenologyService:
         # First check if record exists and belongs to org
         record_query = select(PhenologyRecord).where(
             PhenologyRecord.organization_id == organization_id,
-            PhenologyRecord.record_id == record_id
+            PhenologyRecord.record_id == record_id,
         )
         record_result = await db.execute(record_query)
         record = record_result.scalars().first()
@@ -313,9 +303,11 @@ class PhenologyService:
             return []
 
         # Query observations
-        query = select(PhenologyObservation).where(
-            PhenologyObservation.record_id == record.id
-        ).order_by(desc(PhenologyObservation.date))
+        query = (
+            select(PhenologyObservation)
+            .where(PhenologyObservation.record_id == record.id)
+            .order_by(desc(PhenologyObservation.date))
+        )
 
         result = await db.execute(query)
         observations = result.scalars().all()
@@ -352,10 +344,7 @@ class PhenologyService:
         return GROWTH_STAGES
 
     async def get_stats(
-        self,
-        db: AsyncSession,
-        organization_id: int,
-        study_id: str | None = None
+        self, db: AsyncSession, organization_id: int, study_id: str | None = None
     ) -> dict[str, Any]:
         """Get phenology statistics.
 
@@ -377,13 +366,20 @@ class PhenologyService:
         total_records = await db.scalar(total_query) or 0
 
         if total_records == 0:
-             return {"total_records": 0, "by_stage": {}, "avg_days_from_sowing": 0, "near_maturity": 0, "total_observations": 0}
+            return {
+                "total_records": 0,
+                "by_stage": {},
+                "avg_days_from_sowing": 0,
+                "near_maturity": 0,
+                "total_observations": 0,
+            }
 
         # Count by stage
-        stage_query = select(
-            PhenologyRecord.current_stage_name,
-            func.count(PhenologyRecord.id)
-        ).where(*filters).group_by(PhenologyRecord.current_stage_name)
+        stage_query = (
+            select(PhenologyRecord.current_stage_name, func.count(PhenologyRecord.id))
+            .where(*filters)
+            .group_by(PhenologyRecord.current_stage_name)
+        )
 
         stage_result = await db.execute(stage_query)
         by_stage = {row[0]: row[1] for row in stage_result}
@@ -397,9 +393,11 @@ class PhenologyService:
         near_maturity = await db.scalar(maturity_query) or 0
 
         # Total observations (need join)
-        obs_query = select(func.count(PhenologyObservation.id)).join(
-            PhenologyRecord, PhenologyObservation.record_id == PhenologyRecord.id
-        ).where(*filters)
+        obs_query = (
+            select(func.count(PhenologyObservation.id))
+            .join(PhenologyRecord, PhenologyObservation.record_id == PhenologyRecord.id)
+            .where(*filters)
+        )
         total_observations = await db.scalar(obs_query) or 0
 
         return {
@@ -410,7 +408,9 @@ class PhenologyService:
             "total_observations": total_observations,
         }
 
-    def _record_to_dict(self, record: PhenologyRecord, include_observations: bool = False) -> dict[str, Any]:
+    def _record_to_dict(
+        self, record: PhenologyRecord, include_observations: bool = False
+    ) -> dict[str, Any]:
         """Convert record model to dictionary."""
         observations_count = 0
         ins = inspect(record)
@@ -430,13 +430,16 @@ class PhenologyService:
             "expected_maturity": record.expected_maturity,
             "crop": record.crop,
             "created_at": record.created_at.isoformat() if record.created_at else None,
-            "observations_count": observations_count
+            "observations_count": observations_count,
         }
 
         if include_observations:
             # Must ensure loaded before calling this if True
             if "observations" not in ins.unloaded and record.observations:
-                data["observations"] = [self._observation_to_dict(o) for o in sorted(record.observations, key=lambda x: x.date, reverse=True)]
+                data["observations"] = [
+                    self._observation_to_dict(o)
+                    for o in sorted(record.observations, key=lambda x: x.date, reverse=True)
+                ]
             else:
                 data["observations"] = []
 
@@ -450,7 +453,7 @@ class PhenologyService:
             "stage_name": obs.stage_name,
             "date": obs.date.isoformat() if obs.date else None,
             "notes": obs.notes,
-            "recorded_by": obs.recorded_by
+            "recorded_by": obs.recorded_by,
         }
 
 

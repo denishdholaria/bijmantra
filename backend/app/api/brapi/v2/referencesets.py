@@ -10,14 +10,14 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.middleware.tenant_context import get_tenant_db
+from brain.shared import get_tenant_db
 from app.models.genotyping import ReferenceSet
 
 
 router = APIRouter()
 
 
-# DEPRECATED (ADR-005): Use schemas.brapi.BrAPIResponse[T] instead of this local helper.
+# DEPRECATED: Use schemas.brapi.BrAPIResponse[T] instead of this local helper.
 def brapi_response(result, page: int = 0, page_size: int = 1000, total: int = None):
     """Wraps a result in the standard BrAPI response format.
 

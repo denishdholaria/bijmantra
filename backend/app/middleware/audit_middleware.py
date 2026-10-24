@@ -12,7 +12,7 @@ from fastapi import Request, Response
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import JSONResponse
 
-from app.core.database import AsyncSessionLocal
+from brain.shared import AsyncSessionLocal
 from app.models.audit import AuditLog
 
 

@@ -5,7 +5,7 @@ Seeds demo user accounts for development and testing.
 This seeder is controlled by SEED_DEMO_DATA setting.
 
 Demo users are placed in the "Demo Organization" which contains
-all demo/test data, keeping it separate from production data.
+all demo/test data, keeping it separate from non-demo organization data.
 
 NOTE: Admin user is created by admin_user.py seeder (always runs).
 This seeder only creates demo/test users.

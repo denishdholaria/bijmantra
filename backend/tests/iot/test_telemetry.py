@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 from datetime import datetime
 from fastapi.testclient import TestClient
 from app.main import app
-from app.api.deps import get_current_user
+from brain.shared import get_current_user
 from app.models.core import User
 from app.models.iot import IoTTelemetry
 
@@ -22,7 +22,7 @@ client = TestClient(app)
 
 class TestTelemetry:
 
-    @patch("app.api.bijmantra.iot.telemetry.telemetry_service")
+    @patch("app.modules.iot.api.telemetry.telemetry_service")
     def test_record_reading(self, mock_service):
         """Test recording a reading."""
         # Return a real object or a mock that passes Pydantic validation
@@ -51,7 +51,7 @@ class TestTelemetry:
         assert data["value"] == 25.5
         assert data["device_id"] == 1
 
-    @patch("app.api.bijmantra.iot.telemetry.telemetry_service")
+    @patch("app.modules.iot.api.telemetry.telemetry_service")
     def test_get_readings(self, mock_service):
         """Test getting readings."""
         mock_telemetry = IoTTelemetry(

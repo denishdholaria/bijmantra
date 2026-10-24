@@ -1,7 +1,7 @@
 from fastapi.params import Depends
 
-from app.api.bijmantra.security.rls import router
-from app.api.deps import get_current_superuser
+from app.modules.security.api.rls import router
+from brain.shared import get_current_superuser
 
 
 def test_rls_router_requires_superuser_dependency():

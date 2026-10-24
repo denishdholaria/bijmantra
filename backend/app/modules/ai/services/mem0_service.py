@@ -141,9 +141,7 @@ class Mem0Service:
             )
 
         if not settings.MEM0_API_KEY:
-            raise Mem0ConfigurationError(
-                "Mem0 is enabled but MEM0_API_KEY is not configured."
-            )
+            raise Mem0ConfigurationError("Mem0 is enabled but MEM0_API_KEY is not configured.")
 
         if bool(settings.MEM0_ORG_ID) != bool(settings.MEM0_PROJECT_ID):
             raise Mem0ConfigurationError(

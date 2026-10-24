@@ -8,7 +8,7 @@ from app.modules.phenotyping.services.vision.deployment_service import (
     ExportFormat,
     DeploymentTarget,
 )
-from app.models.base import Base
+from brain.shared import Base
 
 
 @pytest.fixture

@@ -26,7 +26,7 @@ class ProgramSearchService:
         query: str | None = None,
         crop: str | None = None,
         is_research: bool | None = None,
-        limit: int = 50
+        limit: int = 50,
     ) -> list[dict[str, Any]]:
         """Search programs with filters.
 
@@ -45,10 +45,7 @@ class ProgramSearchService:
 
         stmt = (
             select(Program)
-            .options(
-                selectinload(Program.lead_person),
-                selectinload(Program.trials)
-            )
+            .options(selectinload(Program.lead_person), selectinload(Program.trials))
             .where(Program.organization_id == organization_id)
             .limit(limit)
         )
@@ -78,28 +75,31 @@ class ProgramSearchService:
                 if not any(crop.lower() in c.lower() for c in trial_crops):
                     continue
 
-            results.append({
-                "id": str(p.id),
-                "program_db_id": p.program_db_id,
-                "name": p.program_name,
-                "abbreviation": p.abbreviation,
-                "objective": p.objective or "",
-                "is_research_project": p.is_research_project,
-                "trial_count": len(p.trials) if p.trials else 0,
-                "lead_person": {
-                    "id": str(p.lead_person.id),
-                    "name": p.lead_person.first_name + " " + (p.lead_person.last_name or ""),
-                } if p.lead_person else None,
-                "crops": list({t.common_crop_name for t in (p.trials or []) if t.common_crop_name}),
-            })
+            results.append(
+                {
+                    "id": str(p.id),
+                    "program_db_id": p.program_db_id,
+                    "name": p.program_name,
+                    "abbreviation": p.abbreviation,
+                    "objective": p.objective or "",
+                    "is_research_project": p.is_research_project,
+                    "trial_count": len(p.trials) if p.trials else 0,
+                    "lead_person": {
+                        "id": str(p.lead_person.id),
+                        "name": p.lead_person.first_name + " " + (p.lead_person.last_name or ""),
+                    }
+                    if p.lead_person
+                    else None,
+                    "crops": list(
+                        {t.common_crop_name for t in (p.trials or []) if t.common_crop_name}
+                    ),
+                }
+            )
 
         return results
 
     async def get_by_id(
-        self,
-        db: AsyncSession,
-        organization_id: int,
-        program_id: str
+        self, db: AsyncSession, organization_id: int, program_id: str
     ) -> dict[str, Any] | None:
         """Get program by ID with full details.
 
@@ -115,10 +115,7 @@ class ProgramSearchService:
 
         stmt = (
             select(Program)
-            .options(
-                selectinload(Program.lead_person),
-                selectinload(Program.trials)
-            )
+            .options(selectinload(Program.lead_person), selectinload(Program.trials))
             .where(Program.organization_id == organization_id)
             .where(Program.id == int(program_id))
         )
@@ -141,7 +138,9 @@ class ProgramSearchService:
                 "id": str(p.lead_person.id),
                 "name": p.lead_person.first_name + " " + (p.lead_person.last_name or ""),
                 "email": p.lead_person.email_address,
-            } if p.lead_person else None,
+            }
+            if p.lead_person
+            else None,
             "trials": [
                 {
                     "id": str(t.id),
@@ -156,11 +155,7 @@ class ProgramSearchService:
             "additional_info": p.additional_info or {},
         }
 
-    async def get_statistics(
-        self,
-        db: AsyncSession,
-        organization_id: int
-    ) -> dict[str, int]:
+    async def get_statistics(self, db: AsyncSession, organization_id: int) -> dict[str, int]:
         """Get program statistics from database.
 
         Args:
@@ -173,9 +168,8 @@ class ProgramSearchService:
         from app.models.core import Program
 
         # Total programs
-        total_stmt = (
-            select(func.count(Program.id))
-            .where(Program.organization_id == organization_id)
+        total_stmt = select(func.count(Program.id)).where(
+            Program.organization_id == organization_id
         )
         total_result = await db.execute(total_stmt)
         total = total_result.scalar() or 0

@@ -4,7 +4,6 @@ Revision ID: 024
 Revises: 023
 Create Date: 2026-01-05
 
-Jules Session: system-settings-table-13560479686725070815
 """
 from alembic import op
 import sqlalchemy as sa

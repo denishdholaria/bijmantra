@@ -5,10 +5,10 @@ Genome-Wide Association Study compute operations
 Example usage:
     gwas_compute = GWASCompute()
     job_id = await gwas_compute.run_gwas(genotype_data, phenotype_data)
-    
+
     # Check status
     status = await gwas_compute.get_status(job_id)
-    
+
     # Get result (blocks until complete)
     result = await gwas_compute.get_result(job_id)
 """
@@ -172,7 +172,11 @@ class GWASCompute(BaseComputeInterface):
             p_values.append(p_value)
             effect_sizes.append(effect)
 
-            if marker_index == 0 or (marker_index + 1) % report_stride == 0 or marker_index == n_markers - 1:
+            if (
+                marker_index == 0
+                or (marker_index + 1) % report_stride == 0
+                or marker_index == n_markers - 1
+            ):
                 progress = 0.1 + (0.8 * (marker_index + 1) / n_markers)
                 progress_callback(progress, f"Analyzed {marker_index + 1} of {n_markers} markers")
 

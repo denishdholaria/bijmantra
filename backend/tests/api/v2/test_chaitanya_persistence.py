@@ -259,7 +259,7 @@ async def test_chaitanya_dashboard_uses_durable_orchestration_projection(
     mission_state = OrchestratorMissionStateService(repository)
     await mission_state.register_mission(
         objective="CHAITANYA posture transition: normal -> high",
-        owner="OmShriMaatreNamaha",
+        owner="chaitanya",
         priority="p1",
         source_request="Manual posture override: normal -> high. dashboard replay",
         mission_id="mission-dashboard",
@@ -365,7 +365,7 @@ async def test_chaitanya_permissioned_user_can_list_missions(
     mission_state = OrchestratorMissionStateService(repository)
     await mission_state.register_mission(
         objective="CHAITANYA posture transition: normal -> elevated",
-        owner="OmShriMaatreNamaha",
+        owner="chaitanya",
         priority="p2",
         producer_key="chaitanya",
         source_request="Manual posture override: normal -> elevated. permissioned list",
@@ -393,7 +393,7 @@ async def test_chaitanya_permissioned_user_can_get_mission_detail(
     mission_state = OrchestratorMissionStateService(repository)
     mission = await mission_state.register_mission(
         objective="CHAITANYA posture transition: elevated -> severe",
-        owner="OmShriMaatreNamaha",
+        owner="chaitanya",
         priority="p0",
         producer_key="chaitanya",
         source_request="Automatic posture transition: elevated -> severe. permissioned detail",
@@ -426,7 +426,7 @@ async def test_chaitanya_permissioned_user_detail_is_tenant_scoped_404(
     foreign_state = OrchestratorMissionStateService(foreign_repository)
     await foreign_state.register_mission(
         objective="CHAITANYA posture transition: normal -> lockdown",
-        owner="OmShriMaatreNamaha",
+        owner="chaitanya",
         priority="p0",
         producer_key="chaitanya",
         source_request="Manual posture override: normal -> lockdown. foreign detail",
@@ -450,7 +450,7 @@ async def test_chaitanya_superuser_mission_inspection_returns_sanitized_projecti
     mission_state = OrchestratorMissionStateService(repository)
     mission = await mission_state.register_mission(
         objective="CHAITANYA posture transition: elevated -> severe",
-        owner="OmShriMaatreNamaha",
+        owner="chaitanya",
         priority="p0",
         producer_key="chaitanya",
         source_request="Automatic posture transition: elevated -> severe. inspection replay",
@@ -537,7 +537,7 @@ async def test_chaitanya_mission_inspection_legacy_rows_fallback_without_produce
     mission_state = OrchestratorMissionStateService(repository)
     await mission_state.register_mission(
         objective="CHAITANYA posture transition: high -> lockdown",
-        owner="OmShriMaatreNamaha",
+        owner="chaitanya",
         priority="p0",
         source_request="Manual posture override: high -> lockdown. legacy row",
         mission_id="mission-legacy-fallback",
@@ -569,7 +569,7 @@ async def test_chaitanya_superuser_mission_inspection_is_tenant_scoped(
     foreign_state = OrchestratorMissionStateService(foreign_repository)
     await foreign_state.register_mission(
         objective="CHAITANYA posture transition: normal -> lockdown",
-        owner="OmShriMaatreNamaha",
+        owner="chaitanya",
         priority="p0",
         source_request="Manual posture override: normal -> lockdown. foreign org",
         mission_id="mission-foreign-org",
@@ -579,7 +579,7 @@ async def test_chaitanya_superuser_mission_inspection_is_tenant_scoped(
     local_state = OrchestratorMissionStateService(local_repository)
     await local_state.register_mission(
         objective="CHAITANYA posture transition: normal -> high",
-        owner="OmShriMaatreNamaha",
+        owner="chaitanya",
         priority="p1",
         source_request="Manual posture override: normal -> high. local org",
         mission_id="mission-local-org",

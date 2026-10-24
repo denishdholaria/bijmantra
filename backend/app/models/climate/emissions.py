@@ -24,7 +24,7 @@ import enum
 from sqlalchemy import JSON, Column, Date, Enum, Float, ForeignKey, Integer, String
 from sqlalchemy.orm import relationship
 
-from app.models.base import BaseModel
+from brain.shared import BaseModel
 
 
 class EmissionCategory(enum.StrEnum):

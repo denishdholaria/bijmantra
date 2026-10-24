@@ -24,7 +24,7 @@ class CapabilityRegistry:
         agent_setting: ReevuAgentSetting | None,
         *,
         function_schemas: list[dict[str, Any]] | None = None,
-    ) -> "CapabilityRegistry":
+    ) -> CapabilityRegistry:
         if agent_setting is None:
             return cls(function_schemas=function_schemas)
 

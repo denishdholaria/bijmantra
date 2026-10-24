@@ -109,7 +109,7 @@ async def test_mem0_service_add_messages_forwards_app_id(monkeypatch, restore_me
     result = await service.add_messages(
         "Remember the current lane boundary.",
         user_id="user-1",
-        agent_id="developer-control-plane",
+        agent_id="test-agent",
         app_id="bijmantra-dev",
         run_id="session-1",
         metadata={"category": "note"},
@@ -119,7 +119,7 @@ async def test_mem0_service_add_messages_forwards_app_id(monkeypatch, restore_me
     client.add.assert_awaited_once_with(
         "Remember the current lane boundary.",
         user_id="user-1",
-        agent_id="developer-control-plane",
+        agent_id="test-agent",
         app_id="bijmantra-dev",
         run_id="session-1",
         metadata={"category": "note"},
@@ -141,7 +141,7 @@ async def test_mem0_service_health_check_uses_search_probe(monkeypatch, restore_
 
     result = await service.health_check(
         user_id="health-user",
-        agent_id="developer-control-plane",
+        agent_id="test-agent",
         app_id="bijmantra-dev",
         run_id="probe-1",
     )
@@ -153,7 +153,7 @@ async def test_mem0_service_health_check_uses_search_probe(monkeypatch, restore_
     client.search.assert_awaited_once_with(
         "__developer_mem0_health_probe__",
         user_id="health-user",
-        agent_id="developer-control-plane",
+        agent_id="test-agent",
         app_id="bijmantra-dev",
         run_id="probe-1",
         top_k=1,

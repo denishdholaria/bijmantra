@@ -1,7 +1,7 @@
 """Add persisted vision dataset tables.
 
 Revision ID: 20260328_1200
-Revises: 20260323_0200
+Revises: 20260315_0300
 Create Date: 2026-03-28 12:00:00.000000
 """
 
@@ -11,7 +11,7 @@ from sqlalchemy.dialects import postgresql
 
 
 revision = "20260328_1200"
-down_revision = "20260323_0200"
+down_revision = "20260315_0300"
 branch_labels = None
 depends_on = None
 

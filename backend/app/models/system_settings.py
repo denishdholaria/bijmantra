@@ -6,7 +6,7 @@ Stores configuration for different system modules per organization.
 from sqlalchemy import JSON, Column, ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy.orm import relationship
 
-from app.models.base import BaseModel
+from brain.shared import BaseModel
 
 
 class SystemSettings(BaseModel):

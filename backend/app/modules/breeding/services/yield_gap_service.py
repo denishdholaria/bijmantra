@@ -19,8 +19,8 @@ from app.integrations.base import IntegrationConfig
 from app.integrations.brapi import BrAPIAdapter
 from app.models.core import Location, Study, Trial
 from app.models.phenotyping import Observation, ObservationUnit, ObservationVariable
-from app.modules.environment.services.environmental_physics_service import environmental_service
 from app.modules.core.services.math_utils_service import clamp, safe_divide
+from app.modules.environment.services.environmental_physics_service import environmental_service
 
 
 logger = logging.getLogger(__name__)
@@ -70,6 +70,7 @@ POTENTIAL_YIELD_MODELS: dict[str, PotentialYieldModel] = {
     "maize": PotentialYieldModel("Maize", 11.5, 1850.0, 24000.0, 0.24, 0.14),
 }
 
+
 # B019 Fix: Move lru_cache outside class method
 @lru_cache(maxsize=512)
 def _calculate_potential_yield(
@@ -93,9 +94,7 @@ def _calculate_potential_yield(
     thermal_deviation = abs(gdd - model.optimal_gdd) / model.optimal_gdd
     ptu_deviation = abs(ptu - model.optimal_ptu) / model.optimal_ptu
 
-    thermal_penalty = clamp(
-        1.0 - model.thermal_sensitivity * thermal_deviation, 0.6, 1.05
-    )
+    thermal_penalty = clamp(1.0 - model.thermal_sensitivity * thermal_deviation, 0.6, 1.05)
     ptu_penalty = clamp(1.0 - model.ptu_sensitivity * ptu_deviation, 0.65, 1.05)
 
     resource_factor = (
@@ -105,9 +104,7 @@ def _calculate_potential_yield(
         + 0.10 * clamp(temp_stress, 0.2, 1.2)
     )
 
-    return round(
-        model.baseline_t_ha * thermal_penalty * ptu_penalty * resource_factor, 3
-    )
+    return round(model.baseline_t_ha * thermal_penalty * ptu_penalty * resource_factor, 3)
 
 
 class YieldGapService:
@@ -137,9 +134,7 @@ class YieldGapService:
         thermal_deviation = abs(gdd - model.optimal_gdd) / model.optimal_gdd
         ptu_deviation = abs(ptu - model.optimal_ptu) / model.optimal_ptu
 
-        thermal_penalty = clamp(
-            1.0 - model.thermal_sensitivity * thermal_deviation, 0.6, 1.05
-        )
+        thermal_penalty = clamp(1.0 - model.thermal_sensitivity * thermal_deviation, 0.6, 1.05)
         ptu_penalty = clamp(1.0 - model.ptu_sensitivity * ptu_deviation, 0.65, 1.05)
 
         resource_factor = (
@@ -149,9 +144,7 @@ class YieldGapService:
             + 0.10 * clamp(temp_stress, 0.2, 1.2)
         )
 
-        return round(
-            model.baseline_t_ha * thermal_penalty * ptu_penalty * resource_factor, 3
-        )
+        return round(model.baseline_t_ha * thermal_penalty * ptu_penalty * resource_factor, 3)
 
     async def calculate_potential_yield(
         self,
@@ -188,12 +181,8 @@ class YieldGapService:
         t_min = float(environmental_params.get("t_min", 18.0))
         day_length = float(environmental_params.get("day_length_hours", 12.0))
 
-        gdd = await environmental_service.calculate_gdd(
-            t_max=t_max, t_min=t_min, t_base=10.0
-        )
-        ptu = await environmental_service.calculate_ptu(
-            gdd=gdd, day_length_hours=day_length
-        )
+        gdd = await environmental_service.calculate_gdd(t_max=t_max, t_min=t_min, t_base=10.0)
+        ptu = await environmental_service.calculate_ptu(gdd=gdd, day_length_hours=day_length)
 
         # Call standalone cached function
         return _calculate_potential_yield(
@@ -203,12 +192,8 @@ class YieldGapService:
             ptu=round(ptu, 3),
             water=round(float(environmental_params.get("water_index", 1.0)), 3),
             nitrogen=round(float(environmental_params.get("nitrogen_index", 1.0)), 3),
-            phosphorus=round(
-                float(environmental_params.get("phosphorus_index", 1.0)), 3
-            ),
-            temp_stress=round(
-                float(environmental_params.get("temperature_index", 1.0)), 3
-            ),
+            phosphorus=round(float(environmental_params.get("phosphorus_index", 1.0)), 3),
+            temp_stress=round(float(environmental_params.get("temperature_index", 1.0)), 3),
         )
 
     async def fetch_actual_yields(
@@ -228,22 +213,17 @@ class YieldGapService:
                 ObservationVariable,
                 Observation.observation_variable_id == ObservationVariable.id,
             )
-            .join(
-                ObservationUnit, Observation.observation_unit_id == ObservationUnit.id
-            )
+            .join(ObservationUnit, Observation.observation_unit_id == ObservationUnit.id)
             .join(Study, Observation.study_id == Study.id)
             .where(
                 and_(
                     Observation.organization_id == organization_id,
                     Observation.germplasm_id == germplasm_id,
                     Study.location_id == location_id,
-                    func.lower(ObservationVariable.observation_variable_name).like(
-                        "%yield%"
-                    ),
+                    func.lower(ObservationVariable.observation_variable_name).like("%yield%"),
                     cast(func.substr(Observation.observation_time_stamp, 1, 4), Float)
                     >= start_year,
-                    cast(func.substr(Observation.observation_time_stamp, 1, 4), Float)
-                    <= end_year,
+                    cast(func.substr(Observation.observation_time_stamp, 1, 4), Float) <= end_year,
                 )
             )
         )
@@ -256,19 +236,11 @@ class YieldGapService:
 
         # BrAPI compatibility fallback when internal observations are missing.
         try:
-            async with BrAPIAdapter(
-                IntegrationConfig(base_url="http://localhost:8000")
-            ) as adapter:
+            async with BrAPIAdapter(IntegrationConfig(base_url="http://localhost:8000")) as adapter:
                 trials = await adapter.get_trials(page=0, page_size=50)
-                _ = [
-                    t
-                    for t in trials
-                    if str(t.get("locationDbId", "")) == str(location_id)
-                ]
+                _ = [t for t in trials if str(t.get("locationDbId", "")) == str(location_id)]
         except Exception:
-            logger.debug(
-                "BrAPI trial fallback unavailable for yield lookup", exc_info=True
-            )
+            logger.debug("BrAPI trial fallback unavailable for yield lookup", exc_info=True)
 
         return []
 
@@ -293,8 +265,7 @@ class YieldGapService:
             "Water": 1.0 - clamp(environment_data.get("water_index", 1.0), 0.0, 1.2),
             "Nitrogen": 1.0 - clamp(soil_data.get("nitrogen_index", 1.0), 0.0, 1.2),
             "Phosphorus": 1.0 - clamp(soil_data.get("phosphorus_index", 1.0), 0.0, 1.2),
-            "Temperature": 1.0
-            - clamp(environment_data.get("temperature_index", 1.0), 0.0, 1.2),
+            "Temperature": 1.0 - clamp(environment_data.get("temperature_index", 1.0), 0.0, 1.2),
         }
 
         nodes: list[LimitingFactorNode] = []
@@ -325,18 +296,14 @@ class YieldGapService:
 
         impact_map: dict[str, float] = {}
         for factor in ["Water", "Nitrogen", "Phosphorus", "Temperature"]:
-            score = next(
-                (node.score for node in baseline if node.factor == factor), 0.0
-            )
+            score = next((node.score for node in baseline if node.factor == factor), 0.0)
             contribution = safe_divide(score, baseline_total)
             gap_reduction = base_gap_percent * contribution * increment
             impact_map[factor] = round(gap_reduction, 2)
 
         return impact_map
 
-    def project_climate_scenario(
-        self, potential_yield: float, delta_temp_c: float = 2.0
-    ) -> float:
+    def project_climate_scenario(self, potential_yield: float, delta_temp_c: float = 2.0) -> float:
         """Project potential yield under warming scenario."""
         penalty = 0.03 * delta_temp_c
         return round(max(potential_yield * (1.0 - penalty), 0.0), 3)
@@ -370,9 +337,7 @@ class YieldGapService:
                 and_(
                     Trial.organization_id == organization_id,
                     Trial.program_id == region_id,
-                    func.lower(ObservationVariable.observation_variable_name).like(
-                        "%yield%"
-                    ),
+                    func.lower(ObservationVariable.observation_variable_name).like("%yield%"),
                 )
             )
             .group_by(Trial.location_id)

@@ -8,6 +8,7 @@ Manages the "Mind" of Veena AI:
 
 This service connects the Chat API to the Mitsubishi Heavy core schemas.
 """
+
 import logging
 from datetime import datetime
 from typing import Any
@@ -17,7 +18,7 @@ from fastapi import Depends
 from sqlalchemy import desc, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_db
+from brain.shared import get_db
 from app.models.core import User
 from app.models.veena_core import (
     MemoryType,
@@ -30,6 +31,7 @@ from app.modules.ai.services.reevu_cognitive_service import ReevuCognitiveServic
 
 
 logger = logging.getLogger(__name__)
+
 
 class VeenaService:
     def __init__(self, db: AsyncSession):
@@ -49,12 +51,12 @@ class VeenaService:
                 organization_id=user.organization_id,
                 preferred_language="en",
                 response_verbosity="balanced",
-                communication_style="professional", # Default
+                communication_style="professional",  # Default
                 total_interactions=0,
-                preferences={"auto_summarize": True}
+                preferences={"auto_summarize": True},
             )
             self.db.add(context)
-            await self.db.flush() # Get ID but don't commit yet
+            await self.db.flush()  # Get ID but don't commit yet
 
         return context
 
@@ -65,7 +67,7 @@ class VeenaService:
             .where(UserContext.user_id == user_id)
             .values(
                 total_interactions=UserContext.total_interactions + 1,
-                last_interaction=datetime.now()
+                last_interaction=datetime.now(),
             )
         )
         await self.db.execute(stmt)
@@ -77,7 +79,7 @@ class VeenaService:
         source_type: str = "chat",
         source_id: str | None = None,
         importance: float = 0.5,
-        summary: str | None = None
+        summary: str | None = None,
     ) -> VeenaMemory:
         """Store a user interaction or fact as Episodic memory."""
         memory = VeenaMemory(
@@ -89,7 +91,7 @@ class VeenaService:
             source_id=source_id,
             importance_score=importance,
             summary=summary,
-            last_accessed=datetime.now()
+            last_accessed=datetime.now(),
         )
         self.db.add(memory)
         return memory
@@ -102,7 +104,7 @@ class VeenaService:
         content: str,
         confidence: float = 0.8,
         parent_id: int | None = None,
-        sequence: int = 0
+        sequence: int = 0,
     ) -> ReasoningTrace:
         """Log a step in the AI's chain of thought."""
         trace = ReasoningTrace(
@@ -113,7 +115,7 @@ class VeenaService:
             content=content,
             confidence=confidence,
             parent_id=parent_id,
-            sequence_order=sequence
+            sequence_order=sequence,
         )
         self.db.add(trace)
         return trace
@@ -136,24 +138,17 @@ class VeenaService:
         return await self.cognitive.retrieve_relevant_context(user_id, current_query, limit=limit)
 
     async def get_recent_memories(
-        self,
-        user_id: int,
-        limit: int = 5,
-        min_importance: float = 0.0
+        self, user_id: int, limit: int = 5, min_importance: float = 0.0
     ) -> list[VeenaMemory]:
         """Retrieve recent relevant memories for context."""
         stmt = (
             select(VeenaMemory)
-            .where(
-                VeenaMemory.user_id == user_id,
-                VeenaMemory.importance_score >= min_importance
-            )
+            .where(VeenaMemory.user_id == user_id, VeenaMemory.importance_score >= min_importance)
             .order_by(desc(VeenaMemory.created_at))
             .limit(limit)
         )
         result = await self.db.execute(stmt)
         return result.scalars().all()
-
 
 
 # Helper for Dependency Injection

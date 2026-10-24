@@ -1,9 +1,4 @@
-"""Durable mission-state models for OmShriMaatreNamaha orchestration.
-
-These tables persist the accepted ADR-012 orchestration objects inside the
-existing PostgreSQL and RLS model rather than committing early to a separate
-coordination engine.
-"""
+"""Tenant-scoped persistence for CHAITANYA posture and response evidence."""
 
 from __future__ import annotations
 
@@ -13,7 +8,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, JSON, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.models.base import BaseModel
+from brain.shared import BaseModel
 
 
 if TYPE_CHECKING:
@@ -39,11 +34,6 @@ class OrchestratorMission(BaseModel):
     owner: Mapped[str] = mapped_column(String(255), nullable=False)
     priority: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
     producer_key: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
-    queue_job_id: Mapped[str | None] = mapped_column(String(256), nullable=True, index=True)
-    source_lane_id: Mapped[str | None] = mapped_column(String(128), nullable=True, index=True)
-    source_board_concurrency_token: Mapped[str | None] = mapped_column(
-        String(128), nullable=True, index=True
-    )
     source_request: Mapped[str] = mapped_column(Text, nullable=False)
     final_summary: Mapped[str | None] = mapped_column(Text, nullable=True)
 

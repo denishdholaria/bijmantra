@@ -2,7 +2,7 @@
 Sensor Network Service
 
 IoT device management, sensor data collection, and alert handling.
-Production implementation using SQLAlchemy and AsyncSession.
+Legacy prototype implementation using SQLAlchemy and AsyncSession.
 """
 
 from datetime import UTC, datetime
@@ -33,7 +33,7 @@ class SensorNetworkService:
         location: str,
         sensors: list[str],
         field_id: str | None = None,
-        organization_id: int = 1, # Default or passed context
+        organization_id: int = 1,  # Default or passed context
     ) -> dict:
         """Register a new sensor device."""
 
@@ -69,10 +69,10 @@ class SensorNetworkService:
                 battery_level=100,
                 signal_strength=0,
                 last_seen=None,
-                additional_info={"firmware": "unknown"}
+                additional_info={"firmware": "unknown"},
             )
             db.add(device)
-            await db.flush() # Get ID
+            await db.flush()  # Get ID
 
         # Handle sensors
         # First, get existing sensors
@@ -91,7 +91,7 @@ class SensorNetworkService:
                     sensor_type=sensor_type,
                     name=f"{name} {sensor_type}",
                     unit=self._get_unit_for_type(sensor_type),
-                    is_active=True
+                    is_active=True,
                 )
                 db.add(new_sensor)
 
@@ -102,7 +102,11 @@ class SensorNetworkService:
         await db.refresh(device)
 
         # Re-fetch with sensors
-        query = select(IoTDevice).options(selectinload(IoTDevice.sensors)).where(IoTDevice.id == device.id)
+        query = (
+            select(IoTDevice)
+            .options(selectinload(IoTDevice.sensors))
+            .where(IoTDevice.id == device.id)
+        )
         result = await db.execute(query)
         device = result.scalar_one()
 
@@ -110,7 +114,11 @@ class SensorNetworkService:
 
     async def get_device(self, db: AsyncSession, device_id: str) -> dict | None:
         """Get device by ID."""
-        query = select(IoTDevice).options(selectinload(IoTDevice.sensors)).where(IoTDevice.device_db_id == device_id)
+        query = (
+            select(IoTDevice)
+            .options(selectinload(IoTDevice.sensors))
+            .where(IoTDevice.device_db_id == device_id)
+        )
         result = await db.execute(query)
         device = result.scalar_one_or_none()
         return self._device_to_dict(device) if device else None
@@ -171,7 +179,7 @@ class SensorNetworkService:
         await db.commit()
         await db.refresh(device)
         # Need to load sensors for dict conversion
-        await db.refresh(device, attribute_names=['sensors'])
+        await db.refresh(device, attribute_names=["sensors"])
 
         return self._device_to_dict(device)
 
@@ -222,7 +230,7 @@ class SensorNetworkService:
                 sensor_type=sensor,
                 name=f"{device.name} {sensor}",
                 unit=unit,
-                is_active=True
+                is_active=True,
             )
             db.add(iot_sensor)
             await db.flush()
@@ -230,11 +238,7 @@ class SensorNetworkService:
         ts = datetime.fromisoformat(timestamp.replace("Z", "+00:00")) if timestamp else _utcnow()
 
         telemetry = IoTTelemetry(
-            timestamp=ts,
-            device_id=device.id,
-            sensor_id=iot_sensor.id,
-            value=value,
-            quality="good"
+            timestamp=ts, device_id=device.id, sensor_id=iot_sensor.id, value=value, quality="good"
         )
         db.add(telemetry)
 
@@ -250,12 +254,14 @@ class SensorNetworkService:
         await self._check_alerts(db, device, iot_sensor, value)
 
         return {
-            "id": str(uuid4()), # We don't have UUID on telemetry table usually, just composite key or internal int ID.
+            "id": str(
+                uuid4()
+            ),  # We don't have UUID on telemetry table usually, just composite key or internal int ID.
             "device_id": device_id,
             "sensor": sensor,
             "value": value,
             "unit": unit,
-            "timestamp": ts.isoformat()
+            "timestamp": ts.isoformat(),
         }
 
     async def get_readings(
@@ -267,10 +273,10 @@ class SensorNetworkService:
         limit: int = 100,
     ) -> list[dict]:
         """Get sensor readings with filters."""
-        query = select(IoTTelemetry, IoTDevice, IoTSensor).join(
-            IoTDevice, IoTTelemetry.device_id == IoTDevice.id
-        ).join(
-            IoTSensor, IoTTelemetry.sensor_id == IoTSensor.id
+        query = (
+            select(IoTTelemetry, IoTDevice, IoTSensor)
+            .join(IoTDevice, IoTTelemetry.device_id == IoTDevice.id)
+            .join(IoTSensor, IoTTelemetry.sensor_id == IoTSensor.id)
         )
 
         conditions = []
@@ -295,15 +301,17 @@ class SensorNetworkService:
 
         readings = []
         for telem, dev, sens in rows:
-            readings.append({
-                "id": str(telem.timestamp.timestamp()), # Fake ID
-                "device_id": dev.device_db_id,
-                "device_name": dev.name,
-                "sensor": sens.sensor_type,
-                "value": telem.value,
-                "unit": sens.unit,
-                "timestamp": telem.timestamp.isoformat(),
-            })
+            readings.append(
+                {
+                    "id": str(telem.timestamp.timestamp()),  # Fake ID
+                    "device_id": dev.device_db_id,
+                    "device_name": dev.name,
+                    "sensor": sens.sensor_type,
+                    "value": telem.value,
+                    "unit": sens.unit,
+                    "timestamp": telem.timestamp.isoformat(),
+                }
+            )
 
         return readings
 
@@ -327,9 +335,12 @@ class SensorNetworkService:
 
         # Optimized: Fetch latest telemetry for all sensors in a single query
         # using DISTINCT ON (sensor_id) which is efficient in Postgres
-        t_query = select(IoTTelemetry).where(
-            IoTTelemetry.device_id == device.id
-        ).distinct(IoTTelemetry.sensor_id).order_by(IoTTelemetry.sensor_id, desc(IoTTelemetry.timestamp))
+        t_query = (
+            select(IoTTelemetry)
+            .where(IoTTelemetry.device_id == device.id)
+            .distinct(IoTTelemetry.sensor_id)
+            .order_by(IoTTelemetry.sensor_id, desc(IoTTelemetry.timestamp))
+        )
 
         t_result = await db.execute(t_query)
         telemetry_records = t_result.scalars().all()
@@ -347,7 +358,7 @@ class SensorNetworkService:
                     "sensor": s.sensor_type,
                     "value": t.value,
                     "unit": s.unit,
-                    "timestamp": t.timestamp.isoformat()
+                    "timestamp": t.timestamp.isoformat(),
                 }
 
         return latest
@@ -363,16 +374,18 @@ class SensorNetworkService:
         for device in devices:
             latest_map = await self.get_latest_readings(db, device.device_db_id)
             for sensor_type, reading in latest_map.items():
-                readings.append({
-                    "id": reading["id"],
-                    "device_id": device.device_db_id,
-                    "device_name": device.name,
-                    "sensor": sensor_type,
-                    "value": reading["value"],
-                    "unit": reading["unit"],
-                    "timestamp": reading["timestamp"],
-                    "trend": "stable" # Hard to calc without history
-                })
+                readings.append(
+                    {
+                        "id": reading["id"],
+                        "device_id": device.device_db_id,
+                        "device_name": device.name,
+                        "sensor": sensor_type,
+                        "value": reading["value"],
+                        "unit": reading["unit"],
+                        "timestamp": reading["timestamp"],
+                        "trend": "stable",  # Hard to calc without history
+                    }
+                )
 
         # Sort by timestamp desc
         readings.sort(key=lambda x: x["timestamp"], reverse=True)
@@ -407,7 +420,7 @@ class SensorNetworkService:
             notify_email=notify_email,
             notify_sms=notify_sms,
             notify_push=notify_push,
-            organization_id=organization_id
+            organization_id=organization_id,
         )
         db.add(rule)
         await db.commit()
@@ -415,7 +428,9 @@ class SensorNetworkService:
 
         return self._rule_to_dict(rule)
 
-    async def list_alert_rules(self, db: AsyncSession, organization_id: int | None = None, enabled_only: bool = False) -> list[dict]:
+    async def list_alert_rules(
+        self, db: AsyncSession, organization_id: int | None = None, enabled_only: bool = False
+    ) -> list[dict]:
         """List all alert rules."""
         query = select(IoTAlertRule)
 
@@ -472,15 +487,14 @@ class SensorNetworkService:
             return True
         return False
 
-    async def _check_alerts(self, db: AsyncSession, device: IoTDevice, sensor: IoTSensor, value: float):
+    async def _check_alerts(
+        self, db: AsyncSession, device: IoTDevice, sensor: IoTSensor, value: float
+    ):
         """Check if a reading triggers any alerts."""
         # Find rules that match this sensor type
         # In a real system, we'd also check device_id specificity if supported
         query = select(IoTAlertRule).where(
-            and_(
-                IoTAlertRule.sensor_type == sensor.sensor_type,
-                IoTAlertRule.enabled
-            )
+            and_(IoTAlertRule.sensor_type == sensor.sensor_type, IoTAlertRule.enabled)
         )
         result = await db.execute(query)
         rules = result.scalars().all()
@@ -491,13 +505,27 @@ class SensorNetworkService:
                 continue
 
             triggered = False
-            if rule.condition == "above" and value > rule.threshold or rule.condition == "below" and value < rule.threshold or rule.condition == "equals" and abs(value - rule.threshold) < 0.01:
+            if (
+                rule.condition == "above"
+                and value > rule.threshold
+                or rule.condition == "below"
+                and value < rule.threshold
+                or rule.condition == "equals"
+                and abs(value - rule.threshold) < 0.01
+            ):
                 triggered = True
 
             if triggered:
                 await self._create_alert_event(db, rule, device, sensor, value)
 
-    async def _create_alert_event(self, db: AsyncSession, rule: IoTAlertRule, device: IoTDevice, sensor: IoTSensor, value: float):
+    async def _create_alert_event(
+        self,
+        db: AsyncSession,
+        rule: IoTAlertRule,
+        device: IoTDevice,
+        sensor: IoTSensor,
+        value: float,
+    ):
         """Create an alert event."""
         # Check if there is already an active alert for this rule/device/sensor to avoid spam
         # For simplicity, just create new one
@@ -515,7 +543,7 @@ class SensorNetworkService:
             trigger_condition=rule.condition,
             start_time=_utcnow(),
             status="active",
-            acknowledged=False
+            acknowledged=False,
         )
         db.add(event)
         await db.commit()
@@ -531,7 +559,7 @@ class SensorNetworkService:
         query = select(IoTAlertEvent).options(
             selectinload(IoTAlertEvent.rule),
             selectinload(IoTAlertEvent.device),
-            selectinload(IoTAlertEvent.sensor)
+            selectinload(IoTAlertEvent.sensor),
         )
 
         conditions = []
@@ -567,13 +595,14 @@ class SensorNetworkService:
         await db.commit()
         await db.refresh(event)
         # Load relations for dict
-        await db.refresh(event, attribute_names=['rule', 'device', 'sensor'])
+        await db.refresh(event, attribute_names=["rule", "device", "sensor"])
 
         return self._event_to_dict(event)
 
     # Statistics
     async def get_network_stats(self, db: AsyncSession, organization_id: int | None = None) -> dict:
         """Get overall network statistics."""
+
         # Helper to apply org filter
         def filter_org(query):
             if organization_id:
@@ -584,13 +613,23 @@ class SensorNetworkService:
         device_count = await db.scalar(filter_org(select(func.count(IoTDevice.id))))
 
         # By Status
-        online_count = await db.scalar(filter_org(select(func.count(IoTDevice.id)).where(IoTDevice.status == 'online')))
-        offline_count = await db.scalar(filter_org(select(func.count(IoTDevice.id)).where(IoTDevice.status == 'offline')))
-        warning_count = await db.scalar(filter_org(select(func.count(IoTDevice.id)).where(IoTDevice.status == 'warning')))
+        online_count = await db.scalar(
+            filter_org(select(func.count(IoTDevice.id)).where(IoTDevice.status == "online"))
+        )
+        offline_count = await db.scalar(
+            filter_org(select(func.count(IoTDevice.id)).where(IoTDevice.status == "offline"))
+        )
+        warning_count = await db.scalar(
+            filter_org(select(func.count(IoTDevice.id)).where(IoTDevice.status == "warning"))
+        )
 
         # Active Alerts (Need join for organization if checking rules, but alert events have devices/rules)
         # Assuming alert rules belong to organization.
-        alert_query = select(func.count(IoTAlertEvent.id)).join(IoTAlertRule).where(not IoTAlertEvent.acknowledged)
+        alert_query = (
+            select(func.count(IoTAlertEvent.id))
+            .join(IoTAlertRule)
+            .where(not IoTAlertEvent.acknowledged)
+        )
         if organization_id:
             alert_query = alert_query.where(IoTAlertRule.organization_id == organization_id)
         active_alerts = await db.scalar(alert_query)
@@ -649,11 +688,13 @@ class SensorNetworkService:
             "battery": device.battery_level,
             "signal": device.signal_strength,
             "location": device.location_description,
-            "field_id": device.environment_id, # Mapping environment_id back to field_id for frontend
+            "field_id": device.environment_id,  # Mapping environment_id back to field_id for frontend
             "firmware": device.additional_info.get("firmware") if device.additional_info else None,
             "sensors": [s.sensor_type for s in device.sensors] if device.sensors else [],
             "last_seen": device.last_seen.isoformat() if device.last_seen else None,
-            "registered_at": device.installation_date.isoformat() if device.installation_date else None,
+            "registered_at": device.installation_date.isoformat()
+            if device.installation_date
+            else None,
         }
 
     def _rule_to_dict(self, rule: IoTAlertRule) -> dict:
@@ -669,7 +710,7 @@ class SensorNetworkService:
             "notify_email": rule.notify_email,
             "notify_sms": rule.notify_sms,
             "notify_push": rule.notify_push,
-            "created_at": None, # We don't have created_at in model, maybe additional_info?
+            "created_at": None,  # We don't have created_at in model, maybe additional_info?
         }
 
     def _event_to_dict(self, event: IoTAlertEvent) -> dict:

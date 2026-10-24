@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from app.core.config import settings
-from app.core.database import AsyncSessionLocal
+from brain.shared import AsyncSessionLocal
 from app.core.keycloak_auth import (
     KeycloakTokenError,
     is_configured_keycloak_issuer_token,

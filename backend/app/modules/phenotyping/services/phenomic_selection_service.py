@@ -4,6 +4,7 @@ High-throughput phenotyping for genomic prediction
 
 Converted to database queries per Zero Mock Data Policy.
 """
+
 from datetime import datetime
 
 from sqlalchemy import func, select
@@ -21,7 +22,7 @@ class PhenomicSelectionService:
         db: AsyncSession,
         organization_id: int,
         crop: str | None = None,
-        platform: str | None = None
+        platform: str | None = None,
     ) -> list:
         """
         Get phenomic datasets.
@@ -35,9 +36,7 @@ class PhenomicSelectionService:
         Returns:
             List of phenomic datasets
         """
-        stmt = select(PhenomicDataset).where(
-            PhenomicDataset.organization_id == organization_id
-        )
+        stmt = select(PhenomicDataset).where(PhenomicDataset.organization_id == organization_id)
 
         if crop:
             stmt = stmt.where(func.lower(PhenomicDataset.crop) == crop.lower())
@@ -59,16 +58,13 @@ class PhenomicSelectionService:
                 "traits_predicted": d.traits_predicted or [],
                 "accuracy": d.accuracy,
                 "created_at": d.created_at.isoformat() if d.created_at else None,
-                "status": d.status
+                "status": d.status,
             }
             for d in datasets
         ]
 
     async def get_dataset(
-        self,
-        db: AsyncSession,
-        organization_id: int,
-        dataset_id: str
+        self, db: AsyncSession, organization_id: int, dataset_id: str
     ) -> dict | None:
         """
         Get single dataset by ID.
@@ -85,14 +81,13 @@ class PhenomicSelectionService:
         try:
             numeric_id = int(dataset_id)
             stmt = select(PhenomicDataset).where(
-                PhenomicDataset.id == numeric_id,
-                PhenomicDataset.organization_id == organization_id
+                PhenomicDataset.id == numeric_id, PhenomicDataset.organization_id == organization_id
             )
         except ValueError:
             # Treat as dataset_code
             stmt = select(PhenomicDataset).where(
                 PhenomicDataset.dataset_code == dataset_id,
-                PhenomicDataset.organization_id == organization_id
+                PhenomicDataset.organization_id == organization_id,
             )
 
         result = await db.execute(stmt)
@@ -114,7 +109,7 @@ class PhenomicSelectionService:
             "description": d.description,
             "notes": d.notes,
             "created_at": d.created_at.isoformat() if d.created_at else None,
-            "status": d.status
+            "status": d.status,
         }
 
     async def get_models(
@@ -122,7 +117,7 @@ class PhenomicSelectionService:
         db: AsyncSession,
         organization_id: int,
         dataset_id: int | None = None,
-        status: str | None = None
+        status: str | None = None,
     ) -> list:
         """
         Get prediction models.
@@ -136,9 +131,7 @@ class PhenomicSelectionService:
         Returns:
             List of phenomic models
         """
-        stmt = select(PhenomicModel).where(
-            PhenomicModel.organization_id == organization_id
-        )
+        stmt = select(PhenomicModel).where(PhenomicModel.organization_id == organization_id)
 
         if dataset_id:
             stmt = stmt.where(PhenomicModel.dataset_id == dataset_id)
@@ -161,17 +154,12 @@ class PhenomicSelectionService:
                 "accuracy": m.accuracy,
                 "f1_score": m.f1_score,
                 "parameters": m.parameters or {},
-                "status": m.status
+                "status": m.status,
             }
             for m in models
         ]
 
-    async def get_model(
-        self,
-        db: AsyncSession,
-        organization_id: int,
-        model_id: str
-    ) -> dict | None:
+    async def get_model(self, db: AsyncSession, organization_id: int, model_id: str) -> dict | None:
         """
         Get single model by ID.
 
@@ -186,13 +174,12 @@ class PhenomicSelectionService:
         try:
             numeric_id = int(model_id)
             stmt = select(PhenomicModel).where(
-                PhenomicModel.id == numeric_id,
-                PhenomicModel.organization_id == organization_id
+                PhenomicModel.id == numeric_id, PhenomicModel.organization_id == organization_id
             )
         except ValueError:
             stmt = select(PhenomicModel).where(
                 PhenomicModel.model_code == model_id,
-                PhenomicModel.organization_id == organization_id
+                PhenomicModel.organization_id == organization_id,
             )
 
         result = await db.execute(stmt)
@@ -215,7 +202,7 @@ class PhenomicSelectionService:
             "parameters": m.parameters or {},
             "description": m.description,
             "notes": m.notes,
-            "status": m.status
+            "status": m.status,
         }
 
     async def create_upload_receipt(
@@ -268,11 +255,7 @@ class PhenomicSelectionService:
         }
 
     async def predict_traits(
-        self,
-        db: AsyncSession,
-        organization_id: int,
-        model_id: str,
-        sample_ids: list[str]
+        self, db: AsyncSession, organization_id: int, model_id: str, sample_ids: list[str]
     ) -> dict:
         """
         Predict traits for samples using a model.
@@ -294,7 +277,7 @@ class PhenomicSelectionService:
         if not model:
             return {"error": "Model not found"}
 
-        # In production, this would:
+        # A separately owned implementation would:
         # 1. Load the trained model weights
         # 2. Fetch spectral data for the samples
         # 3. Run inference
@@ -306,15 +289,11 @@ class PhenomicSelectionService:
             "sample_count": len(sample_ids),
             "status": "pending",
             "message": "Prediction requires compute infrastructure. Model found and validated.",
-            "timestamp": datetime.now().isoformat()
+            "timestamp": datetime.now().isoformat(),
         }
 
     async def get_spectral_data(
-        self,
-        db: AsyncSession,
-        organization_id: int,
-        dataset_id: str,
-        sample_id: str | None = None
+        self, db: AsyncSession, organization_id: int, dataset_id: str, sample_id: str | None = None
     ) -> dict:
         """
         Get spectral data for visualization.
@@ -343,14 +322,10 @@ class PhenomicSelectionService:
             "wavelengths": dataset["wavelengths"],
             "total_samples": dataset["samples"],
             "status": "metadata_only",
-            "message": "Spectral data stored in blob storage. Use data export API for full data."
+            "message": "Spectral data stored in blob storage. Use data export API for full data.",
         }
 
-    async def get_statistics(
-        self,
-        db: AsyncSession,
-        organization_id: int
-    ) -> dict:
+    async def get_statistics(self, db: AsyncSession, organization_id: int) -> dict:
         """
         Get phenomic selection statistics.
 
@@ -377,8 +352,7 @@ class PhenomicSelectionService:
 
         # Count deployed models
         deployed_stmt = select(func.count(PhenomicModel.id)).where(
-            PhenomicModel.organization_id == organization_id,
-            PhenomicModel.status == "deployed"
+            PhenomicModel.organization_id == organization_id, PhenomicModel.status == "deployed"
         )
         deployed_result = await db.execute(deployed_stmt)
         deployed_models = deployed_result.scalar() or 0
@@ -391,23 +365,26 @@ class PhenomicSelectionService:
         total_samples = samples_result.scalar() or 0
 
         # Get distinct platforms
-        platforms_stmt = select(PhenomicDataset.platform).where(
-            PhenomicDataset.organization_id == organization_id
-        ).distinct()
+        platforms_stmt = (
+            select(PhenomicDataset.platform)
+            .where(PhenomicDataset.organization_id == organization_id)
+            .distinct()
+        )
         platforms_result = await db.execute(platforms_stmt)
         platforms = [p[0] for p in platforms_result.fetchall()]
 
         # Get distinct crops
-        crops_stmt = select(PhenomicDataset.crop).where(
-            PhenomicDataset.organization_id == organization_id
-        ).distinct()
+        crops_stmt = (
+            select(PhenomicDataset.crop)
+            .where(PhenomicDataset.organization_id == organization_id)
+            .distinct()
+        )
         crops_result = await db.execute(crops_stmt)
         crops = [c[0] for c in crops_result.fetchall()]
 
         # Calculate average accuracy
         avg_stmt = select(func.avg(PhenomicDataset.accuracy)).where(
-            PhenomicDataset.organization_id == organization_id,
-            PhenomicDataset.accuracy.isnot(None)
+            PhenomicDataset.organization_id == organization_id, PhenomicDataset.accuracy.isnot(None)
         )
         avg_result = await db.execute(avg_stmt)
         avg_accuracy = avg_result.scalar()
@@ -419,7 +396,7 @@ class PhenomicSelectionService:
             "total_samples": total_samples,
             "platforms": platforms,
             "crops": crops,
-            "avg_accuracy": round(avg_accuracy, 2) if avg_accuracy else None
+            "avg_accuracy": round(avg_accuracy, 2) if avg_accuracy else None,
         }
 
 

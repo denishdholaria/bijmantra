@@ -2,7 +2,7 @@ import pytest
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.core.database import Base
+from brain.shared import Base
 from app.models.core import Organization
 from app.models.veena_cognitive import ReasoningTrace, UserContext, VeenaAuditLog, VeenaMemory
 from app.modules.ai.services.reevu_cognitive_service import ReevuCognitiveService

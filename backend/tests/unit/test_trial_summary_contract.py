@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from app.api.bijmantra.trials.trial_summary import (
+from app.modules.trials.api.trial_summary import (
     _build_trial_evidence_envelope,
     _derive_trial_summary_contract_metadata,
     _load_trial_numeric_records,
@@ -44,34 +44,34 @@ async def test_trial_summary_response_includes_trust_contract_metadata():
     ]
 
     with patch(
-        "app.api.bijmantra.trials.trial_summary._resolve_trial",
+        "app.modules.trials.api.trial_summary._resolve_trial",
         new=AsyncMock(return_value=trial),
     ), patch(
-        "app.api.bijmantra.trials.trial_summary._load_trial_numeric_records",
+        "app.modules.trials.api.trial_summary._load_trial_numeric_records",
         new=AsyncMock(return_value=[]),
     ), patch(
-        "app.api.bijmantra.trials.trial_summary._build_trial_info",
+        "app.modules.trials.api.trial_summary._build_trial_info",
         return_value={"trialDbId": "TRIAL-1", "trialName": "Yield Trial"},
     ), patch(
-        "app.api.bijmantra.trials.trial_summary._build_top_performers_from_interpretation",
+        "app.modules.trials.api.trial_summary._build_top_performers_from_interpretation",
         return_value=[],
     ), patch(
-        "app.api.bijmantra.trials.trial_summary._build_trait_summary",
+        "app.modules.trials.api.trial_summary._build_trait_summary",
         return_value=[],
     ), patch(
-        "app.api.bijmantra.trials.trial_summary._build_location_performance",
+        "app.modules.trials.api.trial_summary._build_location_performance",
         return_value=[],
     ), patch(
-        "app.api.bijmantra.trials.trial_summary._build_trial_statistics",
+        "app.modules.trials.api.trial_summary._build_trial_statistics",
         return_value={"grand_mean": 0.0},
     ), patch(
-        "app.api.bijmantra.trials.trial_summary._build_trial_interpretation_records",
+        "app.modules.trials.api.trial_summary._build_trial_interpretation_records",
         return_value=[],
     ), patch(
-        "app.api.bijmantra.trials.trial_summary._select_trial_baseline",
+        "app.modules.trials.api.trial_summary._select_trial_baseline",
         return_value=(None, None, None),
     ), patch(
-        "app.api.bijmantra.trials.trial_summary.phenotype_interpretation_service.build_interpretation",
+        "app.modules.trials.api.trial_summary.phenotype_interpretation_service.build_interpretation",
         return_value=interpretation,
     ):
         response = await get_trial_summary(trial_id="TRIAL-1", db=db, organization_id=1)

@@ -79,9 +79,7 @@ def _resolve_trait_query(
         return None, []
 
     exact_matches = [
-        trait
-        for trait in available_traits
-        if _normalize_text_token(trait) == normalized_requested
+        trait for trait in available_traits if _normalize_text_token(trait) == normalized_requested
     ]
     if exact_matches:
         return exact_matches[0], exact_matches

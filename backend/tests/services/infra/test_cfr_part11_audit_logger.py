@@ -6,7 +6,7 @@ import pytest
 from unittest.mock import AsyncMock, MagicMock
 from datetime import datetime, UTC
 from sqlalchemy import Column, Integer
-from app.core.database import Base
+from brain.shared import Base
 from app.modules.core.services.infra.cfr_part11_audit_logger import CFRPart11AuditLogger
 from app.models.cfr_audit import CFRLog
 

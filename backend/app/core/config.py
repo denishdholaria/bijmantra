@@ -2,11 +2,9 @@
 Application configuration using Pydantic Settings
 """
 
-import json
 import logging
 import os
 import secrets
-from pathlib import Path
 
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -23,25 +21,9 @@ from app.core.demo_dataset import (
 from app.core.demo_dataset import (
     DEMO_DATASET_VERSION as DEFAULT_DEMO_DATASET_VERSION,
 )
-from app.modules.ai.services.model_catalog import get_default_provider_model
 
 
-def _load_version_from_metrics() -> str:
-    """Load app version from metrics.json (single source of truth)"""
-    metrics_paths = [
-        Path(__file__).parent.parent.parent.parent / "metrics.json",
-    ]
-
-    for metrics_path in metrics_paths:
-        if metrics_path.exists():
-            try:
-                with open(metrics_path) as f:
-                    metrics = json.load(f)
-                    return metrics.get("version", {}).get("app", "0.2.0")
-            except (OSError, json.JSONDecodeError):
-                continue
-
-    return "0.2.0"  # Failsafe default
+PROTOTYPE_APP_VERSION = "0.0.0-prototype"
 
 
 class Settings(BaseSettings):
@@ -49,7 +31,7 @@ class Settings(BaseSettings):
 
     # Application
     APP_NAME: str = "Bijmantra"
-    APP_VERSION: str = _load_version_from_metrics()
+    APP_VERSION: str = PROTOTYPE_APP_VERSION
     BRAPI_VERSION: str = "2.1"
     ENVIRONMENT: str = "development"
     DEBUG: bool = False  # Set to False in production
@@ -61,7 +43,7 @@ class Settings(BaseSettings):
     POSTGRES_SERVER: str = "localhost"
     POSTGRES_PORT: int = 5432
     POSTGRES_USER: str = "bijmantra_user"
-    POSTGRES_PASSWORD: str = "changeme_in_production"
+    POSTGRES_PASSWORD: str = "local_development_only"
     POSTGRES_DB: str = "bijmantra_db"
     USE_SQLITE: bool = False
 
@@ -95,12 +77,26 @@ class Settings(BaseSettings):
     MINIO_BUCKET_METADATA: str = "bijmantra-metadata"
     MINIO_USE_SSL: bool = False
 
+    # Scientific compute cell (authoritative REML/BLUP numerics live here;
+    # the legacy backend submits jobs but never computes estimates itself)
+    COMPUTE_CELL_GATEWAY_URL: str = "http://127.0.0.1:8086"
+    COMPUTE_CELL_TIMEOUT_SECONDS: float = 120.0
+
+    # Rust domain cells (authoritative biological facts live here; the
+    # legacy backend orchestrates reads but never stores or resolves
+    # pedigree lineage itself). Breeding owns cross/progeny parentage;
+    # germplasm owns accession identity (number -> public id lookup).
+    BREEDING_CELL_GATEWAY_URL: str = "http://127.0.0.1:8087"
+    GERMPLASM_CELL_GATEWAY_URL: str = "http://127.0.0.1:8082"
+    RUST_CELL_TIMEOUT_SECONDS: float = 60.0
+
     # Security
     # CRITICAL: SECRET_KEY must be set via environment variable in production
     # Generate with: python -c "import secrets; print(secrets.token_urlsafe(64))"
     SECRET_KEY: str = ""
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+    REFRESH_TOKEN_EXPIRE_MINUTES: int = 480
     LEGACY_SSO_ENABLED: bool = False
     KEYCLOAK_ENABLED: bool = False
     KEYCLOAK_ISSUER: str = "http://localhost:8084/realms/bijmantra"
@@ -125,7 +121,7 @@ class Settings(BaseSettings):
                     "CRITICAL: SECRET_KEY must be set in production! "
                     'Generate with: python -c "import secrets; print(secrets.token_urlsafe(64))"'
                 )
-            if self.POSTGRES_PASSWORD == "changeme_in_production":
+            if self.POSTGRES_PASSWORD == "local_development_only":
                 raise ValueError("CRITICAL: POSTGRES_PASSWORD must be set in production!")
             if self.MINIO_ROOT_PASSWORD == "minioadmin123":
                 raise ValueError("CRITICAL: MINIO_ROOT_PASSWORD must be set in production!")
@@ -187,8 +183,6 @@ class Settings(BaseSettings):
     BACKEND_PORT: int = 8000
     FRONTEND_PORT: int = 5656
     VITE_API_BASE_URL: str = "http://localhost:8000"
-    DEVELOPER_CONTROL_PLANE_RUNTIME_ARTIFACTS_DIR: str | None = None
-
     # Meilisearch (optional search engine)
     MEILISEARCH_HOST: str = "http://localhost:7700"
     MEILISEARCH_API_KEY: str = ""
@@ -198,28 +192,36 @@ class Settings(BaseSettings):
 
     # AI / LLM Configuration
     GROQ_API_KEY: str | None = None
-    GROQ_MODEL: str = get_default_provider_model("groq", "meta-llama/llama-4-scout-17b-16e-instruct")
+    GROQ_MODEL: str = "meta-llama/llama-4-scout-17b-16e-instruct"
 
     OLLAMA_HOST: str = "http://localhost:11434"
-    OLLAMA_MODEL: str = get_default_provider_model("ollama", "llama3.2:3b")
+    OLLAMA_MODEL: str = "llama3.2:3b"
 
     GOOGLE_AI_KEY: str | None = None
-    GOOGLE_MODEL: str = get_default_provider_model("google", "gemini-flash-latest")
+    GOOGLE_MODEL: str = "gemini-flash-latest"
 
     OPENAI_API_KEY: str | None = None
-    OPENAI_MODEL: str = get_default_provider_model("openai", "gpt-4.1-mini")
+    OPENAI_MODEL: str = "gpt-4.1-mini"
 
     ANTHROPIC_API_KEY: str | None = None
-    ANTHROPIC_MODEL: str = get_default_provider_model("anthropic", "claude-3-7-sonnet-latest")
+    ANTHROPIC_MODEL: str = "claude-3-7-sonnet-latest"
 
     HUGGINGFACE_API_KEY: str | None = None
-    HF_MODEL: str = get_default_provider_model("huggingface", "mistralai/Mistral-7B-Instruct-v0.2")
+    HF_MODEL: str = "mistralai/Mistral-7B-Instruct-v0.2"
 
     FUNCTIONGEMMA_API_KEY: str | None = None
 
+    # OpenCode Zen Big Pickle (OpenAI-compatible). BYOK-only by default:
+    # leave empty until configured via AI Settings UI. `public` enables the
+    # instant free tier (rate-limited, data may train models), a real Zen key
+    # raises limits. See https://opencode.ai/docs/zen
+    OPENCODE_ZEN_API_KEY: str | None = None
+    OPENCODE_ZEN_MODEL: str = "big-pickle"
+    OPENCODE_ZEN_BASE_URL: str = "https://opencode.ai/zen/v1"
+
     # NVIDIA NIM (OpenAI-compatible inference endpoint)
     NVIDIA_API_KEY: str | None = None
-    NIM_MODEL: str = get_default_provider_model("nvidia_nim", "meta/llama-3.1-70b-instruct")
+    NIM_MODEL: str = "meta/llama-3.1-70b-instruct"
     NIM_BASE_URL: str = "https://integrate.api.nvidia.com/v1"
 
     MEM0_ENABLED: bool = False
@@ -231,8 +233,6 @@ class Settings(BaseSettings):
     REEVU_LLM_PROVIDER: str | None = None
     REEVU_EMBEDDING_DETECTION_ENABLED: bool = False
     VEENA_LLM_PROVIDER: str | None = None
-
-    JULES_API_KEY: str | None = None
 
     # Weather API (Open-Meteo does not require a key)
     # GOOGLE_MAPS_API_KEY: Optional[str] = None

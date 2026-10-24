@@ -1,5 +1,5 @@
 """
-Secret value encryption utilities (ADR-004).
+Secret value encryption utilities.
 
 Provides Fernet symmetric encryption for secrets stored in the database
 (e.g. provider API keys in ai_configuration).

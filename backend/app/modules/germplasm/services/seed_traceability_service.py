@@ -37,7 +37,7 @@ class SeedTraceabilityService:
     """Service for seed lot traceability and chain of custody"""
 
     def __init__(self):
-        # In-memory storage (replace with database in production)
+        # Legacy in-memory storage; destination persistence remains unowned.
         self.seed_lots: dict[str, dict] = {}
         self.events: dict[str, list[dict]] = {}
         self.certifications: dict[str, list[dict]] = {}
@@ -144,11 +144,15 @@ class SeedTraceabilityService:
         self.transfers[lot_id] = []
 
         # Record registration event
-        self.record_event(lot_id, TraceabilityEventType.HARVEST, {
-            "description": "Seed lot registered",
-            "quantity_kg": quantity_kg,
-            "location": production_location,
-        })
+        self.record_event(
+            lot_id,
+            TraceabilityEventType.HARVEST,
+            {
+                "description": "Seed lot registered",
+                "quantity_kg": quantity_kg,
+                "location": production_location,
+            },
+        )
 
         return lot
 
@@ -193,7 +197,9 @@ class SeedTraceabilityService:
         event = {
             "event_id": str(uuid4()),
             "lot_id": lot_id,
-            "event_type": event_type.value if isinstance(event_type, TraceabilityEventType) else event_type,
+            "event_type": event_type.value
+            if isinstance(event_type, TraceabilityEventType)
+            else event_type,
             "timestamp": datetime.now().isoformat(),
             "operator_id": operator_id,
             "operator_name": operator_name,
@@ -249,11 +255,15 @@ class SeedTraceabilityService:
         self.certifications[lot_id].append(cert)
 
         # Record certification event
-        self.record_event(lot_id, TraceabilityEventType.CERTIFICATION, {
-            "cert_type": cert_type,
-            "cert_number": cert_number,
-            "issuing_authority": issuing_authority,
-        })
+        self.record_event(
+            lot_id,
+            TraceabilityEventType.CERTIFICATION,
+            {
+                "cert_type": cert_type,
+                "cert_number": cert_number,
+                "issuing_authority": issuing_authority,
+            },
+        )
 
         return cert
 
@@ -302,13 +312,21 @@ class SeedTraceabilityService:
         lot["current_quantity_kg"] -= quantity_kg
 
         # Record event
-        event_type = TraceabilityEventType.SALE if transfer_type == "sale" else TraceabilityEventType.TRANSFER
-        self.record_event(lot_id, event_type, {
-            "from": from_entity_name,
-            "to": to_entity_name,
-            "quantity_kg": quantity_kg,
-            "transfer_type": transfer_type,
-        })
+        event_type = (
+            TraceabilityEventType.SALE
+            if transfer_type == "sale"
+            else TraceabilityEventType.TRANSFER
+        )
+        self.record_event(
+            lot_id,
+            event_type,
+            {
+                "from": from_entity_name,
+                "to": to_entity_name,
+                "quantity_kg": quantity_kg,
+                "transfer_type": transfer_type,
+            },
+        )
 
         return transfer
 
@@ -325,13 +343,15 @@ class SeedTraceabilityService:
         current_lot = self.seed_lots[lot_id]
 
         while current_lot:
-            lineage.append({
-                "lot_id": current_lot["lot_id"],
-                "variety_name": current_lot["variety_name"],
-                "seed_class": current_lot["seed_class"],
-                "production_year": current_lot["production_year"],
-                "producer_name": current_lot["producer_name"],
-            })
+            lineage.append(
+                {
+                    "lot_id": current_lot["lot_id"],
+                    "variety_name": current_lot["variety_name"],
+                    "seed_class": current_lot["seed_class"],
+                    "production_year": current_lot["production_year"],
+                    "producer_name": current_lot["producer_name"],
+                }
+            )
 
             parent_id = current_lot.get("parent_lot_id")
             current_lot = self.seed_lots.get(parent_id) if parent_id else None
@@ -347,13 +367,15 @@ class SeedTraceabilityService:
         descendants = []
         for lot in self.seed_lots.values():
             if lot.get("parent_lot_id") == lot_id:
-                descendants.append({
-                    "lot_id": lot["lot_id"],
-                    "variety_name": lot["variety_name"],
-                    "seed_class": lot["seed_class"],
-                    "production_year": lot["production_year"],
-                    "quantity_kg": lot["current_quantity_kg"],
-                })
+                descendants.append(
+                    {
+                        "lot_id": lot["lot_id"],
+                        "variety_name": lot["variety_name"],
+                        "seed_class": lot["seed_class"],
+                        "production_year": lot["production_year"],
+                        "quantity_kg": lot["current_quantity_kg"],
+                    }
+                )
         return descendants
 
     def generate_qr_data(self, lot_id: str) -> dict:

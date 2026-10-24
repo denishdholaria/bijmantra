@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 
 from sqlalchemy import text
 
-from app.core.database import AsyncSessionLocal
+from brain.shared import AsyncSessionLocal
 
 
 async def create_demo_data():

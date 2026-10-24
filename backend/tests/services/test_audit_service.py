@@ -17,7 +17,7 @@ class TestAuditServiceDiff(unittest.TestCase):
             'sqlalchemy.future': MagicMock(),
             'sqlalchemy.orm': MagicMock(),
             'pydantic': MagicMock(),
-            'app.models.base': MagicMock(),
+            'brain.shared': MagicMock(),
         }
 
         # Start patching
@@ -38,9 +38,9 @@ class TestAuditServiceDiff(unittest.TestCase):
         sys.modules['pydantic'].BaseModel = MagicMock
         sys.modules['pydantic'].ConfigDict = MagicMock
 
-        # Ensure app.models.base has Base
+        # Ensure brain.shared has Base
         # Base needs to be a class that can be inherited from (or MagicMock)
-        sys.modules['app.models.base'].Base = MagicMock
+        sys.modules['brain.shared'].Base = MagicMock
 
         # Import the function to be tested
         # We do this inside setUpClass to ensure mocks are active

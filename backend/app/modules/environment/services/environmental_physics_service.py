@@ -23,14 +23,11 @@ class EnvironmentalPhysicsService:
         "Wheat": 0.0,
         "Rice": 10.0,
         "Cotton": 15.6,
-        "Sorghum": 10.0
+        "Sorghum": 10.0,
     }
 
     async def sync_todays_weather(
-        self,
-        db: AsyncSession,
-        location_id: int,
-        crop_base_temp: float = 10.0
+        self, db: AsyncSession, location_id: int, crop_base_temp: float = 10.0
     ) -> EnvironmentalUnit:
         """
         Fetch today's forecast (Max/Min Temp) from Open-Meteo and record GDD.
@@ -41,29 +38,27 @@ class EnvironmentalPhysicsService:
             raise ValueError(f"Location {location_id} not found")
 
         if not location.latitude or not location.longitude:
-             raise ValueError("Location missing coordinates (lat/long)")
+            raise ValueError("Location missing coordinates (lat/long)")
 
         # 2. Fetch Forecast (Open-Meteo)
         # Request 1 day to get today's data
         forecast_data = await weather_client.get_forecast(
-            location.latitude,
-            location.longitude,
-            days=1
+            location.latitude, location.longitude, days=1
         )
 
         # 3. Parse Response (Open-Meteo structure)
         # { "daily": { "temperature_2m_max": [25.5], "temperature_2m_min": [15.2], ... } }
         daily = forecast_data.get("daily", {})
         if not daily or "temperature_2m_max" not in daily:
-             raise RuntimeError("No daily forecast data returned from Open-Meteo")
+            raise RuntimeError("No daily forecast data returned from Open-Meteo")
 
         # Open-Meteo returns lists. Index 0 is today.
         t_max = daily["temperature_2m_max"][0]
         t_min = daily["temperature_2m_min"][0]
-        day_length_s = daily.get("daylight_duration", [None])[0] # Seconds
+        day_length_s = daily.get("daylight_duration", [None])[0]  # Seconds
 
         if t_max is None or t_min is None:
-             raise ValueError("Incomplete temperature data from API")
+            raise ValueError("Incomplete temperature data from API")
 
         # Convert day length to hours if available
         day_length_hours = None
@@ -78,15 +73,11 @@ class EnvironmentalPhysicsService:
             t_max=float(t_max),
             t_min=float(t_min),
             day_length=day_length_hours,
-            crop_base_temp=crop_base_temp
+            crop_base_temp=crop_base_temp,
         )
 
     async def calculate_gdd(
-        self,
-        t_max: float,
-        t_min: float,
-        t_base: float = 10.0,
-        _method: str = "standard"
+        self, t_max: float, t_min: float, t_base: float = 10.0, _method: str = "standard"
     ) -> float:
         """
         Calculate Growing Degree Days (GDD) for a single day.
@@ -106,11 +97,7 @@ class EnvironmentalPhysicsService:
 
         return max(0.0, gdd)
 
-    async def calculate_ptu(
-        self,
-        gdd: float,
-        day_length_hours: float
-    ) -> float:
+    async def calculate_ptu(self, gdd: float, day_length_hours: float) -> float:
         """
         Calculate Photothermal Units (PTU).
         PTU = GDD * Day Length
@@ -121,7 +108,7 @@ class EnvironmentalPhysicsService:
     async def calculate_soil_moisture(
         self,
         soil_profile: SoilProfile,
-        matric_potential: float # h (cm, negative for suction)
+        matric_potential: float,  # h (cm, negative for suction)
     ) -> float:
         """
         Calculate Soil Moisture Content (theta) using Van Genuchten (1980) equation.
@@ -154,7 +141,7 @@ class EnvironmentalPhysicsService:
         t_max: float,
         t_min: float,
         day_length: float | None = None,
-        crop_base_temp: float = 10.0
+        crop_base_temp: float = 10.0,
     ) -> EnvironmentalUnit:
         """
         Calculate and save environmental indices for a day.
@@ -173,13 +160,14 @@ class EnvironmentalPhysicsService:
             date_calculated=date_record,
             gdd_accumulated=gdd,
             ptu_accumulated=ptu,
-            source_model="standard_physics"
+            source_model="standard_physics",
         )
 
         db.add(record)
         await db.commit()
         await db.refresh(record)
         return record
+
 
 # Global instance
 environmental_service = EnvironmentalPhysicsService()

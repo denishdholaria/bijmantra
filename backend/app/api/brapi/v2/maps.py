@@ -10,8 +10,8 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_active_user
-from app.middleware.tenant_context import get_tenant_db
+from brain.shared import get_current_active_user
+from brain.shared import get_tenant_db
 from app.models.core import User
 from app.models.genotyping import GenomeMap, LinkageGroup
 from app.schemas.genotyping import GenomeMap as GenomeMapSchema
@@ -23,7 +23,7 @@ from app.modules.spatial.services.maps_service import maps_service
 router = APIRouter()
 
 
-# DEPRECATED (ADR-005): Use schemas.brapi.BrAPIResponse[T] instead of this local helper.
+# DEPRECATED: Use schemas.brapi.BrAPIResponse[T] instead of this local helper.
 def brapi_response(result: Any, page: int = 0, page_size: int = 1000, total: int = None) -> dict:
     """Wraps a result in the standard BrAPI response format."""
     if isinstance(result, list):

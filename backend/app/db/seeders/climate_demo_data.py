@@ -20,7 +20,7 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.database import AsyncSessionLocal
+from brain.shared import AsyncSessionLocal
 from app.models.climate.carbon_monitoring import CarbonMeasurement, CarbonStock
 from app.models.climate.emissions import EmissionFactor, EmissionSource, VarietyFootprint
 from app.models.climate.impact_metrics import (

@@ -12,11 +12,8 @@ See:
 - app/startup/routes.py - Route registration
 """
 
-import asyncio
-import json
 import logging
 from datetime import UTC, datetime
-from pathlib import Path
 
 from fastapi import Request
 from fastapi.openapi.docs import (
@@ -31,6 +28,7 @@ from app.core.config import settings
 from app.startup.config import create_app, mount_socketio
 from app.startup.middleware import configure_all_middleware
 from app.startup.routes import register_all_routes
+
 
 logger = logging.getLogger(__name__)
 
@@ -129,7 +127,7 @@ async def root():
 
 async def _probe_postgres_health() -> dict:
     """Probe PostgreSQL health."""
-    from app.core.database import engine
+    from brain.shared import engine
 
     try:
         async with engine.connect() as conn:
@@ -209,7 +207,7 @@ async def _probe_task_queue_health() -> dict:
 @app.get("/health")
 async def health_check():
     """
-    Dependency-aware health endpoint (ADR-003).
+    Dependency-aware health endpoint.
 
     Probes core runtime dependencies and reports overall status:
       - healthy:  all dependencies reachable
@@ -239,79 +237,15 @@ async def health_check():
     }
 
 
-def _load_metrics_sync(path: Path) -> dict[str, int]:
-    """Helper to load API metrics synchronously for offloading to a thread."""
-    with open(path) as f:
-        metrics = json.load(f)
-
-    api_metrics = metrics.get("api", {})
-    brapi_published_endpoints = api_metrics.get(
-        "brapiPublishedEndpoints",
-        201,
-    )
-    brapi_exposed_endpoints = api_metrics.get(
-        "brapiExposedEndpoints",
-        api_metrics.get("brapiEndpoints", brapi_published_endpoints),
-    )
-    return {
-        "totalEndpoints": api_metrics.get("totalEndpoints", 1728),
-        "brapiEndpoints": brapi_exposed_endpoints,
-        "brapiPublishedEndpoints": brapi_published_endpoints,
-        "brapiExposedEndpoints": brapi_exposed_endpoints,
-        "brapiCoverage": api_metrics.get("brapiCoverage", 100),
-    }
-
-
 @app.get("/api/stats")
 async def api_stats():
-    """API statistics and version info - reads from metrics.json with failsafe"""
-    repo_root = Path(__file__).resolve().parents[2]
-    metrics_paths = [
-        repo_root / "metrics.json",
-    ]
-
-    api_metrics = {
-        "totalEndpoints": 1728,
-        "brapiEndpoints": 201,
-        "brapiPublishedEndpoints": 201,
-        "brapiExposedEndpoints": 201,
-        "brapiCoverage": 100,
-    }
-
-    for metrics_path in metrics_paths:
-        if metrics_path.exists():
-            try:
-                # Offload blocking I/O and JSON parsing to a thread
-                api_metrics = await asyncio.to_thread(_load_metrics_sync, metrics_path)
-                break
-            except (OSError, json.JSONDecodeError):
-                continue
-
+    """Return compact prototype identity without repository-completion claims."""
     return {
         "name": "Bijmantra API",
         "version": settings.APP_VERSION,
         "brapi_version": settings.BRAPI_VERSION,
-        "total_endpoints": api_metrics["totalEndpoints"],
-        "brapi_endpoints": api_metrics["brapiEndpoints"],
-        "brapi_published_endpoints": api_metrics["brapiPublishedEndpoints"],
-        "brapi_exposed_endpoints": api_metrics["brapiExposedEndpoints"],
-        "brapi_coverage": api_metrics["brapiCoverage"],
-        "modules": [
-            "Authentication", "BrAPI Core", "BrAPI IoT Extension", "Compute Engine", "AI Insights",
-            "Vector Store", "Weather", "Veena AI", "Cross Prediction",
-            "Integration Hub", "Event Bus", "Task Queue", "Field Environment",
-            "Voice", "G×E Analysis", "GWAS", "Bioinformatics", "Pedigree",
-            "Phenotype", "MAS", "Trial Design", "Seed Inventory", "Crop Calendar",
-            "Data Export", "Quality Control", "Germplasm Passport", "Trait Ontology",
-            "Nursery Management", "Seed Traceability", "Variety Licensing",
-            "Selection Index", "Genetic Gain", "Harvest Management", "Resource Management",
-            "Spatial Analysis", "Breeding Value", "Disease Resistance", "Abiotic Stress",
-            "Dispatch Management", "Seed Processing", "Sensor Networks", "Community Forums",
-            "Sun-Earth Systems", "Space Research", "Vision Training Ground",
-            "RAKSHAKA Self-Healing", "PRAHARI Defense", "CHAITANYA Orchestrator", "Security Audit",
-            "DevGuru PhD Mentor"
-        ],
-        "status": "operational",
+        "lifecycle": "prototype",
+        "status": "development",
     }
 
 
@@ -343,10 +277,16 @@ async def serverinfo():
 
 register_all_routes(app)
 
+# Brain: wire self-contained modules (manifest-driven)
+from brain.wiring import register_modules
+
+register_modules(app, base_prefix="/api/v2")
+
 # =============================================================================
 # MAIN ENTRY POINT
 # =============================================================================
 
 if __name__ == "__main__":
     import uvicorn
+
     uvicorn.run("app.main:app", host="0.0.0.0", port=8000, reload=True)

@@ -10,10 +10,11 @@ Quality checks on the evidence envelope:
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 import math
+from datetime import UTC, datetime
 
 from app.schemas.reevu_envelope import EvidenceRef, ReevuEnvelope
+
 
 # ── tunables ──────────────────────────────────────────────────────────
 DEFAULT_MAX_AGE_SECONDS: float = 86_400  # 24 hours
@@ -43,9 +44,9 @@ def validate_freshness(
             return f"invalid_retrieved_at:{ref.entity_id}"
 
         if parsed.tzinfo is None:
-            parsed = parsed.replace(tzinfo=timezone.utc)
+            parsed = parsed.replace(tzinfo=UTC)
 
-        age_seconds = (datetime.now(timezone.utc) - parsed).total_seconds()
+        age_seconds = (datetime.now(UTC) - parsed).total_seconds()
         if age_seconds < -MAX_FUTURE_SKEW_SECONDS:
             return f"future_evidence_timestamp:{ref.entity_id}"
         if age_seconds > max_age_seconds:
@@ -105,7 +106,11 @@ def validate_all(
             prior_source_type = source_type_by_entity.get(normalized_entity_id)
             if prior_source_type is None:
                 source_type_by_entity[normalized_entity_id] = normalized_source_type
-            elif prior_source_type and normalized_source_type and prior_source_type != normalized_source_type:
+            elif (
+                prior_source_type
+                and normalized_source_type
+                and prior_source_type != normalized_source_type
+            ):
                 flags.add(f"conflicting_source_type:{normalized_entity_id}")
 
             if normalized_source_type and normalized_query_method:
@@ -124,7 +129,7 @@ def validate_all(
                         normalized_retrieved_at.replace("Z", "+00:00")
                     )
                     if parsed_retrieved_at.tzinfo is None:
-                        parsed_retrieved_at = parsed_retrieved_at.replace(tzinfo=timezone.utc)
+                        parsed_retrieved_at = parsed_retrieved_at.replace(tzinfo=UTC)
                 except ValueError:
                     parsed_retrieved_at = None
 
@@ -134,7 +139,9 @@ def validate_all(
                     if prior_retrieved_at is None:
                         retrieved_at_by_key[key] = parsed_retrieved_at
                     else:
-                        drift_seconds = abs((prior_retrieved_at - parsed_retrieved_at).total_seconds())
+                        drift_seconds = abs(
+                            (prior_retrieved_at - parsed_retrieved_at).total_seconds()
+                        )
                         if drift_seconds > MAX_FUTURE_SKEW_SECONDS:
                             flags.add(
                                 f"conflicting_retrieved_at:{normalized_entity_id}:{normalized_source_type}"

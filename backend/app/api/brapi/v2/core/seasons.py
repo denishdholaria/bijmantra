@@ -1,19 +1,19 @@
 """
 BrAPI Core - Seasons endpoints
 
-Database-backed implementation for production use.
+Database-backed implementation retained in the legacy Python prototype.
 """
 
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_organization_id
+from brain.shared import get_organization_id
 from app.core.config import settings
-from app.middleware.tenant_context import get_tenant_db
+from brain.shared import get_tenant_db
+from app.modules.core.services.seasons.seasons_service import season_service
 from app.schemas.brapi import BrAPIResponse, Metadata, Pagination, Status
 from app.schemas.core import Season, SeasonCreate, SeasonUpdate
-from app.modules.core.services.seasons.seasons_service import season_service
 
 
 router = APIRouter()

@@ -25,6 +25,7 @@ import pandas as pd
 # Try importing patsy for robust formula parsing
 try:
     import patsy
+
     PATSY_AVAILABLE = True
 except ImportError:
     PATSY_AVAILABLE = False
@@ -35,6 +36,7 @@ logger = logging.getLogger(__name__)
 @dataclass
 class MixedModelResult:
     """Result from mixed model analysis"""
+
     formula: str
     fixed_effects: pd.DataFrame  # BLUEs, SE, p-values
     random_effects: pd.DataFrame  # BLUPs, SE
@@ -58,9 +60,13 @@ class MixedModelService:
 
     def __init__(self):
         if not PATSY_AVAILABLE:
-            logger.warning("Patsy not found. Falling back to custom formula parser (limited syntax).")
+            logger.warning(
+                "Patsy not found. Falling back to custom formula parser (limited syntax)."
+            )
 
-    def _parse_formula_custom(self, formula: str, data: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    def _parse_formula_custom(
+        self, formula: str, data: pd.DataFrame
+    ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
         """
         Custom lightweight parser for R-style formulas.
         Supports: y ~ x1 + x2 + (1|z1) + (1|z2)
@@ -114,7 +120,7 @@ class MixedModelService:
                 continue
 
             if term not in data.columns:
-                 raise KeyError(f"Fixed effect '{term}' not found in data")
+                raise KeyError(f"Fixed effect '{term}' not found in data")
 
             # If numeric, add as is
             if pd.api.types.is_numeric_dtype(data[term]):
@@ -132,10 +138,10 @@ class MixedModelService:
 
         for term in random_terms:
             if term not in data.columns:
-                 raise KeyError(f"Random effect '{term}' not found in data")
+                raise KeyError(f"Random effect '{term}' not found in data")
 
             # Get dummies for all levels
-            dummies = pd.get_dummies(data[term], prefix=term) # , sparse=True?
+            dummies = pd.get_dummies(data[term], prefix=term)  # , sparse=True?
             dummies = dummies.astype(float)
             Z = pd.concat([Z, dummies], axis=1)
 
@@ -147,7 +153,9 @@ class MixedModelService:
 
         return y, X, Z
 
-    def _parse_formula_patsy(self, formula: str, data: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    def _parse_formula_patsy(
+        self, formula: str, data: pd.DataFrame
+    ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
         """
         Parse formula using Patsy (robust).
         Handles complex syntax like C(Genotype), interactions, etc.
@@ -176,7 +184,7 @@ class MixedModelService:
         fixed_formula = f"{lhs} ~ {fixed_rhs}"
 
         # Build Fixed X matrix
-        y, X = patsy.dmatrices(fixed_formula, data, return_type='dataframe')
+        y, X = patsy.dmatrices(fixed_formula, data, return_type="dataframe")
 
         # Build Random Z matrix
         # For simple random intercepts (1|Group), Z is just dummy matrix of Group
@@ -195,24 +203,31 @@ class MixedModelService:
                 if group in data.columns:
                     # Cast to categorical string to ensure discrete levels
                     # But patsy syntax C() handles this
-                    z_part = patsy.dmatrix(f"0 + C({group})", data, return_type='dataframe')
+                    z_part = patsy.dmatrix(f"0 + C({group})", data, return_type="dataframe")
                     # Rename info to be pretty
-                    z_part.columns = [c.replace("C(", "").replace(")", "").replace("[", "").replace("]", ".") for c in z_part.columns]
+                    z_part.columns = [
+                        c.replace("C(", "").replace(")", "").replace("[", "").replace("]", ".")
+                        for c in z_part.columns
+                    ]
                     Z_parts.append(z_part)
                 else:
                     raise KeyError(f"Grouping variable '{group}' not found")
             else:
                 # Random Slope (e.g. Days|Subject)
-                logger.warning(f"Random slopes ({expr}|{group}) not strictly supported in this version. Treating as intercept.")
+                logger.warning(
+                    f"Random slopes ({expr}|{group}) not strictly supported in this version. Treating as intercept."
+                )
                 # Fallback to intercept logic for now or implement row-wise product
-                z_part = patsy.dmatrix(f"0 + C({group})", data, return_type='dataframe')
+                z_part = patsy.dmatrix(f"0 + C({group})", data, return_type="dataframe")
                 Z_parts.append(z_part)
 
         Z = pd.concat(Z_parts, axis=1) if Z_parts else pd.DataFrame(index=data.index)
 
         return pd.DataFrame(y), X, Z
 
-    def parse_formula(self, formula: str, data: pd.DataFrame | list[dict]) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    def parse_formula(
+        self, formula: str, data: pd.DataFrame | list[dict]
+    ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
         """
         Main entry point for formula parsing.
         """
@@ -224,11 +239,7 @@ class MixedModelService:
             return self._parse_formula_custom(formula, df)
 
     def solve_mme(
-        self,
-        y: pd.DataFrame,
-        X: pd.DataFrame,
-        Z: pd.DataFrame,
-        weights: np.ndarray | None = None
+        self, y: pd.DataFrame, X: pd.DataFrame, Z: pd.DataFrame, weights: np.ndarray | None = None
     ) -> dict[str, Any]:
         """
         Solve Henderson's Mixed Model Equations (MME).
@@ -264,38 +275,37 @@ class MixedModelService:
             fixed_effects=X_np,
             random_effects=Z_np,
             relationship_matrix=A,
-            method="ai-reml" # Asymptotic Information REML
+            method="ai-reml",  # Asymptotic Information REML
         )
 
-        var_a = reml_res.var_additive # Random effect variance (Vg)
-        var_e = reml_res.var_residual # Residual variance (Ve)
+        var_a = reml_res.var_additive  # Random effect variance (Vg)
+        var_e = reml_res.var_residual  # Residual variance (Ve)
 
         # 2. Solve MME with estimated variances
         blup_res = compute_engine.compute_blup(
             phenotypes=y_np,
             fixed_effects=X_np,
             random_effects=Z_np,
-            relationship_matrix_inv=np.linalg.inv(A), # I inverse is I
+            relationship_matrix_inv=np.linalg.inv(A),  # I inverse is I
             var_additive=var_a,
-            var_residual=var_e
+            var_residual=var_e,
         )
 
         # 3. Format Results
 
         # Fixed Effects (BLUEs)
-        blues = pd.DataFrame({
-            "term": X.columns,
-            "estimate": blup_res.fixed_effects,
-            # SE/p-values would come from inverse of LHS (C matrix) diagonals
-            # Ideally compute_engine should return C_inverse or SEs.
-            # For now, placeholder or basic calc if engine doesn't expose SE
-        })
+        blues = pd.DataFrame(
+            {
+                "term": X.columns,
+                "estimate": blup_res.fixed_effects,
+                # SE/p-values would come from inverse of LHS (C matrix) diagonals
+                # Ideally compute_engine should return C_inverse or SEs.
+                # For now, placeholder or basic calc if engine doesn't expose SE
+            }
+        )
 
         # Random Effects (BLUPs)
-        blups = pd.DataFrame({
-            "term": Z.columns,
-            "estimate": blup_res.breeding_values
-        })
+        blups = pd.DataFrame({"term": Z.columns, "estimate": blup_res.breeding_values})
 
         # Residuals
         # ε = y - Xβ - Zu
@@ -308,20 +318,16 @@ class MixedModelService:
             "variance_components": {
                 "var_random": var_a,
                 "var_residual": var_e,
-                "heritability": reml_res.heritability
+                "heritability": reml_res.heritability,
             },
             "fitted": fitted.tolist(),
             "residuals": residuals.tolist(),
             "converged": reml_res.converged,
-            "iterations": reml_res.iterations
+            "iterations": reml_res.iterations,
         }
 
     def analyze_rcbd(
-        self,
-        data: list[dict],
-        trait: str,
-        genotype_col: str = "genotype",
-        block_col: str = "block"
+        self, data: list[dict], trait: str, genotype_col: str = "genotype", block_col: str = "block"
     ) -> dict[str, Any]:
         """
         Preset for Randomized Complete Block Design.
@@ -350,7 +356,7 @@ class MixedModelService:
         trait: str,
         genotype_col: str = "genotype",
         rep_col: str = "rep",
-        block_col: str = "block"
+        block_col: str = "block",
     ) -> dict[str, Any]:
         """
         Preset for Alpha-Lattice Design.
@@ -366,6 +372,7 @@ class MixedModelService:
         formula = f"{trait} ~ {genotype_col} + {rep_col} + (1|_nested_block)"
         y, X, Z = self.parse_formula(formula, df)
         return self.solve_mme(y, X, Z)
+
 
 # Global Instance
 mixed_model_service = MixedModelService()

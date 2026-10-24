@@ -201,7 +201,9 @@ class MolecularBreedingService:
             "total_schemes": len(schemes),
             "active_schemes": len([s for s in schemes if s.get("status") == "active"]),
             "total_lines": len(lines),
-            "fixed_lines": len([line for line in lines if line.get("foreground_status") == "fixed"]),
+            "fixed_lines": len(
+                [line for line in lines if line.get("foreground_status") == "fixed"]
+            ),
             "target_genes": len(target_genes),
             "avg_progress": round(avg_progress, 1),
             "by_type": {

@@ -77,7 +77,7 @@ class SecurityMiddleware(BaseHTTPMiddleware):
             # Check rate limiting
             rate_limit = threat_responder.get_rate_limit(client_ip)
             if rate_limit:
-                # Simple rate limit check - in production use Redis
+                # Prototype-only rate limit check; promotion requires owned distributed state.
                 logger.info(f"Rate limited request from {client_ip}")
                 # Allow but log - actual enforcement would need request counting
         except ImportError:

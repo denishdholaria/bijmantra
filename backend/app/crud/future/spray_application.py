@@ -6,7 +6,7 @@ CRUD operations for Spray Application
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.crud.base import CRUDBase
+from brain.shared import CRUDBase
 from app.models.future.spray_application import SprayApplication
 from app.schemas.future.crop_protection import SprayApplicationCreate, SprayApplicationUpdate
 

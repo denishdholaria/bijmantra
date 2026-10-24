@@ -7,7 +7,7 @@ import asyncio
 import secrets
 
 from app.core.config import settings
-from app.core.database import AsyncSessionLocal
+from brain.shared import AsyncSessionLocal
 from app.crud.core import organization as org_crud
 from app.crud.core import user as user_crud
 from app.schemas.core import OrganizationCreate, UserCreate
@@ -46,7 +46,7 @@ async def seed_database():
                 password = settings.FIRST_SUPERUSER_PASSWORD
                 if settings.ENVIRONMENT == "production" and password == "Admin123!":
                     password = secrets.token_urlsafe(16)
-                    print("⚠️  Generated secure random password for production admin user")
+                    print("⚠️  Generated secure random password for locked-environment admin user")
 
                 user = await user_crud.create(
                     db,
@@ -65,7 +65,7 @@ async def seed_database():
                 print(f"  Email: {settings.FIRST_SUPERUSER}")
                 print(f"  Password: {password}")
                 if password == "Admin123!":
-                    print("  ⚠️  CHANGE THIS PASSWORD IN PRODUCTION!")
+                    print("  ⚠️  CHANGE THIS PASSWORD BEFORE NONLOCAL USE!")
             else:
                 print(f"✓ Admin user already exists: {existing_user.email}")
 

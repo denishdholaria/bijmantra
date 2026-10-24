@@ -24,6 +24,7 @@ from typing import Literal
 import pandas as pd
 import polars as pl
 
+
 logger = logging.getLogger(__name__)
 
 
@@ -72,21 +73,13 @@ class GWASPlinkAdapter:
         logger.info(f"Running PLINK command: {' '.join(cmd)}")
 
         try:
-            result = subprocess.run(
-                cmd,
-                cwd=cwd,
-                capture_output=True,
-                text=True,
-                check=True
-            )
+            result = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, check=True)
             return result
         except subprocess.CalledProcessError as e:
             logger.error(f"PLINK command failed: {e.stderr}")
             raise e
 
-    def convert_vcf_to_bed(
-        self, vcf_path: Path | str, output_prefix: Path | str
-    ) -> Path:
+    def convert_vcf_to_bed(self, vcf_path: Path | str, output_prefix: Path | str) -> Path:
         """
         Convert VCF to PLINK binary format (BED/BIM/FAM).
 
@@ -101,20 +94,20 @@ class GWASPlinkAdapter:
         output_prefix = str(output_prefix)
 
         args = [
-            "--vcf", vcf_path,
+            "--vcf",
+            vcf_path,
             "--make-bed",
-            "--out", output_prefix,
+            "--out",
+            output_prefix,
             "--allow-extra-chr",  # Allow non-human chromosome names
-            "--const-fid",        # Set FID to 0 (useful for non-pedigree VCFs)
+            "--const-fid",  # Set FID to 0 (useful for non-pedigree VCFs)
         ]
 
         self._run_command(args)
 
         return Path(f"{output_prefix}.bed")
 
-    def convert_bed_to_vcf(
-        self, bfile: Path | str, output_prefix: Path | str
-    ) -> Path:
+    def convert_bed_to_vcf(self, bfile: Path | str, output_prefix: Path | str) -> Path:
         """
         Convert PLINK binary format (BED/BIM/FAM) to VCF.
 
@@ -129,9 +122,12 @@ class GWASPlinkAdapter:
         output_prefix = str(output_prefix)
 
         args = [
-            "--bfile", bfile,
-            "--recode", "vcf",
-            "--out", output_prefix,
+            "--bfile",
+            bfile,
+            "--recode",
+            "vcf",
+            "--out",
+            output_prefix,
             "--allow-extra-chr",
         ]
 
@@ -166,13 +162,19 @@ class GWASPlinkAdapter:
         output_prefix = str(output_prefix)
 
         args = [
-            "--bfile", bfile,
-            "--mind", str(mind),
-            "--geno", str(geno),
-            "--maf", str(maf),
-            "--hwe", str(hwe),
+            "--bfile",
+            bfile,
+            "--mind",
+            str(mind),
+            "--geno",
+            str(geno),
+            "--maf",
+            str(maf),
+            "--hwe",
+            str(hwe),
             "--make-bed",
-            "--out", output_prefix,
+            "--out",
+            output_prefix,
             "--allow-extra-chr",
         ]
 
@@ -204,12 +206,14 @@ class GWASPlinkAdapter:
         output_prefix = str(output_prefix)
 
         args = [
-            "--bfile", bfile,
+            "--bfile",
+            bfile,
             "--indep-pairwise",
             str(window_size),
             str(step_size),
             str(r2_threshold),
-            "--out", output_prefix,
+            "--out",
+            output_prefix,
             "--allow-extra-chr",
         ]
 
@@ -241,9 +245,12 @@ class GWASPlinkAdapter:
         output_prefix = str(output_prefix)
 
         args = [
-            "--bfile", bfile,
-            "--pca", str(n_pcs),
-            "--out", output_prefix,
+            "--bfile",
+            bfile,
+            "--pca",
+            str(n_pcs),
+            "--out",
+            output_prefix,
             "--allow-extra-chr",
         ]
 
@@ -277,9 +284,11 @@ class GWASPlinkAdapter:
         output_prefix = str(output_prefix)
 
         args = [
-            "--bfile", bfile,
+            "--bfile",
+            bfile,
             f"--{method}",
-            "--out", output_prefix,
+            "--out",
+            output_prefix,
             "--allow-extra-chr",
             "--allow-no-sex",
         ]
@@ -342,9 +351,7 @@ class GWASPlinkAdapter:
             # Rename columns
             n_cols = df_pd.shape[1]
             # First two columns are FID, IID
-            col_names = ["FID", "IID"] + [
-                f"PC{i}" for i in range(1, n_cols - 1)
-            ]
+            col_names = ["FID", "IID"] + [f"PC{i}" for i in range(1, n_cols - 1)]
             df_pd.columns = col_names
 
             return pl.from_pandas(df_pd)
@@ -363,7 +370,7 @@ class GWASPlinkAdapter:
             List of SNP IDs.
         """
         try:
-            with open(prune_in_file, 'r') as f:
+            with open(prune_in_file) as f:
                 return [line.strip() for line in f if line.strip()]
         except FileNotFoundError:
             logger.warning(f"Prune file not found: {prune_in_file}")

@@ -3,7 +3,7 @@ Tests for GDD API imports.
 Verifies that the module can be imported correctly after refactoring imports.
 """
 
-from app.api.bijmantra.future import gdd
+from app.modules.future.api import gdd
 
 def test_gdd_module_imports():
     """Verify that the gdd module can be imported and has the expected attributes."""

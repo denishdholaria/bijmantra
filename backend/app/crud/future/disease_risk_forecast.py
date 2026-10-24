@@ -7,7 +7,7 @@ from datetime import date
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.crud.base import CRUDBase
+from brain.shared import CRUDBase
 from app.models.future.disease_risk_forecast import DiseaseRiskForecast
 from app.schemas.future.crop_protection import DiseaseRiskForecastBase, DiseaseRiskForecastCreate
 

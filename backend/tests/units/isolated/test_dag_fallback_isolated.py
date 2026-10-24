@@ -1,4 +1,3 @@
-# BIJMANTRA JULES JOB CARD: D02
 # Isolated Unit Test for DAG Fallback Strategies
 
 import unittest

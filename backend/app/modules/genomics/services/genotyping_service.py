@@ -3,6 +3,7 @@ BrAPI Genotyping Service
 Manages variant sets, calls, call sets, references, and marker positions
 Database-backed implementation using SQLAlchemy and AsyncSession
 """
+
 import uuid
 from datetime import datetime
 
@@ -40,8 +41,7 @@ class GenotypingService:
     ) -> tuple[list[VariantSet], int]:
         """List variant sets with optional filters"""
         query = select(VariantSet).options(
-            selectinload(VariantSet.study),
-            selectinload(VariantSet.reference_set)
+            selectinload(VariantSet.study), selectinload(VariantSet.reference_set)
         )
 
         if variant_set_db_id:
@@ -49,7 +49,9 @@ class GenotypingService:
         if study_db_id:
             query = query.join(Study).where(Study.study_db_id == study_db_id)
         if reference_set_db_id:
-            query = query.join(ReferenceSet).where(ReferenceSet.reference_set_db_id == reference_set_db_id)
+            query = query.join(ReferenceSet).where(
+                ReferenceSet.reference_set_db_id == reference_set_db_id
+            )
 
         # Count total
         count_query = select(func.count()).select_from(query.subquery())
@@ -66,37 +68,40 @@ class GenotypingService:
 
     async def get_variant_set(self, db: AsyncSession, variant_set_db_id: str) -> VariantSet | None:
         """Get a single variant set"""
-        query = select(VariantSet).options(
-            selectinload(VariantSet.reference_set),
-            selectinload(VariantSet.study)
-        ).where(VariantSet.variant_set_db_id == variant_set_db_id)
+        query = (
+            select(VariantSet)
+            .options(selectinload(VariantSet.reference_set), selectinload(VariantSet.study))
+            .where(VariantSet.variant_set_db_id == variant_set_db_id)
+        )
         result = await db.execute(query)
         return result.scalar_one_or_none()
 
-    async def create_variant_set(self, db: AsyncSession, data: VariantSetCreate | dict, organization_id: int) -> VariantSet:
+    async def create_variant_set(
+        self, db: AsyncSession, data: VariantSetCreate | dict, organization_id: int
+    ) -> VariantSet:
         """Create a new variant set"""
         # Determine values from data
         if isinstance(data, dict):
-             variant_set_name = data.get("variantSetName")
-             study_db_id = data.get("studyDbId")
-             reference_set_db_id = data.get("referenceSetDbId")
-             analysis = data.get("analysis")
-             available_formats = data.get("availableFormats")
-             additional_info = data.get("additionalInfo")
-             # Handle extra fields from dict implementation
-             variant_count = data.get("variantCount", 0)
-             call_set_count = data.get("callSetCount", 0)
+            variant_set_name = data.get("variantSetName")
+            study_db_id = data.get("studyDbId")
+            reference_set_db_id = data.get("referenceSetDbId")
+            analysis = data.get("analysis")
+            available_formats = data.get("availableFormats")
+            additional_info = data.get("additionalInfo")
+            # Handle extra fields from dict implementation
+            variant_count = data.get("variantCount", 0)
+            call_set_count = data.get("callSetCount", 0)
         else:
-             # Pydantic model
-             variant_set_name = data.variantSetName
-             study_db_id = data.studyDbId
-             reference_set_db_id = data.referenceSetDbId
-             analysis = data.analysis
-             available_formats = data.availableFormats
-             additional_info = data.additionalInfo
-             # Model might not have these, default to 0
-             variant_count = 0
-             call_set_count = 0
+            # Pydantic model
+            variant_set_name = data.variantSetName
+            study_db_id = data.studyDbId
+            reference_set_db_id = data.referenceSetDbId
+            analysis = data.analysis
+            available_formats = data.availableFormats
+            additional_info = data.additionalInfo
+            # Model might not have these, default to 0
+            variant_count = 0
+            call_set_count = 0
 
         # Resolve Study and ReferenceSet if provided
         study_id = None
@@ -109,7 +114,9 @@ class GenotypingService:
                 study_id = study.id
 
         if reference_set_db_id:
-            ref_set_result = await db.execute(select(ReferenceSet).where(ReferenceSet.reference_set_db_id == reference_set_db_id))
+            ref_set_result = await db.execute(
+                select(ReferenceSet).where(ReferenceSet.reference_set_db_id == reference_set_db_id)
+            )
             ref_set = ref_set_result.scalar_one_or_none()
             if ref_set:
                 reference_set_id = ref_set.id
@@ -117,9 +124,9 @@ class GenotypingService:
         # Generate DB ID if not exists (usually system generated)
         # Check if dict has it (legacy behavior)
         if isinstance(data, dict) and data.get("variantSetDbId"):
-             variant_set_db_id = data.get("variantSetDbId")
+            variant_set_db_id = data.get("variantSetDbId")
         else:
-             variant_set_db_id = str(uuid.uuid4())
+            variant_set_db_id = str(uuid.uuid4())
 
         db_obj = VariantSet(
             variant_set_db_id=variant_set_db_id,
@@ -131,7 +138,7 @@ class GenotypingService:
             additional_info=additional_info,
             variant_count=variant_count,
             call_set_count=call_set_count,
-            organization_id=organization_id
+            organization_id=organization_id,
         )
 
         db.add(db_obj)
@@ -139,7 +146,9 @@ class GenotypingService:
         await db.refresh(db_obj)
         return db_obj
 
-    async def update_variant_set(self, db: AsyncSession, variant_set_db_id: str, data: VariantSetUpdate) -> VariantSet | None:
+    async def update_variant_set(
+        self, db: AsyncSession, variant_set_db_id: str, data: VariantSetUpdate
+    ) -> VariantSet | None:
         """Update a variant set"""
         variant_set = await self.get_variant_set(db, variant_set_db_id)
         if not variant_set:
@@ -151,7 +160,9 @@ class GenotypingService:
         if "studyDbId" in update_data:
             study_db_id = update_data.pop("studyDbId")
             if study_db_id:
-                study = (await db.execute(select(Study).where(Study.study_db_id == study_db_id))).scalar_one_or_none()
+                study = (
+                    await db.execute(select(Study).where(Study.study_db_id == study_db_id))
+                ).scalar_one_or_none()
                 if study:
                     variant_set.study_id = study.id
             else:
@@ -160,7 +171,13 @@ class GenotypingService:
         if "referenceSetDbId" in update_data:
             ref_set_db_id = update_data.pop("referenceSetDbId")
             if ref_set_db_id:
-                ref_set = (await db.execute(select(ReferenceSet).where(ReferenceSet.reference_set_db_id == ref_set_db_id))).scalar_one_or_none()
+                ref_set = (
+                    await db.execute(
+                        select(ReferenceSet).where(
+                            ReferenceSet.reference_set_db_id == ref_set_db_id
+                        )
+                    )
+                ).scalar_one_or_none()
                 if ref_set:
                     variant_set.reference_set_id = ref_set.id
             else:
@@ -210,8 +227,7 @@ class GenotypingService:
     ) -> tuple[list[Variant], int]:
         """List variants with optional filters"""
         query = select(Variant).options(
-            selectinload(Variant.variant_set),
-            selectinload(Variant.reference)
+            selectinload(Variant.variant_set), selectinload(Variant.reference)
         )
 
         if variant_db_id:
@@ -243,21 +259,26 @@ class GenotypingService:
 
     async def get_variant(self, db: AsyncSession, variant_db_id: str) -> Variant | None:
         """Get a single variant"""
-        query = select(Variant).options(
-            selectinload(Variant.variant_set),
-            selectinload(Variant.reference)
-        ).where(Variant.variant_db_id == variant_db_id)
+        query = (
+            select(Variant)
+            .options(selectinload(Variant.variant_set), selectinload(Variant.reference))
+            .where(Variant.variant_db_id == variant_db_id)
+        )
         result = await db.execute(query)
         return result.scalar_one_or_none()
 
-    async def create_variant(self, db: AsyncSession, data: VariantCreate, organization_id: int) -> Variant:
+    async def create_variant(
+        self, db: AsyncSession, data: VariantCreate, organization_id: int
+    ) -> Variant:
         """Create a new variant"""
         # Resolve relationships
         variant_set_id = None
         reference_id = None
 
         if data.variantSetDbId:
-            vs_result = await db.execute(select(VariantSet).where(VariantSet.variant_set_db_id == data.variantSetDbId))
+            vs_result = await db.execute(
+                select(VariantSet).where(VariantSet.variant_set_db_id == data.variantSetDbId)
+            )
             vs = vs_result.scalar_one_or_none()
             if vs:
                 variant_set_id = vs.id
@@ -265,7 +286,9 @@ class GenotypingService:
                 pass
 
         if data.referenceDbId:
-            ref_result = await db.execute(select(Reference).where(Reference.reference_db_id == data.referenceDbId))
+            ref_result = await db.execute(
+                select(Reference).where(Reference.reference_db_id == data.referenceDbId)
+            )
             ref = ref_result.scalar_one_or_none()
             if ref:
                 reference_id = ref.id
@@ -288,7 +311,7 @@ class GenotypingService:
             additional_info=data.additionalInfo,
             variant_set_id=variant_set_id,
             reference_id=reference_id,
-            organization_id=organization_id
+            organization_id=organization_id,
         )
 
         db.add(db_obj)
@@ -296,14 +319,17 @@ class GenotypingService:
         await db.refresh(db_obj)
 
         # Reload relationships for response
-        query = select(Variant).options(
-            selectinload(Variant.variant_set),
-            selectinload(Variant.reference)
-        ).where(Variant.id == db_obj.id)
+        query = (
+            select(Variant)
+            .options(selectinload(Variant.variant_set), selectinload(Variant.reference))
+            .where(Variant.id == db_obj.id)
+        )
         result = await db.execute(query)
         return result.scalar_one()
 
-    async def update_variant(self, db: AsyncSession, variant_db_id: str, data: VariantUpdate) -> Variant | None:
+    async def update_variant(
+        self, db: AsyncSession, variant_db_id: str, data: VariantUpdate
+    ) -> Variant | None:
         """Update a variant"""
         variant = await self.get_variant(db, variant_db_id)
         if not variant:
@@ -319,7 +345,7 @@ class GenotypingService:
             "alternateBases": "alternate_bases",
             "filtersApplied": "filters_applied",
             "filtersPassed": "filters_passed",
-            "additionalInfo": "additional_info"
+            "additionalInfo": "additional_info",
         }
 
         for key, value in update_data.items():
@@ -332,14 +358,22 @@ class GenotypingService:
         if "variantSetDbId" in update_data:
             vs_db_id = update_data["variantSetDbId"]
             if vs_db_id:
-                vs = (await db.execute(select(VariantSet).where(VariantSet.variant_set_db_id == vs_db_id))).scalar_one_or_none()
+                vs = (
+                    await db.execute(
+                        select(VariantSet).where(VariantSet.variant_set_db_id == vs_db_id)
+                    )
+                ).scalar_one_or_none()
                 if vs:
                     variant.variant_set_id = vs.id
 
         if "referenceDbId" in update_data:
             ref_db_id = update_data["referenceDbId"]
             if ref_db_id:
-                ref = (await db.execute(select(Reference).where(Reference.reference_db_id == ref_db_id))).scalar_one_or_none()
+                ref = (
+                    await db.execute(
+                        select(Reference).where(Reference.reference_db_id == ref_db_id)
+                    )
+                ).scalar_one_or_none()
                 if ref:
                     variant.reference_id = ref.id
 
@@ -369,7 +403,9 @@ class GenotypingService:
         if sample_db_id:
             query = query.where(CallSet.sample_db_id == sample_db_id)
         if variant_set_db_id:
-            query = query.join(CallSet.variant_sets).where(VariantSet.variant_set_db_id == variant_set_db_id)
+            query = query.join(CallSet.variant_sets).where(
+                VariantSet.variant_set_db_id == variant_set_db_id
+            )
 
         # Total count
         count_query = select(func.count()).select_from(query.subquery())
@@ -386,7 +422,11 @@ class GenotypingService:
 
     async def get_call_set(self, db: AsyncSession, call_set_db_id: str) -> CallSet | None:
         """Get a single call set by ID"""
-        query = select(CallSet).where(CallSet.call_set_db_id == call_set_db_id).options(selectinload(CallSet.variant_sets))
+        query = (
+            select(CallSet)
+            .where(CallSet.call_set_db_id == call_set_db_id)
+            .options(selectinload(CallSet.variant_sets))
+        )
         result = await db.execute(query)
         return result.scalar_one_or_none()
 
@@ -403,10 +443,7 @@ class GenotypingService:
         page_size: int = 1000,
     ) -> tuple[list[Call], int]:
         """List genotype calls with optional filters"""
-        query = select(Call).options(
-            selectinload(Call.call_set),
-            selectinload(Call.variant)
-        )
+        query = select(Call).options(selectinload(Call.call_set), selectinload(Call.variant))
 
         if organization_id:
             query = query.where(Call.organization_id == organization_id)
@@ -416,7 +453,11 @@ class GenotypingService:
         if variant_db_id:
             query = query.join(Call.variant).where(Variant.variant_db_id == variant_db_id)
         if variant_set_db_id:
-            query = query.join(Call.variant).join(Variant.variant_set).where(VariantSet.variant_set_db_id == variant_set_db_id)
+            query = (
+                query.join(Call.variant)
+                .join(Variant.variant_set)
+                .where(VariantSet.variant_set_db_id == variant_set_db_id)
+            )
 
         # Total count
         count_query = select(func.count()).select_from(query.subquery())
@@ -440,7 +481,7 @@ class GenotypingService:
             "genotypeValue": item.genotype_value,
             "genotypeLikelihood": item.genotype_likelihood,
             "phaseSet": item.phaseSet,
-            "additionalInfo": item.additional_info
+            "additionalInfo": item.additional_info,
         }
 
     async def update_calls(self, db: AsyncSession, calls: list[dict]) -> list[dict]:
@@ -455,12 +496,14 @@ class GenotypingService:
                 continue
 
             # Find the call
-            query = select(Call).join(CallSet).join(Variant, Call.variant_id == Variant.id).where(
-                CallSet.call_set_db_id == call_set_db_id,
-                Variant.variant_db_id == variant_db_id
-            ).options(
-                selectinload(Call.call_set),
-                selectinload(Call.variant)
+            query = (
+                select(Call)
+                .join(CallSet)
+                .join(Variant, Call.variant_id == Variant.id)
+                .where(
+                    CallSet.call_set_db_id == call_set_db_id, Variant.variant_db_id == variant_db_id
+                )
+                .options(selectinload(Call.call_set), selectinload(Call.variant))
             )
 
             result = await db.execute(query)
@@ -487,23 +530,40 @@ class GenotypingService:
         await db.commit()
         return updated
 
-    async def get_calls_statistics(self, db: AsyncSession, variant_set_db_id: str | None = None) -> dict:
+    async def get_calls_statistics(
+        self, db: AsyncSession, variant_set_db_id: str | None = None
+    ) -> dict:
         """Get statistics for genotype calls"""
         query = select(Call)
         if variant_set_db_id:
-            query = query.join(Variant).join(VariantSet).where(VariantSet.variant_set_db_id == variant_set_db_id)
+            query = (
+                query.join(Variant)
+                .join(VariantSet)
+                .where(VariantSet.variant_set_db_id == variant_set_db_id)
+            )
 
         count_query = select(func.count()).select_from(query.subquery())
         total_result = await db.execute(count_query)
         total = total_result.scalar() or 0
 
         if total == 0:
-            return {"total": 0, "heterozygous": 0, "homozygousRef": 0, "homozygousAlt": 0, "missing": 0, "avgQuality": 0}
+            return {
+                "total": 0,
+                "heterozygous": 0,
+                "homozygousRef": 0,
+                "homozygousAlt": 0,
+                "missing": 0,
+                "avgQuality": 0,
+            }
 
         # Example aggregation: Count by genotype_value
         agg_query = select(Call.genotype_value, func.count(Call.id)).group_by(Call.genotype_value)
         if variant_set_db_id:
-             agg_query = agg_query.join(Variant).join(VariantSet).where(VariantSet.variant_set_db_id == variant_set_db_id)
+            agg_query = (
+                agg_query.join(Variant)
+                .join(VariantSet)
+                .where(VariantSet.variant_set_db_id == variant_set_db_id)
+            )
 
         agg_result = await db.execute(agg_query)
         counts = dict(agg_result.all())
@@ -519,7 +579,7 @@ class GenotypingService:
             "homozygousRef": hom_ref,
             "homozygousAlt": hom_alt,
             "missing": missing,
-            "avgQuality": 0, # Placeholder
+            "avgQuality": 0,  # Placeholder
             "heterozygosityRate": round(het / total * 100, 2) if total > 0 else 0,
             "missingRate": round(missing / total * 100, 2) if total > 0 else 0,
         }
@@ -540,7 +600,9 @@ class GenotypingService:
         if reference_db_id:
             query = query.where(Reference.reference_db_id == reference_db_id)
         if reference_set_db_id:
-            query = query.join(ReferenceSet).where(ReferenceSet.reference_set_db_id == reference_set_db_id)
+            query = query.join(ReferenceSet).where(
+                ReferenceSet.reference_set_db_id == reference_set_db_id
+            )
 
         count_query = select(func.count()).select_from(query.subquery())
         total = (await db.execute(count_query)).scalar() or 0
@@ -595,7 +657,9 @@ class GenotypingService:
         """List marker positions on linkage maps"""
         query = select(MarkerPosition)
         if map_db_id:
-            query = query.where(MarkerPosition.map_id == map_db_id) # Should check if map_id matches
+            query = query.where(
+                MarkerPosition.map_id == map_db_id
+            )  # Should check if map_id matches
         if linkage_group_name:
             query = query.where(MarkerPosition.linkage_group_name == linkage_group_name)
         if min_position is not None:
@@ -620,7 +684,7 @@ class GenotypingService:
         vendor_order_db_id: str | None = None,
         status: str | None = None,
         page: int = 0,
-        page_size: int = 20
+        page_size: int = 20,
     ) -> tuple[list[VendorOrder], int]:
         """List vendor orders"""
         query = select(VendorOrder)
@@ -639,13 +703,17 @@ class GenotypingService:
 
         return items, total
 
-    async def get_vendor_order(self, db: AsyncSession, vendor_order_db_id: str) -> VendorOrder | None:
+    async def get_vendor_order(
+        self, db: AsyncSession, vendor_order_db_id: str
+    ) -> VendorOrder | None:
         """Get a single vendor order"""
         query = select(VendorOrder).where(VendorOrder.order_db_id == vendor_order_db_id)
         result = await db.execute(query)
         return result.scalar_one_or_none()
 
-    async def create_vendor_order(self, db: AsyncSession, data: dict, organization_id: int) -> VendorOrder:
+    async def create_vendor_order(
+        self, db: AsyncSession, data: dict, organization_id: int
+    ) -> VendorOrder:
         """Create a vendor order"""
         db_id = str(uuid.uuid4())
         # Generate a readable order ID if not provided (e.g. VO-123456)
@@ -660,7 +728,7 @@ class GenotypingService:
             order_id=order_id,
             status="submitted",
             status_time_stamp=datetime.now().isoformat(),
-            organization_id=organization_id
+            organization_id=organization_id,
         )
         db.add(order)
         await db.commit()
@@ -668,7 +736,9 @@ class GenotypingService:
 
         return order
 
-    async def update_vendor_order_status(self, db: AsyncSession, vendor_order_db_id: str, status: str) -> VendorOrder | None:
+    async def update_vendor_order_status(
+        self, db: AsyncSession, vendor_order_db_id: str, status: str
+    ) -> VendorOrder | None:
         """Update status"""
         query = select(VendorOrder).where(VendorOrder.order_db_id == vendor_order_db_id)
         result = await db.execute(query)

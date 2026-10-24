@@ -1,31 +1,31 @@
-
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user
-from app.middleware.tenant_context import get_tenant_db
 from app.models.core import User
 from app.modules.bio_analytics.services.genomic_prediction import export_service
 from app.modules.bio_analytics.services.gwas_analysis import gwas_service
+from brain.shared import get_current_user, get_tenant_db
 
 
 router = APIRouter(tags=["Bio-Analytics"])
 
+
 class TrainModelRequest(BaseModel):
     model_name: str
     trait_name: str
-    markers: list[list[int]] # 0, 1, 2 matrix
+    markers: list[list[int]]  # 0, 1, 2 matrix
     phenotypes: list[float]
     marker_names: list[str]
     germplasm_ids: list[str]
     heritability: float | None = 0.5
 
+
 @router.post("/train/rr-blup")
 async def train_rrblup(
     request: TrainModelRequest,
     db: AsyncSession = Depends(get_tenant_db),
-    user: User = Depends(get_current_user)
+    user: User = Depends(get_current_user),
 ):
     """
     Train a Genomic Selection model using RR-BLUP.
@@ -43,7 +43,7 @@ async def train_rrblup(
         phenotypes=request.phenotypes,
         marker_names=request.marker_names,
         germplasm_ids=request.germplasm_ids,
-        heritability=request.heritability
+        heritability=request.heritability,
     )
 
     if "error" in result:
@@ -52,19 +52,19 @@ async def train_rrblup(
     return result
 
 
-
 class TrainModelFromStorageRequest(BaseModel):
     model_name: str
     trait_name: str
     variant_set_id: int
-    phenotype_data: dict[str, float] # {sample_name: value}
+    phenotype_data: dict[str, float]  # {sample_name: value}
     heritability: float | None = 0.5
+
 
 @router.post("/train/from-storage")
 async def train_from_storage(
     request: TrainModelFromStorageRequest,
     db: AsyncSession = Depends(get_tenant_db),
-    user: User = Depends(get_current_user)
+    user: User = Depends(get_current_user),
 ):
     """
     Train using server-side VCF/Zarr data.
@@ -77,11 +77,11 @@ async def train_from_storage(
             model_name=request.model_name,
             trait_name=request.trait_name,
             phenotype_data=request.phenotype_data,
-            heritability=request.heritability
+            heritability=request.heritability,
         )
 
         if "error" in result:
-             raise HTTPException(status_code=500, detail=result["error"])
+            raise HTTPException(status_code=500, detail=result["error"])
 
         return result
     except ValueError as e:
@@ -93,20 +93,22 @@ class MarkerInfo(BaseModel):
     chromosome: str
     position: int
 
+
 class RunGWASRequest(BaseModel):
     run_name: str
     trait_name: str
-    method: str = "glm" # glm, mlm
+    method: str = "glm"  # glm, mlm
     markers: list[MarkerInfo]
     genotypes: list[list[float]]
     phenotypes: list[float]
     kinship: list[list[float]] | None = None
 
+
 @router.post("/gwas/run")
 async def run_gwas_analysis(
     request: RunGWASRequest,
     db: AsyncSession = Depends(get_tenant_db),
-    user: User = Depends(get_current_user)
+    user: User = Depends(get_current_user),
 ):
     """
     Run GWAS Analysis (GLM/MLM) and save results.
@@ -126,7 +128,7 @@ async def run_gwas_analysis(
         markers=markers_dict,
         genotypes=request.genotypes,
         phenotypes=request.phenotypes,
-        kinship=request.kinship
+        kinship=request.kinship,
     )
 
     if "error" in result:

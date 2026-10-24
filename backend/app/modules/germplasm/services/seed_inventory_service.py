@@ -45,9 +45,10 @@ class StorageType(StrEnum):
 @dataclass
 class SeedLotDTO:
     """Seed lot data transfer object"""
+
     lot_id: str
     accession_id: str  # Legacy text ref
-    accession_uuid: str | None # UUID link
+    accession_uuid: str | None  # UUID link
     species: str
     variety: str
     harvest_date: date
@@ -84,11 +85,12 @@ class SeedLotDTO:
             "storage_location": self.storage_location,
             "initial_viability_percent": self.initial_viability,
             "current_viability_percent": self.current_viability,
-            "germination_percent": self.current_viability, # Alias for frontend
-            "last_viability_test": self.last_viability_test.isoformat() if self.last_viability_test else None,
+            "germination_percent": self.current_viability,  # Alias for frontend
+            "last_viability_test": self.last_viability_test.isoformat()
+            if self.last_viability_test
+            else None,
             "status": self.status,
             "notes": self.notes,
-
             # Extended fields
             "seed_class": self.seed_class,
             "purity_percent": self.purity_percent,
@@ -117,9 +119,13 @@ class SeedLotDTO:
         return cls(
             lot_id=model.seedlot_db_id,
             accession_id=info.get("accession_id", ""),
-            accession_uuid=str(model.accession_uuid) if hasattr(model, "accession_uuid") and model.accession_uuid else None,
+            accession_uuid=str(model.accession_uuid)
+            if hasattr(model, "accession_uuid") and model.accession_uuid
+            else None,
             species=info.get("species", ""),
-            variety=model.seedlot_name.split(" - ")[1] if " - " in model.seedlot_name else model.seedlot_name,
+            variety=model.seedlot_name.split(" - ")[1]
+            if " - " in model.seedlot_name
+            else model.seedlot_name,
             harvest_date=harvest_date or date.today(),
             initial_quantity=info.get("initial_quantity", model.count or 0),
             current_quantity=model.count or 0,
@@ -130,7 +136,6 @@ class SeedLotDTO:
             last_viability_test=last_test,
             status=info.get("status", "active"),
             notes=model.seedlot_description or "",
-
             # Extended
             seed_class=info.get("seed_class"),
             purity_percent=info.get("purity_percent"),
@@ -144,6 +149,7 @@ class SeedLotDTO:
 @dataclass
 class ViabilityTest:
     """Viability test record"""
+
     test_id: str
     lot_id: str
     test_date: date
@@ -171,6 +177,7 @@ class ViabilityTest:
 @dataclass
 class SeedRequest:
     """Seed distribution request"""
+
     request_id: str
     lot_id: str
     requester: str
@@ -199,14 +206,14 @@ class SeedRequest:
         info = tx.additional_info or {}
         return cls(
             request_id=tx.transaction_db_id,
-            lot_id=lot_id or tx.from_seedlot_db_id or "", # Assuming we store lot_id here or link
+            lot_id=lot_id or tx.from_seedlot_db_id or "",  # Assuming we store lot_id here or link
             requester=info.get("requester", "Unknown"),
             institution=info.get("institution", "Unknown"),
             quantity_requested=tx.amount,
             quantity_approved=info.get("quantity_approved"),
             purpose=info.get("purpose", ""),
             request_date=date.fromisoformat(info.get("request_date", date.today().isoformat())),
-            status=info.get("status", "pending")
+            status=info.get("status", "pending"),
         )
 
 
@@ -262,7 +269,7 @@ class SeedInventoryService:
             "production_year": production_year,
             "producer_name": producer_name,
             "production_location": production_location,
-            "viability_tests": []
+            "viability_tests": [],
         }
 
         seedlot = Seedlot(
@@ -276,7 +283,7 @@ class SeedInventoryService:
             units="g",
             creation_date=date.today(),
             last_updated=date.today(),
-            additional_info=additional_info
+            additional_info=additional_info,
         )
 
         db.add(seedlot)
@@ -294,7 +301,7 @@ class SeedInventoryService:
         seeds_germinated: int,
         test_method: str,
         tester: str,
-        notes: str = ""
+        notes: str = "",
     ) -> ViabilityTest:
         """
         Record a viability test result
@@ -359,7 +366,7 @@ class SeedInventoryService:
         db: AsyncSession,
         species: str | None = None,
         status: str | None = None,
-        storage_type: str | None = None
+        storage_type: str | None = None,
     ) -> list[dict[str, Any]]:
         """List seed lots with optional filters"""
         stmt = select(Seedlot)
@@ -431,11 +438,13 @@ class SeedInventoryService:
             if dto.last_viability_test:
                 days_since = (today - dto.last_viability_test).days
                 if days_since > 365:
-                    needs_testing.append({
-                        "lot_id": dto.lot_id,
-                        "days_since_test": days_since,
-                        "last_viability": dto.current_viability,
-                    })
+                    needs_testing.append(
+                        {
+                            "lot_id": dto.lot_id,
+                            "days_since_test": days_since,
+                            "last_viability": dto.current_viability,
+                        }
+                    )
 
         # Pending requests count from transactions
         stmt_req = select(SeedlotTransaction).where(
@@ -448,7 +457,9 @@ class SeedInventoryService:
         )
         result_req = await db.execute(stmt_req)
         txs = result_req.scalars().all()
-        pending_requests = sum(1 for tx in txs if (tx.additional_info or {}).get("status") == "pending")
+        pending_requests = sum(
+            1 for tx in txs if (tx.additional_info or {}).get("status") == "pending"
+        )
 
         return {
             "total_lots": total_lots,
@@ -473,20 +484,24 @@ class SeedInventoryService:
             dto = SeedLotDTO.from_model(lot)
 
             if dto.current_quantity < 100:
-                 alerts.append({
-                    "type": "low_stock",
-                    "severity": "warning",
-                    "lot_id": dto.lot_id,
-                    "message": f"Low stock: {dto.current_quantity}g remaining",
-                })
+                alerts.append(
+                    {
+                        "type": "low_stock",
+                        "severity": "warning",
+                        "lot_id": dto.lot_id,
+                        "message": f"Low stock: {dto.current_quantity}g remaining",
+                    }
+                )
 
             if dto.current_viability and dto.current_viability < 70:
-                alerts.append({
-                    "type": "low_viability",
-                    "severity": "warning" if dto.current_viability >= 50 else "critical",
-                    "lot_id": dto.lot_id,
-                    "message": f"Low viability: {dto.current_viability}%",
-                })
+                alerts.append(
+                    {
+                        "type": "low_viability",
+                        "severity": "warning" if dto.current_viability >= 50 else "critical",
+                        "lot_id": dto.lot_id,
+                        "message": f"Low viability: {dto.current_viability}%",
+                    }
+                )
 
         return sorted(alerts, key=lambda x: {"critical": 0, "warning": 1, "info": 2}[x["severity"]])
 
@@ -498,7 +513,7 @@ class SeedInventoryService:
         requester: str,
         institution: str,
         quantity: float,
-        purpose: str = ""
+        purpose: str = "",
     ) -> SeedRequest:
         """
         Create a seed distribution request (persistent)
@@ -518,7 +533,7 @@ class SeedInventoryService:
             "institution": institution,
             "purpose": purpose,
             "status": "pending",
-            "request_date": date.today().isoformat()
+            "request_date": date.today().isoformat(),
         }
 
         # We store request as a transaction but without deducting amount yet (or deduct 0?)
@@ -529,10 +544,10 @@ class SeedInventoryService:
             transaction_db_id=request_id,
             transaction_description=f"Request from {requester}",
             transaction_timestamp=datetime.now().isoformat(),
-            amount=quantity, # Requested amount
+            amount=quantity,  # Requested amount
             units="g",
-            from_seedlot_db_id=lot_id, # Source
-            additional_info=info
+            from_seedlot_db_id=lot_id,  # Source
+            additional_info=info,
         )
 
         db.add(transaction)
@@ -542,10 +557,7 @@ class SeedInventoryService:
         return SeedRequest.from_transaction(transaction, lot_id)
 
     async def approve_request(
-        self,
-        db: AsyncSession,
-        request_id: str,
-        quantity_approved: float
+        self, db: AsyncSession, request_id: str, quantity_approved: float
     ) -> SeedRequest:
         """Approve a seed request"""
         # Fetch transaction
@@ -558,8 +570,8 @@ class SeedInventoryService:
 
         info = dict(tx.additional_info or {})
         if info.get("status") != "pending":
-             # Already approved or shipped?
-             pass # Or raise error if strict
+            # Already approved or shipped?
+            pass  # Or raise error if strict
 
         # Check stock again
         stmt_lot = select(Seedlot).where(Seedlot.id == tx.seedlot_id)
@@ -567,7 +579,7 @@ class SeedInventoryService:
         lot = result_lot.scalar_one_or_none()
 
         if not lot:
-             raise ValueError("Lot for request not found")
+            raise ValueError("Lot for request not found")
 
         if quantity_approved > (lot.count or 0):
             raise ValueError(f"Insufficient stock. Available: {lot.count}g")
@@ -593,7 +605,9 @@ class SeedInventoryService:
 
         info = dict(tx.additional_info or {})
         if info.get("status") != "approved":
-            raise ValueError(f"Request must be approved before shipping (Current: {info.get('status')})")
+            raise ValueError(
+                f"Request must be approved before shipping (Current: {info.get('status')})"
+            )
 
         quantity_approved = info.get("quantity_approved", tx.amount)
 

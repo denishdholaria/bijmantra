@@ -4,7 +4,7 @@ Revision ID: 20260506_0100
 Revises: 20260430_0200
 Create Date: 2026-05-06 01:00:00.000000
 
-Rationale (ADR-018)
+Rationale
 -------------------
 Integer (INT4) primary keys cap at ~2.1 billion rows per table.
 At enterprise scale — multi-tenant, multi-region, high-frequency

@@ -2,7 +2,7 @@
 CRUD operations for Crop Calendar
 """
 
-from app.crud.base import CRUDBase
+from brain.shared import CRUDBase
 from app.modules.crop_calendar.models import CropCalendar
 from app.schemas.future.crop_calendar import CropCalendarCreate, CropCalendarUpdate
 

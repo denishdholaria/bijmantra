@@ -7,7 +7,7 @@ Database models for seed dispatch management and firm/dealer tracking.
 from sqlalchemy import Boolean, Column, DateTime, Float, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import relationship
 
-from app.models.base import BaseModel
+from brain.shared import BaseModel
 
 
 class Firm(BaseModel):

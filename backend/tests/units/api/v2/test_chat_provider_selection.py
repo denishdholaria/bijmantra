@@ -167,8 +167,8 @@ def _build_registry(
 
 @pytest.fixture
 def client():
-    from app.api.deps import get_current_user, get_db
-    from app.api.bijmantra.ai.chat import get_breeding_service, get_reevu_service
+    from brain.shared import get_current_user, get_db
+    from app.modules.ai.api.chat import get_breeding_service, get_reevu_service
     from app.main import app
     from app.middleware.tenant_context import get_tenant_db
 
@@ -216,7 +216,7 @@ def mock_chat_infra():
     ReevuMetrics.reset()
 
     async def patched_get_request_llm_service(db, current_user):
-        from app.api.bijmantra.ai import chat as chat_module
+        from app.modules.ai.api import chat as chat_module
 
         base_service = chat_module.get_llm_service()
         if not isinstance(base_service, chat_module.MultiTierLLMService):
@@ -232,7 +232,7 @@ def mock_chat_infra():
         return llm_service
 
     async def patched_get_request_agent_setting(db, current_user):
-        from app.api.bijmantra.ai import chat as chat_module
+        from app.modules.ai.api import chat as chat_module
 
         get_agent_setting = getattr(chat_module.get_ai_provider_service(), "get_agent_setting", None)
         if get_agent_setting is None:
@@ -484,7 +484,7 @@ def test_usage_route_returns_richer_telemetry_payload(client):
     ],
 )
 def test_status_route_loads_registry_with_current_org(organization_id, is_superuser):
-    from app.api.deps import get_current_user, get_db
+    from brain.shared import get_current_user, get_db
     from app.main import app
     from app.middleware.tenant_context import get_tenant_db
 
@@ -901,7 +901,7 @@ def test_function_chat_route_records_retrieval_execution_in_metrics(client):
 
 def test_chat_route_injects_current_organization_into_function_execution(client):
     test_client, _ = client
-    from app.api.deps import get_current_user
+    from brain.shared import get_current_user
     from app.main import app
 
     registry = _build_registry(active_provider="openai", active_model="gpt-4.1-mini")
@@ -1018,7 +1018,7 @@ def test_stream_route_records_routing_decisions_in_metrics(client):
 
 def test_stream_route_injects_current_organization_into_function_execution(client):
     test_client, _ = client
-    from app.api.deps import get_current_user
+    from brain.shared import get_current_user
     from app.main import app
 
     registry = _build_registry(active_provider="openai", active_model="gpt-4.1-mini")
@@ -1095,7 +1095,7 @@ def test_stream_route_injects_current_organization_into_function_execution(clien
 
 
 def test_diagnostics_route_returns_provider_latencies_and_safe_failures():
-    from app.api.deps import get_current_user, get_db
+    from brain.shared import get_current_user, get_db
     from app.main import app
     from app.middleware.tenant_context import get_tenant_db
 

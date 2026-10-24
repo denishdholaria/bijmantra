@@ -10,7 +10,7 @@ from fastapi import APIRouter, Query
 router = APIRouter()
 
 
-# DEPRECATED (ADR-005): Use schemas.brapi.BrAPIResponse[T] instead of this local helper.
+# DEPRECATED: Use schemas.brapi.BrAPIResponse[T] instead of this local helper.
 def brapi_response(result, page: int = 0, page_size: int = 1000):
     """Standard BrAPI response wrapper"""
     if isinstance(result, list):

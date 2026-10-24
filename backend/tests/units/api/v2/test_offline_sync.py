@@ -1,7 +1,7 @@
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 from datetime import datetime, timezone
-from app.api.bijmantra.data.offline_sync import resolve_conflict, get_model_class, deep_merge
+from app.modules.data.api.offline_sync import resolve_conflict, get_model_class, deep_merge
 from app.models.collaboration import SyncItem, SyncStatus, SyncEntityType
 from fastapi import HTTPException
 

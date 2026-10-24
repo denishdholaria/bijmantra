@@ -7,7 +7,7 @@ Records pest scouting observations for IPM decision support.
 from sqlalchemy import JSON, Column, Date, DateTime, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import relationship
 
-from app.models.base import BaseModel
+from brain.shared import BaseModel
 
 
 class PestObservation(BaseModel):

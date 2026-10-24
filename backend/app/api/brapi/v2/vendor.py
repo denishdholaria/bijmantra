@@ -2,7 +2,7 @@
 BrAPI v2.1 Vendor Endpoints
 
 Genotyping vendor endpoints for external lab integration.
-Database-backed implementation for production use.
+Database-backed implementation retained in the legacy Python prototype.
 """
 
 import uuid
@@ -14,8 +14,8 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_optional_user, get_organization_id
-from app.middleware.tenant_context import get_tenant_db
+from brain.shared import get_optional_user, get_organization_id
+from brain.shared import get_tenant_db
 from app.models.genotyping import Plate, VendorOrder
 
 
@@ -308,7 +308,7 @@ async def get_vendor_order_results(
             "message": f"Results not yet available. Order status: {order.status}"
         }, page, pageSize, 0)
 
-    # Demo results - in production, would query actual results
+    # Legacy demo result; no owned persisted-result implementation exists here.
     results = [
         {
             "resultDbId": f"{orderId}_result_1",

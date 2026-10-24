@@ -1,10 +1,9 @@
-# BijMantra Backend Configuration
-# Domain-Bounded Modular Monolith - Import Boundary Enforcement
+# Legacy Python prototype dependency and test configuration
 
 [project]
 name = "bijmantra-backend"
-version = "1.0.0-beta.1"
-description = "BijMantra Plant Breeding Platform - Backend API"
+version = "0.0.0.dev1"
+description = "Unfinished BijMantra Python backend prototype retained as evidence"
 readme = "README.md"
 requires-python = ">=3.13,<4.0"
 authors = [
@@ -198,37 +197,8 @@ indent-style = "space"
 # Unix-style line endings
 line-ending = "lf"
 
-# =============================================================================
-# AANAYAN (आनयन) — IMPORT BOUNDARY RULES
-# From: Ānayana-maryādā-niyama (आनयन-मर्यादा-नियम)
-# =============================================================================
-# 
-# These rules enforce domain boundaries between canonical bounded contexts.
-# BijMantra product language may call these LOKAs, but code uses the
-# industry-standard `domains` folder and domain terminology.
-# Domains should communicate via ports, service registry, events, or API
-# adapters rather than direct imports of another domain's internals.
-#
-# DOMAINS:
-#   - sristi (Creation/Breeding)
-#   - bijkosha (Seed Treasury/Germplasm)
-#   - rupa (Form/Phenomics)
-#   - kshetra (Field/Operations)
-#   - medha (Intelligence/Analytics)
-#   - vani (Commercial/Business)
-#   - vidya (Knowledge/Training)
-#
-# ALLOWED:
-#   - Import from app.core.* (shared infrastructure)
-#   - Import from app.models.* only through transitional adapters
-#   - Import from event bus/service registry ports for cross-domain communication
-#   - Import within the same domain
-#
-# FORBIDDEN:
-#   - Direct import from one domain's internals into another domain
-#   - Example: sristi importing from bijkosha adapters or domain internals
-#
-# =============================================================================
+# Import-boundary settings below govern only the legacy Python prototype.
+# They do not define destination Rust cell ownership or architecture.
 
 [tool.ruff.lint.per-file-ignores]
 # Test files can import anything
@@ -242,24 +212,6 @@ line-ending = "lf"
 
 # Main application entry point uses scattered imports for router organization
 "app/main.py" = ["E402"]
-
-# =============================================================================
-# CANONICAL DOMAINS: import rules are enforced by architecture tests first.
-# A future ruff plugin can turn the same map into lint-time restrictions.
-# =============================================================================
-#
-# "app/domains/sristi/**/*.py" = []
-# "app/domains/bijkosha/**/*.py" = []
-# "app/domains/rupa/**/*.py" = []
-# "app/domains/kshetra/**/*.py" = []
-# "app/domains/medha/**/*.py" = []
-# "app/domains/vani/**/*.py" = []
-# "app/domains/vidya/**/*.py" = []
-#
-# Then use flake8-import-restrictions or custom ruff plugin to enforce:
-# - No cross-domain internal imports
-# - Cross-domain calls go through ports, service registry, events, or API adapters
-# =============================================================================
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

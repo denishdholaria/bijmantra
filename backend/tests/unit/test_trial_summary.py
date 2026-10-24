@@ -1,6 +1,6 @@
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
-from app.api.bijmantra.trials.trial_summary import get_top_performers
+from app.modules.trials.api.trial_summary import get_top_performers
 
 
 @pytest.mark.asyncio
@@ -43,7 +43,7 @@ async def test_get_top_performers_change_percent_calculated():
     ]
 
     # Patch the service used in the module
-    with patch("app.api.bijmantra.trials.trial_summary.performance_ranking_service") as mock_service:
+    with patch("app.modules.trials.api.trial_summary.performance_ranking_service") as mock_service:
         mock_service.get_top_performers = AsyncMock(return_value=mock_performers)
 
         response = await get_top_performers(

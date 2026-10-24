@@ -1,5 +1,5 @@
 import pytest
-from app.api.bijmantra.operations.agronomy import calculate_fertilizer, FertilizerRequest, get_supported_crops
+from app.modules.operations.api.agronomy import calculate_fertilizer, FertilizerRequest, get_supported_crops
 from fastapi import HTTPException
 
 # Generated Test Cases

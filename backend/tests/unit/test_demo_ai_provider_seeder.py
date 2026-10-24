@@ -1,6 +1,6 @@
 from app.db.seeders.demo_ai_provider import DemoAIProviderSeeder
 from app.models.ai_configuration import AIProvider, AIProviderModel
-from app.models.base import Base
+from brain.shared import Base
 from app.models.core import Organization
 
 

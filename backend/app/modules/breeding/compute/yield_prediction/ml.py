@@ -1,4 +1,3 @@
-
 import asyncio
 import logging
 from concurrent.futures import ThreadPoolExecutor
@@ -15,6 +14,7 @@ try:
     import shap
     import xgboost as xgb
     from sklearn.ensemble import RandomForestRegressor
+
     ML_AVAILABLE = True
 except Exception as e:
     ML_AVAILABLE = False
@@ -25,6 +25,7 @@ from app.models.future.yield_prediction import YieldPrediction
 
 
 logger = logging.getLogger(__name__)
+
 
 class MLPredictor:
     """
@@ -41,12 +42,7 @@ class MLPredictor:
         self.executor = ThreadPoolExecutor(max_workers=3)
 
     async def predict(
-        self,
-        db: AsyncSession,
-        field_id: int,
-        crop_name: str,
-        org_id: int,
-        features: dict[str, Any]
+        self, db: AsyncSession, field_id: int, crop_name: str, org_id: int, features: dict[str, Any]
     ) -> dict:
         """
         Predict yield using ML models.
@@ -55,42 +51,43 @@ class MLPredictor:
             features: Dictionary of features (weather, soil, management)
         """
         if not ML_AVAILABLE:
-            logger.error(f"ML libraries not available: {MISSING_LIB if 'MISSING_LIB' in locals() else 'Unknown'}")
+            logger.error(
+                f"ML libraries not available: {MISSING_LIB if 'MISSING_LIB' in locals() else 'Unknown'}"
+            )
             return {
                 "predicted_yield": None,
                 "method": "ml_based",
                 "status": "error",
-                "message": "ML libraries (sklearn, xgboost, shap) not available."
+                "message": "ML libraries (sklearn, xgboost, shap) not available.",
             }
 
         # 1. Fetch Training Data (Async I/O)
         training_data = await self._fetch_training_data(db, crop_name, org_id)
 
-        if len(training_data) < 10: # Minimum data points for ML
-             logger.warning(f"Insufficient training data for ML. Found {len(training_data)}, need 10+.")
-             return {
+        if len(training_data) < 10:  # Minimum data points for ML
+            logger.warning(
+                f"Insufficient training data for ML. Found {len(training_data)}, need 10+."
+            )
+            return {
                 "predicted_yield": None,
                 "method": "ml_based",
                 "status": "insufficient_data",
-                "message": f"Insufficient training data. Found {len(training_data)}, need 10+."
+                "message": f"Insufficient training data. Found {len(training_data)}, need 10+.",
             }
 
         # 2. Run Training and Prediction in ThreadPool (CPU bound)
         loop = asyncio.get_running_loop()
         try:
             result = await loop.run_in_executor(
-                self.executor,
-                self._train_and_predict_sync,
-                training_data,
-                features
+                self.executor, self._train_and_predict_sync, training_data, features
             )
             return result
         except Exception as e:
-             logger.error(f"Async execution of ML prediction failed: {str(e)}")
-             return {
+            logger.error(f"Async execution of ML prediction failed: {str(e)}")
+            return {
                 "predicted_yield": None,
                 "status": "error",
-                "message": f"ML model execution failed: {str(e)}"
+                "message": f"ML model execution failed: {str(e)}",
             }
 
     def _train_and_predict_sync(self, training_data: list[dict], features: dict[str, Any]) -> dict:
@@ -101,15 +98,15 @@ class MLPredictor:
         df = pd.DataFrame(training_data)
 
         # Prepare X and y
-        if 'yield' not in df.columns:
-             return {
+        if "yield" not in df.columns:
+            return {
                 "predicted_yield": None,
                 "status": "error",
-                "message": "Training data missing yield column."
+                "message": "Training data missing yield column.",
             }
 
-        y = df['yield']
-        X = df.drop(columns=['yield', 'id', 'field_id', 'prediction_date'], errors='ignore')
+        y = df["yield"]
+        X = df.drop(columns=["yield", "id", "field_id", "prediction_date"], errors="ignore")
 
         # Handle non-numeric data
         # Simple encoding: drop non-numeric or one-hot encode
@@ -137,7 +134,7 @@ class MLPredictor:
             rf_pred = rf_model.predict(input_df)[0]
 
             # XGBoost
-            xgb_model = xgb.XGBRegressor(objective ='reg:squarederror', n_estimators=100, seed=42)
+            xgb_model = xgb.XGBRegressor(objective="reg:squarederror", n_estimators=100, seed=42)
             xgb_model.fit(X, y)
             xgb_pred = xgb_model.predict(input_df)[0]
 
@@ -159,7 +156,9 @@ class MLPredictor:
                 feature_importance[col] = float(val)
 
             # Sort by absolute importance
-            sorted_importance = dict(sorted(feature_importance.items(), key=lambda item: abs(item[1]), reverse=True)[:5])
+            sorted_importance = dict(
+                sorted(feature_importance.items(), key=lambda item: abs(item[1]), reverse=True)[:5]
+            )
 
             return {
                 "predicted_yield": float(max(0, final_pred)),
@@ -168,20 +167,22 @@ class MLPredictor:
                 "feature_importance": sorted_importance,
                 "training_samples": len(training_data),
                 "method": "ml_based",
-                "status": "success"
+                "status": "success",
             }
         except Exception as e:
             logger.error(f"ML Prediction sync logic failed: {str(e)}")
             raise e
 
-    async def _fetch_training_data(self, db: AsyncSession, crop_name: str, org_id: int) -> list[dict]:
+    async def _fetch_training_data(
+        self, db: AsyncSession, crop_name: str, org_id: int
+    ) -> list[dict]:
         """
         Fetch historical data for training.
         """
         query = select(YieldPrediction).where(
             YieldPrediction.crop_name == crop_name,
             YieldPrediction.organization_id == org_id,
-            YieldPrediction.actual_yield.isnot(None)
+            YieldPrediction.actual_yield.isnot(None),
         )
         result = await db.execute(query)
         predictions = result.scalars().all()

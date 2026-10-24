@@ -4,7 +4,7 @@ from tests.utils.capability_boundary import assert_no_forbidden_imports, python_
 
 
 LEGACY_KNOWLEDGE_GRAPH_MODULES = (
-    "app.api.bijmantra.data.knowledge_graph",
+    "app.modules.data.api.knowledge_graph",
     "app.domains.intelligence.contracts.knowledge_graph",
     "app.schemas.knowledge_graph",
     "app.services.knowledge_graph_service",

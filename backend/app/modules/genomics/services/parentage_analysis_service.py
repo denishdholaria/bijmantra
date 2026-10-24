@@ -26,9 +26,7 @@ class ParentageAnalysisService:
     """
 
     async def get_marker_panel(
-        self,
-        db: AsyncSession,
-        organization_id: int
+        self, db: AsyncSession, organization_id: int
     ) -> list[dict[str, Any]]:
         """Get the marker panel used for parentage analysis.
 
@@ -43,11 +41,7 @@ class ParentageAnalysisService:
         # For now, return empty list
         return []
 
-    async def get_individuals(
-        self,
-        db: AsyncSession,
-        organization_id: int
-    ) -> list[dict[str, Any]]:
+    async def get_individuals(self, db: AsyncSession, organization_id: int) -> list[dict[str, Any]]:
         """Get list of individuals with genotype data.
 
         Args:
@@ -59,10 +53,7 @@ class ParentageAnalysisService:
         """
         from app.models.phenotyping import Sample
 
-        stmt = (
-            select(Sample)
-            .where(Sample.organization_id == organization_id)
-        )
+        stmt = select(Sample).where(Sample.organization_id == organization_id)
 
         result = await db.execute(stmt)
         samples = result.scalars().all()
@@ -73,17 +64,18 @@ class ParentageAnalysisService:
                 "type": s.sample_type or "unknown",
                 "species": s.additional_info.get("species") if s.additional_info else "Unknown",
                 "markers_genotyped": 0,  # Would need to count from calls
-                "claimed_female": s.additional_info.get("claimed_female") if s.additional_info else None,
-                "claimed_male": s.additional_info.get("claimed_male") if s.additional_info else None,
+                "claimed_female": s.additional_info.get("claimed_female")
+                if s.additional_info
+                else None,
+                "claimed_male": s.additional_info.get("claimed_male")
+                if s.additional_info
+                else None,
             }
             for s in samples
         ]
 
     async def get_genotype(
-        self,
-        db: AsyncSession,
-        organization_id: int,
-        individual_id: str
+        self, db: AsyncSession, organization_id: int, individual_id: str
     ) -> dict[str, Any] | None:
         """Get genotype data for an individual.
 
@@ -114,7 +106,9 @@ class ParentageAnalysisService:
             "individual_id": str(sample.id),
             "info": {
                 "type": sample.sample_type or "unknown",
-                "species": sample.additional_info.get("species") if sample.additional_info else "Unknown",
+                "species": sample.additional_info.get("species")
+                if sample.additional_info
+                else "Unknown",
             },
             "markers": {},  # Would be populated from calls table
             "marker_count": 0,
@@ -126,7 +120,7 @@ class ParentageAnalysisService:
         organization_id: int,
         offspring_id: str,
         claimed_female_id: str,
-        claimed_male_id: str | None = None
+        claimed_male_id: str | None = None,
     ) -> dict[str, Any]:
         """Verify parentage of an offspring against claimed parents.
 
@@ -181,7 +175,7 @@ class ParentageAnalysisService:
         db: AsyncSession,
         organization_id: int,
         offspring_id: str,
-        candidate_ids: list[str] | None = None
+        candidate_ids: list[str] | None = None,
     ) -> dict[str, Any]:
         """Find potential parents for an offspring from a pool of candidates.
 
@@ -201,7 +195,9 @@ class ParentageAnalysisService:
         # Get all individuals as candidates if not specified
         if candidate_ids is None:
             individuals = await self.get_individuals(db, organization_id)
-            candidate_ids = [i["individual_id"] for i in individuals if i["individual_id"] != offspring_id]
+            candidate_ids = [
+                i["individual_id"] for i in individuals if i["individual_id"] != offspring_id
+            ]
 
         # Without actual genotype data, return empty results
         return {
@@ -212,9 +208,7 @@ class ParentageAnalysisService:
         }
 
     async def get_analysis_history(
-        self,
-        db: AsyncSession,
-        organization_id: int
+        self, db: AsyncSession, organization_id: int
     ) -> list[dict[str, Any]]:
         """Get history of parentage analyses.
 
@@ -228,11 +222,7 @@ class ParentageAnalysisService:
         # TODO: Query from parentage_analyses table
         return []
 
-    async def get_statistics(
-        self,
-        db: AsyncSession,
-        organization_id: int
-    ) -> dict[str, Any]:
+    async def get_statistics(self, db: AsyncSession, organization_id: int) -> dict[str, Any]:
         """Get parentage analysis statistics.
 
         Args:

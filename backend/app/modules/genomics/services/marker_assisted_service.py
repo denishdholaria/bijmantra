@@ -35,6 +35,7 @@ class AlleleType(StrEnum):
 @dataclass
 class Marker:
     """Molecular marker definition"""
+
     id: str
     name: str
     chromosome: str
@@ -60,6 +61,7 @@ class Marker:
 @dataclass
 class GenotypeScore:
     """Genotype score for an individual"""
+
     individual_id: str
     marker_id: str
     allele1: str
@@ -81,6 +83,7 @@ class GenotypeScore:
 @dataclass
 class SelectionResult:
     """Result of marker-assisted selection"""
+
     individual_id: str
     foreground_score: float  # % target alleles
     background_score: float  # % recurrent parent genome
@@ -115,7 +118,7 @@ class MarkerAssistedService:
         marker_type: str,
         target_allele: str,
         linked_trait: str,
-        distance_to_qtl: float = 0.0
+        distance_to_qtl: float = 0.0,
     ) -> Marker:
         """
         Register a molecular marker
@@ -147,11 +150,7 @@ class MarkerAssistedService:
         return marker
 
     def score_genotype(
-        self,
-        individual_id: str,
-        marker_id: str,
-        allele1: str,
-        allele2: str
+        self, individual_id: str, marker_id: str, allele1: str, allele2: str
     ) -> GenotypeScore:
         """
         Score a genotype for a marker
@@ -171,8 +170,8 @@ class MarkerAssistedService:
         marker = self.markers[marker_id]
         target = marker.target_allele
 
-        is_target = (allele1 == target or allele2 == target)
-        is_heterozygous = (allele1 != allele2)
+        is_target = allele1 == target or allele2 == target
+        is_heterozygous = allele1 != allele2
 
         score = GenotypeScore(
             individual_id=individual_id,
@@ -189,10 +188,7 @@ class MarkerAssistedService:
 
         return score
 
-    def bulk_score(
-        self,
-        genotype_data: list[dict[str, Any]]
-    ) -> dict[str, Any]:
+    def bulk_score(self, genotype_data: list[dict[str, Any]]) -> dict[str, Any]:
         """
         Bulk score genotypes
 
@@ -224,9 +220,7 @@ class MarkerAssistedService:
         }
 
     def foreground_selection(
-        self,
-        individual_ids: list[str],
-        target_markers: list[str]
+        self, individual_ids: list[str], target_markers: list[str]
     ) -> list[dict[str, Any]]:
         """
         Foreground selection - select for target alleles
@@ -257,39 +251,41 @@ class MarkerAssistedService:
                     # Count target alleles (0, 1, or 2)
                     marker = self.markers[marker_id]
                     target = marker.target_allele
-                    allele_count = (1 if score.allele1 == target else 0) + \
-                                  (1 if score.allele2 == target else 0)
+                    allele_count = (1 if score.allele1 == target else 0) + (
+                        1 if score.allele2 == target else 0
+                    )
                     target_count += allele_count
 
-                    marker_details.append({
-                        "marker": marker_id,
-                        "genotype": f"{score.allele1}/{score.allele2}",
-                        "target_alleles": allele_count,
-                        "trait": marker.linked_trait,
-                    })
+                    marker_details.append(
+                        {
+                            "marker": marker_id,
+                            "genotype": f"{score.allele1}/{score.allele2}",
+                            "target_alleles": allele_count,
+                            "trait": marker.linked_trait,
+                        }
+                    )
 
             # Score as percentage of maximum (2 alleles per marker)
             max_alleles = total_markers * 2
             fg_score = (target_count / max_alleles * 100) if max_alleles > 0 else 0
 
-            results.append({
-                "individual_id": ind_id,
-                "foreground_score_percent": round(fg_score, 1),
-                "target_alleles": target_count,
-                "max_alleles": max_alleles,
-                "markers_scored": total_markers,
-                "marker_details": marker_details,
-            })
+            results.append(
+                {
+                    "individual_id": ind_id,
+                    "foreground_score_percent": round(fg_score, 1),
+                    "target_alleles": target_count,
+                    "max_alleles": max_alleles,
+                    "markers_scored": total_markers,
+                    "marker_details": marker_details,
+                }
+            )
 
         # Sort by score
         results.sort(key=lambda x: x["foreground_score_percent"], reverse=True)
         return results
 
     def background_selection(
-        self,
-        individual_ids: list[str],
-        recurrent_parent_id: str,
-        background_markers: list[str]
+        self, individual_ids: list[str], recurrent_parent_id: str, background_markers: list[str]
     ) -> list[dict[str, Any]]:
         """
         Background selection - select for recurrent parent genome recovery
@@ -332,14 +328,17 @@ class MarkerAssistedService:
 
             bg_score = (matching_alleles / total_alleles * 100) if total_alleles > 0 else 0
 
-            results.append({
-                "individual_id": ind_id,
-                "background_score_percent": round(bg_score, 1),
-                "matching_alleles": matching_alleles,
-                "total_alleles": total_alleles,
-                "markers_compared": len([m for m in background_markers
-                                        if m in ind_scores and m in rp_genotypes]),
-            })
+            results.append(
+                {
+                    "individual_id": ind_id,
+                    "background_score_percent": round(bg_score, 1),
+                    "matching_alleles": matching_alleles,
+                    "total_alleles": total_alleles,
+                    "markers_compared": len(
+                        [m for m in background_markers if m in ind_scores and m in rp_genotypes]
+                    ),
+                }
+            )
 
         results.sort(key=lambda x: x["background_score_percent"], reverse=True)
         return results
@@ -354,7 +353,7 @@ class MarkerAssistedService:
         bg_weight: float = 0.4,
         min_fg_score: float = 50.0,
         min_bg_score: float = 0.0,
-        n_select: int = 10
+        n_select: int = 10,
     ) -> dict[str, Any]:
         """
         Marker-Assisted Backcrossing (MABC) selection
@@ -382,7 +381,9 @@ class MarkerAssistedService:
         fg_scores = {r["individual_id"]: r["foreground_score_percent"] for r in fg_results}
 
         # Get background scores
-        bg_results = self.background_selection(individual_ids, recurrent_parent_id, background_markers)
+        bg_results = self.background_selection(
+            individual_ids, recurrent_parent_id, background_markers
+        )
         bg_scores = {r["individual_id"]: r["background_score_percent"] for r in bg_results}
 
         # Combine scores
@@ -397,13 +398,15 @@ class MarkerAssistedService:
 
             overall = fg_weight * fg + bg_weight * bg
 
-            combined.append(SelectionResult(
-                individual_id=ind_id,
-                foreground_score=fg,
-                background_score=bg,
-                overall_score=overall,
-                selected=False,
-            ))
+            combined.append(
+                SelectionResult(
+                    individual_id=ind_id,
+                    foreground_score=fg,
+                    background_score=bg,
+                    overall_score=overall,
+                    selected=False,
+                )
+            )
 
         # Sort and select top n
         combined.sort(key=lambda x: x.overall_score, reverse=True)
@@ -433,9 +436,7 @@ class MarkerAssistedService:
         return self.markers[marker_id].to_dict()
 
     def list_markers(
-        self,
-        chromosome: str | None = None,
-        trait: str | None = None
+        self, chromosome: str | None = None, trait: str | None = None
     ) -> list[dict[str, Any]]:
         """List registered markers"""
         result = []

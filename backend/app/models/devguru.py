@@ -11,7 +11,7 @@ from sqlalchemy import Boolean, Column, Date, DateTime, ForeignKey, Integer, Str
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 
-from app.core.database import Base
+from brain.shared import Base
 
 
 class ResearchPhase(StrEnum):
@@ -124,7 +124,7 @@ class ResearchProject(Base):
     __tablename__ = "research_projects"
 
     id = Column(String(50), primary_key=True)
-    # ADR-006: Tenant ownership for RLS
+    # Tenant ownership for RLS
     organization_id = Column(Integer, ForeignKey("organizations.id"), nullable=False, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
     program_id = Column(Integer, ForeignKey("programs.id"), nullable=True, index=True)
@@ -257,7 +257,7 @@ class PaperExperimentLink(Base):
     __tablename__ = "paper_experiment_links"
 
     id = Column(Integer, primary_key=True, autoincrement=True)
-    # ADR-006: Tenant ownership for RLS
+    # Tenant ownership for RLS
     organization_id = Column(Integer, ForeignKey("organizations.id"), nullable=False, index=True)
     paper_id = Column(String(50), ForeignKey("research_papers.id", ondelete="CASCADE"), nullable=False)
     trial_id = Column(Integer, ForeignKey("trials.id", ondelete="CASCADE"), nullable=True)
@@ -329,7 +329,7 @@ class WritingSession(Base):
     __tablename__ = "writing_sessions"
 
     id = Column(Integer, primary_key=True, autoincrement=True)
-    # ADR-006: Tenant ownership for RLS
+    # Tenant ownership for RLS
     organization_id = Column(Integer, ForeignKey("organizations.id"), nullable=False, index=True)
     chapter_id = Column(String(50), ForeignKey("thesis_chapters.id", ondelete="CASCADE"), nullable=False, index=True)
     session_date = Column(Date, nullable=False)
@@ -360,7 +360,7 @@ class CommitteeMember(Base):
     __tablename__ = "committee_members"
 
     id = Column(String(50), primary_key=True)
-    # ADR-006: Tenant ownership for RLS
+    # Tenant ownership for RLS
     organization_id = Column(Integer, ForeignKey("organizations.id"), nullable=False, index=True)
     project_id = Column(String(50), ForeignKey("research_projects.id", ondelete="CASCADE"), nullable=False, index=True)
     name = Column(String(200), nullable=False)
@@ -394,7 +394,7 @@ class CommitteeMeeting(Base):
     __tablename__ = "committee_meetings"
 
     id = Column(String(50), primary_key=True)
-    # ADR-006: Tenant ownership for RLS
+    # Tenant ownership for RLS
     organization_id = Column(Integer, ForeignKey("organizations.id"), nullable=False, index=True)
     project_id = Column(String(50), ForeignKey("research_projects.id", ondelete="CASCADE"), nullable=False, index=True)
     title = Column(String(300), nullable=False)
@@ -435,7 +435,7 @@ class FeedbackItem(Base):
     __tablename__ = "feedback_items"
 
     id = Column(String(50), primary_key=True)
-    # ADR-006: Tenant ownership for RLS
+    # Tenant ownership for RLS
     organization_id = Column(Integer, ForeignKey("organizations.id"), nullable=False, index=True)
     project_id = Column(String(50), ForeignKey("research_projects.id", ondelete="CASCADE"), nullable=False, index=True)
     chapter_id = Column(String(50), ForeignKey("thesis_chapters.id", ondelete="SET NULL"), nullable=True)

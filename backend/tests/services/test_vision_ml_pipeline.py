@@ -5,7 +5,7 @@ from PIL import Image
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-from app.models.base import Base
+from brain.shared import Base
 from app.models.core import Organization
 from app.models.vision import VisionModel
 from app.modules.phenotyping.services.vision.artifact_utils import write_artifact_manifest

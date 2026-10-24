@@ -12,7 +12,7 @@ from sqlalchemy import JSON, Boolean, Float, ForeignKey, Integer, String, Text, 
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.models.base import BaseModel
+from brain.shared import BaseModel
 
 
 if TYPE_CHECKING:
@@ -35,7 +35,7 @@ class AIProvider(BaseModel):
 	display_name: Mapped[str] = mapped_column(String(255), nullable=False)
 	base_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
 	auth_mode: Mapped[str] = mapped_column(String(50), nullable=False, default="api_key")
-	# ADR-004: Values are now Fernet-encrypted on write via set_api_key().
+	# Values are now Fernet-encrypted on write via set_api_key().
 	# Legacy plaintext values (without "enc:v1:" prefix) are returned as-is
 	# on read, supporting zero-downtime migration.
 	encrypted_api_key: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -48,7 +48,7 @@ class AIProvider(BaseModel):
 	def api_key_plaintext(self) -> str | None:
 		"""Decrypt and return the API key.
 
-		ADR-004: Handles both encrypted (``enc:v1:`` prefix) and
+		Handles both encrypted (``enc:v1:`` prefix) and
 		legacy plaintext values transparently.
 		"""
 		from app.core.secrets import decrypt_value
@@ -57,7 +57,7 @@ class AIProvider(BaseModel):
 	def set_api_key(self, plaintext: str | None) -> None:
 		"""Encrypt and store an API key.
 
-		ADR-004: Applies Fernet encryption if ``BIJMANTRA_SECRET_KEY``
+		Applies Fernet encryption if ``BIJMANTRA_SECRET_KEY``
 		is configured. Falls back to plaintext storage otherwise.
 		"""
 		from app.core.secrets import encrypt_value

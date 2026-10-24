@@ -4,7 +4,7 @@ Water Balance Model
 from sqlalchemy import Column, Date, Float, ForeignKey, Integer, String
 from sqlalchemy.orm import relationship
 
-from app.models.base import BaseModel
+from brain.shared import BaseModel
 
 
 class WaterBalance(BaseModel):

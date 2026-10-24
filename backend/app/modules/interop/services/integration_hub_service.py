@@ -23,7 +23,7 @@ from sqlalchemy import Column, DateTime, ForeignKey, Integer, LargeBinary, Strin
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.http_tracing import create_traced_async_client
-from app.models.base import BaseModel as DBBaseModel
+from brain.shared import BaseModel as DBBaseModel
 
 
 # ---------------------------------------------------------------------------

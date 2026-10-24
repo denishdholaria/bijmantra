@@ -7,7 +7,7 @@ Database models for DH (Doubled Haploid) production and management.
 from sqlalchemy import Column, Date, Float, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import relationship
 
-from app.models.base import BaseModel
+from brain.shared import BaseModel
 
 
 class DHProtocol(BaseModel):

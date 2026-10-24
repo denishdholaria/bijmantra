@@ -176,9 +176,7 @@ class GermplasmComparisonService:
         # Markers table not yet created
         return []
 
-    async def get_statistics(
-        self, db: AsyncSession, organization_id: int
-    ) -> dict[str, int]:
+    async def get_statistics(self, db: AsyncSession, organization_id: int) -> dict[str, int]:
         """Get comparison statistics.
 
         Args:
@@ -190,9 +188,7 @@ class GermplasmComparisonService:
         """
         germplasm_count = (
             await db.execute(
-                select(func.count(Germplasm.id)).where(
-                    Germplasm.organization_id == organization_id
-                )
+                select(func.count(Germplasm.id)).where(Germplasm.organization_id == organization_id)
             )
         ).scalar() or 0
 

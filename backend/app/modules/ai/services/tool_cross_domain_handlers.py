@@ -11,10 +11,10 @@ import logging
 from dataclasses import dataclass
 from typing import Any
 
-from app.modules.ai.services.reevu.planner import ReevuPlanner
-from app.modules.ai.services.reevu.step_executor import ExecutionOutcome, StepExecutor
 from app.modules.ai.services.reevu.evidence_synthesis_engine import EvidenceSynthesisEngine
+from app.modules.ai.services.reevu.planner import ReevuPlanner
 from app.modules.ai.services.reevu.recommendation_engine import RecommendationEngine
+from app.modules.ai.services.reevu.step_executor import ExecutionOutcome, StepExecutor
 from app.schemas.cross_domain_query_contract import CrossDomainQueryContractMetadata
 
 
@@ -232,7 +232,9 @@ async def handle_cross_domain(
         weather_resolution_error: str | None = None
         weather_audit_service: str | None = None
         resolved_weather_location: dict[str, Any] | None = None
-        step_results_by_domain = {step_result.domain: step_result for step_result in outcome.step_results}
+        step_results_by_domain = {
+            step_result.domain: step_result for step_result in outcome.step_results
+        }
         missing_runtime_services = sorted(
             {
                 str(step_result.metadata.get("missing_runtime_service")).strip()
@@ -247,9 +249,8 @@ async def handle_cross_domain(
                 inferred_location_query = step_result.metadata.get("inferred_location_query")
                 resolved_study_ids = step_result.metadata.get("resolved_study_ids", [])
             if step_result.domain == "phenotyping" and step_result.status == "success":
-                resolved_study_ids = (
-                    resolved_study_ids
-                    or step_result.metadata.get("resolved_study_ids", [])
+                resolved_study_ids = resolved_study_ids or step_result.metadata.get(
+                    "resolved_study_ids", []
                 )
             if step_result.domain == "weather" and step_result.status == "failed":
                 if step_result.error_category == "missing_service":
@@ -285,7 +286,8 @@ async def handle_cross_domain(
                 (
                     location
                     for location in results["locations"]
-                    if location.get("latitude") is not None and location.get("longitude") is not None
+                    if location.get("latitude") is not None
+                    and location.get("longitude") is not None
                 ),
                 None,
             )
@@ -317,20 +319,26 @@ async def handle_cross_domain(
                 germplasm_with_obs.add(observation["germplasm"]["id"])
 
         germplasm_without_obs = [
-            germplasm for germplasm in results["germplasm"] if germplasm["id"] not in germplasm_with_obs
+            germplasm
+            for germplasm in results["germplasm"]
+            if germplasm["id"] not in germplasm_with_obs
         ]
         if germplasm_without_obs:
             insights.append(
                 {
                     "type": "data_gap",
                     "message": f"{len(germplasm_without_obs)} germplasm entries have no phenotypic observations recorded",
-                    "affected_items": [germplasm["name"] for germplasm in germplasm_without_obs[:5]],
+                    "affected_items": [
+                        germplasm["name"] for germplasm in germplasm_without_obs[:5]
+                    ],
                     "recommendation": "Consider phenotyping these accessions to enable trait-based selection",
                 }
             )
 
         if results["trials"]:
-            trials_needing_data = [trial for trial in results["trials"] if trial.get("study_count", 0) == 0]
+            trials_needing_data = [
+                trial for trial in results["trials"] if trial.get("study_count", 0) == 0
+            ]
             if trials_needing_data:
                 insights.append(
                     {
@@ -362,7 +370,12 @@ async def handle_cross_domain(
                 }
             )
 
-        if results["trials"] and results["germplasm"] and results["observations"] and not results["weather"]:
+        if (
+            results["trials"]
+            and results["germplasm"]
+            and results["observations"]
+            and not results["weather"]
+        ):
             insights.append(
                 {
                     "type": "joined_breeding_trial",
@@ -411,13 +424,17 @@ async def handle_cross_domain(
             )
 
         if results["seedlots"]:
-            low_quantity = [seedlot for seedlot in results["seedlots"] if seedlot.get("amount", 0) < 100]
+            low_quantity = [
+                seedlot for seedlot in results["seedlots"] if seedlot.get("amount", 0) < 100
+            ]
             if low_quantity:
                 insights.append(
                     {
                         "type": "seed_availability",
                         "message": f"{len(low_quantity)} seedlots have low seed quantity (<100)",
-                        "affected_items": [seedlot.get("name", seedlot["id"]) for seedlot in low_quantity[:5]],
+                        "affected_items": [
+                            seedlot.get("name", seedlot["id"]) for seedlot in low_quantity[:5]
+                        ],
                         "recommendation": "Consider seed multiplication before large-scale trials",
                     }
                 )
@@ -447,7 +464,9 @@ async def handle_cross_domain(
                         f"{len(linked_observations)} linked observations support this candidate"
                     )
                     for observation in linked_observations[:2]:
-                        observation_ref = observation.get("observation_db_id") or observation.get("id")
+                        observation_ref = observation.get("observation_db_id") or observation.get(
+                            "id"
+                        )
                         if observation_ref:
                             evidence_refs.append(f"db:observation:{observation_ref}")
 
@@ -456,7 +475,9 @@ async def handle_cross_domain(
                     rationale_parts.append(
                         f"trial evidence available from {len(results['trials'])} trial(s)"
                     )
-                    trial_ref = results["trials"][0].get("trial_db_id") or results["trials"][0].get("id")
+                    trial_ref = results["trials"][0].get("trial_db_id") or results["trials"][0].get(
+                        "id"
+                    )
                     if trial_ref:
                         evidence_refs.append(f"db:trial:{trial_ref}")
 
@@ -531,7 +552,10 @@ async def handle_cross_domain(
             "seed_ops": bool(results["seedlots"]),
             "protocols": bool(results["protocols"]),
             "analytics": bool(
-                (step_results_by_domain.get("analytics") and step_results_by_domain["analytics"].status == "success")
+                (
+                    step_results_by_domain.get("analytics")
+                    and step_results_by_domain["analytics"].status == "success"
+                )
                 or insights
                 or recommendation_candidates
             ),
@@ -576,14 +600,19 @@ async def handle_cross_domain(
                 "trial_search_service.search" if "trials" in requested_domains else None,
                 "location_search_service.search"
                 if "field" in requested_domains
-                or (location_query and ("trials" in requested_domains or "weather" in requested_domains))
+                or (
+                    location_query
+                    and ("trials" in requested_domains or "weather" in requested_domains)
+                )
                 else None,
                 "crop_calendar_service.search" if "field" in requested_domains else None,
                 weather_audit_service,
                 "QTLMappingService.get_traits" if "genomics" in requested_domains else None,
                 "QTLMappingService.list_qtls" if "genomics" in requested_domains else None,
                 "QTLMappingService.get_gwas_results" if "genomics" in requested_domains else None,
-                "speed_breeding_service.get_protocols" if "protocols" in requested_domains else None,
+                "speed_breeding_service.get_protocols"
+                if "protocols" in requested_domains
+                else None,
                 "observation_search_service.search" if trial_phenotype_environment_mode else None,
                 "observation_search_service.search" if "phenotyping" in requested_domains else None,
                 "seedlot_search_service.search" if "seed_ops" in requested_domains else None,
@@ -757,7 +786,9 @@ async def handle_cross_domain(
                     ),
                     "weather_count": 1 if results["weather"] else 0,
                     "genomics_qtl_count": len((results["genomics"] or {}).get("qtls", [])),
-                    "genomics_association_count": len((results["genomics"] or {}).get("associations", [])),
+                    "genomics_association_count": len(
+                        (results["genomics"] or {}).get("associations", [])
+                    ),
                     "trait_count": len(results["traits"]),
                     "seedlot_count": len(results["seedlots"]),
                     "phenotyping_observation_count": (results.get("phenotyping") or {}).get(

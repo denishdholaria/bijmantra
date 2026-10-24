@@ -3,19 +3,19 @@ API Dependencies
 Authentication, authorization, and common dependencies
 """
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.core.database import get_db
+from brain.shared import get_db
 from app.core.keycloak_auth import (
     KeycloakTokenError,
     is_configured_keycloak_issuer_token,
     resolve_keycloak_user,
     verify_keycloak_token,
 )
-from app.core.security import decode_access_token
+from app.core.security import decode_access_token, is_token_revoked
 from app.crud.core import user as user_crud
 from app.models.core import User
 
@@ -24,9 +24,31 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
 oauth2_scheme_optional = OAuth2PasswordBearer(tokenUrl="/api/auth/login", auto_error=False)
 
 
+# Name of the HttpOnly session cookie set at login. Accepted as a fallback
+# credential wherever a Bearer token is accepted, so same-origin browser
+# traffic (which cannot read localStorage into a proxy) authenticates.
+SESSION_COOKIE_NAME = "bijmantra_session"
+
+
+def extract_session_token(request: Request) -> str | None:
+    """Return the request credential: Authorization Bearer first, else session cookie."""
+    auth = request.headers.get("authorization")
+    if auth:
+        scheme, _, value = auth.partition(" ")
+        if scheme.lower() == "bearer" and value.strip():
+            return value.strip()
+    cookie_token = request.cookies.get(SESSION_COOKIE_NAME)
+    if cookie_token:
+        return cookie_token
+    return None
+
+
 async def _get_user_from_local_token(db: AsyncSession, token: str) -> User | None:
     payload = decode_access_token(token)
     if payload is None:
+        return None
+
+    if is_token_revoked(payload.get("jti")):
         return None
 
     user_id: int | None = payload.get("sub")
@@ -77,7 +99,7 @@ async def get_optional_user(
 
 
 async def get_current_user(
-    db: AsyncSession = Depends(get_db), token: str = Depends(oauth2_scheme)
+    request: Request, db: AsyncSession = Depends(get_db)
 ) -> User:
     """
     Get current authenticated user from JWT token
@@ -87,6 +109,10 @@ async def get_current_user(
         detail="Could not validate credentials",
         headers={"WWW-Authenticate": "Bearer"},
     )
+
+    token = extract_session_token(request)
+    if not token:
+        raise credentials_exception
 
     if settings.KEYCLOAK_ENABLED and is_configured_keycloak_issuer_token(token):
         db_user = await _get_user_from_keycloak_token(db, token)

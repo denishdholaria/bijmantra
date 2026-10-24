@@ -65,7 +65,7 @@ class GroqAdapter(IProviderAdapter):
         self,
         messages: list[dict[str, str]],
         config: LLMConfig,
-    ) -> AsyncGenerator[str, None]:
+    ) -> AsyncGenerator[str]:
         try:
             client = await self._get_client()
             async with client.stream(

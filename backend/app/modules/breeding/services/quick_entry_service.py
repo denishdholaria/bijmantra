@@ -5,20 +5,21 @@ Rapid data entry for common breeding tasks - germplasm, observations, crosses, t
 Converted to database queries per Zero Mock Data Policy (Session 77).
 Returns empty results when no data exists.
 """
+
 import asyncio
-import contextlib
 import logging
 from datetime import UTC, datetime
+
 
 logger = logging.getLogger(__name__)
 
 from sqlalchemy import and_, func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.database import AsyncSessionLocal
 from app.models.core import Trial
 from app.models.germplasm import Germplasm, PlannedCross
 from app.models.phenotyping import Observation
+from brain.shared import AsyncSessionLocal
 
 
 class QuickEntryService:
@@ -118,7 +119,11 @@ class QuickEntryService:
             observation_variable_db_id=data.get("trait"),
             value=str(data.get("value", "")),
             observation_time_stamp=datetime.now(UTC),
-            additional_info={"created_via": "quick_entry", "created_by": created_by, "unit": data.get("unit")},
+            additional_info={
+                "created_via": "quick_entry",
+                "created_by": created_by,
+                "unit": data.get("unit"),
+            },
         )
 
         db.add(observation)
@@ -144,9 +149,9 @@ class QuickEntryService:
         """Create cross entry."""
         # Generate cross ID
         count_result = await db.execute(
-            select(func.count()).select_from(PlannedCross).where(
-                PlannedCross.organization_id == organization_id
-            )
+            select(func.count())
+            .select_from(PlannedCross)
+            .where(PlannedCross.organization_id == organization_id)
         )
         count = count_result.scalar() or 0
 
@@ -230,21 +235,29 @@ class QuickEntryService:
         Returns:
             Paginated list of entries
         """
+
         async def fetch_germplasm():
             async with AsyncSessionLocal() as session:
                 # Set RLS context for the new session
                 try:
-                    await session.execute(text(f"SET LOCAL app.current_organization_id = '{organization_id}'"))
+                    await session.execute(
+                        text(f"SET LOCAL app.current_organization_id = '{organization_id}'")
+                    )
                 except Exception:
                     # Ignore if not supported (e.g. SQLite)
                     pass
 
-                stmt = select(Germplasm).where(
-                    and_(
-                        Germplasm.organization_id == organization_id,
-                        Germplasm.additional_info.contains({"created_via": "quick_entry"})
+                stmt = (
+                    select(Germplasm)
+                    .where(
+                        and_(
+                            Germplasm.organization_id == organization_id,
+                            Germplasm.additional_info.contains({"created_via": "quick_entry"}),
+                        )
                     )
-                ).order_by(Germplasm.created_at.desc()).limit(limit)
+                    .order_by(Germplasm.created_at.desc())
+                    .limit(limit)
+                )
 
                 result = await session.execute(stmt)
                 return [
@@ -265,22 +278,30 @@ class QuickEntryService:
         async def fetch_observations():
             async with AsyncSessionLocal() as session:
                 try:
-                    await session.execute(text(f"SET LOCAL app.current_organization_id = '{int(organization_id)}'"))
+                    await session.execute(
+                        text(f"SET LOCAL app.current_organization_id = '{int(organization_id)}'")
+                    )
                 except Exception as _rls_exc:
                     # RLS context must be set; if it fails the query must not run
                     # without tenant isolation. Log and re-raise.
                     logger.error(
                         "[QuickEntry] Failed to set RLS context for observations org=%s: %s",
-                        organization_id, _rls_exc,
+                        organization_id,
+                        _rls_exc,
                     )
                     raise
 
-                stmt = select(Observation).where(
-                    and_(
-                        Observation.organization_id == organization_id,
-                        Observation.additional_info.contains({"created_via": "quick_entry"})
+                stmt = (
+                    select(Observation)
+                    .where(
+                        and_(
+                            Observation.organization_id == organization_id,
+                            Observation.additional_info.contains({"created_via": "quick_entry"}),
+                        )
                     )
-                ).order_by(Observation.created_at.desc()).limit(limit)
+                    .order_by(Observation.created_at.desc())
+                    .limit(limit)
+                )
 
                 result = await session.execute(stmt)
                 return [
@@ -301,48 +322,54 @@ class QuickEntryService:
         async def fetch_crosses():
             async with AsyncSessionLocal() as session:
                 try:
-                    await session.execute(text(f"SET LOCAL app.current_organization_id = '{int(organization_id)}'"))
+                    await session.execute(
+                        text(f"SET LOCAL app.current_organization_id = '{int(organization_id)}'")
+                    )
                 except Exception as _rls_exc:
                     logger.error(
                         "[QuickEntry] Failed to set RLS context for crosses org=%s: %s",
-                        organization_id, _rls_exc,
+                        organization_id,
+                        _rls_exc,
                     )
                     raise
 
-                stmt = select(PlannedCross).where(
-                    and_(
-                        PlannedCross.organization_id == organization_id,
-                        PlannedCross.additional_info.contains({"created_via": "quick_entry"})
+                stmt = (
+                    select(PlannedCross)
+                    .where(
+                        and_(
+                            PlannedCross.organization_id == organization_id,
+                            PlannedCross.additional_info.contains({"created_via": "quick_entry"}),
+                        )
                     )
-                ).order_by(PlannedCross.created_at.desc()).limit(limit)
+                    .order_by(PlannedCross.created_at.desc())
+                    .limit(limit)
+                )
 
                 result = await session.execute(stmt)
                 mapped_entries = []
                 for c in result.scalars().all():
                     additional = c.additional_info or {}
-                    mapped_entries.append({
-                        "id": str(c.id),
-                        "type": "cross",
-                        "data": {
-                            "female_parent": additional.get("female_parent"),
-                            "male_parent": additional.get("male_parent"),
-                            "cross_date": additional.get("cross_date"),
-                            "seeds_obtained": c.number_of_progeny,
-                        },
-                        "created_at": c.created_at.isoformat() if c.created_at else None,
-                        "created_by": additional.get("created_by", "unknown"),
-                    })
+                    mapped_entries.append(
+                        {
+                            "id": str(c.id),
+                            "type": "cross",
+                            "data": {
+                                "female_parent": additional.get("female_parent"),
+                                "male_parent": additional.get("male_parent"),
+                                "cross_date": additional.get("cross_date"),
+                                "seeds_obtained": c.number_of_progeny,
+                            },
+                            "created_at": c.created_at.isoformat() if c.created_at else None,
+                            "created_by": additional.get("created_by", "unknown"),
+                        }
+                    )
                 return mapped_entries
 
         entries = []
 
         if entry_type is None:
             # Parallel execution for independent queries
-            results = await asyncio.gather(
-                fetch_germplasm(),
-                fetch_observations(),
-                fetch_crosses()
-            )
+            results = await asyncio.gather(fetch_germplasm(), fetch_observations(), fetch_crosses())
             for res in results:
                 entries.extend(res)
         else:
@@ -358,7 +385,7 @@ class QuickEntryService:
 
         # Apply pagination
         total = len(entries)
-        entries = entries[offset:offset + limit]
+        entries = entries[offset : offset + limit]
 
         return {
             "entries": entries,
@@ -471,10 +498,12 @@ class QuickEntryService:
 
         # Count germplasm entries
         result = await db.execute(
-            select(func.count()).select_from(Germplasm).where(
+            select(func.count())
+            .select_from(Germplasm)
+            .where(
                 and_(
                     Germplasm.organization_id == organization_id,
-                    Germplasm.additional_info.contains({"created_via": "quick_entry"})
+                    Germplasm.additional_info.contains({"created_via": "quick_entry"}),
                 )
             )
         )
@@ -482,10 +511,12 @@ class QuickEntryService:
 
         # Count observation entries
         result = await db.execute(
-            select(func.count()).select_from(Observation).where(
+            select(func.count())
+            .select_from(Observation)
+            .where(
                 and_(
                     Observation.organization_id == organization_id,
-                    Observation.additional_info.contains({"created_via": "quick_entry"})
+                    Observation.additional_info.contains({"created_via": "quick_entry"}),
                 )
             )
         )
@@ -493,10 +524,12 @@ class QuickEntryService:
 
         # Count cross entries
         result = await db.execute(
-            select(func.count()).select_from(PlannedCross).where(
+            select(func.count())
+            .select_from(PlannedCross)
+            .where(
                 and_(
                     PlannedCross.organization_id == organization_id,
-                    PlannedCross.additional_info.contains({"created_via": "quick_entry"})
+                    PlannedCross.additional_info.contains({"created_via": "quick_entry"}),
                 )
             )
         )

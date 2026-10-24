@@ -12,17 +12,14 @@ supporting_domains:
   - commercial
   - knowledge
 lifecycle: active
+implementation_status: legacy_python_prototype_evidence
+destination_authority: false
 standards:
   - FAIR
   - JSON-LD
   - Schema.org
   - W3C PROV
-semantic_spine_adrs:
-  - ADR-019
-  - ADR-020
-  - ADR-021
-  - ADR-023
-  - ADR-024
+semantic_spine_adrs: []
 frontend_routes:
   - /knowledge-graph
 backend_routes:
@@ -50,7 +47,6 @@ uninstall_behavior: >
   evidence packs, and audit history.
 tests:
   - tests/domains/intelligence/capabilities/knowledge_graph
-  - tests/test_architecture_recovery_guards.py
   - tests/test_platform_dominion_registry.py
 source_context:
   - .github/docs/denish-ideas/2026-05-19-future-direction.md

@@ -583,7 +583,7 @@ def test_seed_bank_router_no_longer_mounts_capability_mcpd_router() -> None:
 
 
 def test_seed_bank_mcpd_route_inventory_is_owned_by_apex_mounted_capability_adapter() -> None:
-    from app.api.bijmantra.apex_router import apex_router
+    import app.main as _main
     from app.domains.germplasm.capabilities.accession_passport.adapters.api import (
         router as capability_mcpd_router,
     )
@@ -608,8 +608,8 @@ def test_seed_bank_mcpd_route_inventory_is_owned_by_apex_mounted_capability_adap
         for route in capability_mcpd_router.routes
     }
     apex_mcpd_route_list = [
-        (route.path, tuple(sorted(route.methods or [])))
-        for route in apex_router.routes
+        (route.path.replace("/api/v2", "", 1), tuple(sorted(route.methods or [])))
+        for route in _main.app.routes
         if "/seed-bank/mcpd" in route.path
     ]
 

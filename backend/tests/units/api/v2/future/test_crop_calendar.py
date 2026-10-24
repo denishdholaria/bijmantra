@@ -6,7 +6,7 @@ import pytest
 from unittest.mock import AsyncMock, MagicMock
 
 from fastapi import HTTPException
-from app.api.bijmantra.future.crop_calendar import list_crop_calendars
+from app.modules.future.api.crop_calendar import list_crop_calendars
 
 class TestCropCalendarApi:
     """Test suite for Crop Calendar API endpoints."""

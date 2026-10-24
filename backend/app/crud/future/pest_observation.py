@@ -6,7 +6,7 @@ CRUD operations for Pest Observation
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.crud.base import CRUDBase
+from brain.shared import CRUDBase
 from app.models.future.pest_observation import PestObservation
 from app.schemas.future.crop_protection import (
     PestObservationCreate,

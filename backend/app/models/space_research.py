@@ -8,7 +8,7 @@ Tracks space-suitable crops and experiments for microgravity environments.
 from sqlalchemy import JSON, Column, Date, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import relationship
 
-from app.models.base import BaseModel
+from brain.shared import BaseModel
 
 
 class SpaceCrop(BaseModel):

@@ -19,9 +19,10 @@ logger = logging.getLogger(__name__)
 @dataclass
 class SimulatedGenotype:
     """Represents a single individual in the simulation"""
+
     id: str
-    parents: tuple[str, str] # (Mom, Dad)
-    genome: np.ndarray # Shape (ploidy, n_markers), values 0 or 1 (alleles)
+    parents: tuple[str, str]  # (Mom, Dad)
+    genome: np.ndarray  # Shape (ploidy, n_markers), values 0 or 1 (alleles)
     generation: int
     breeding_value: float | None = None
     phenotype: float | None = None
@@ -36,6 +37,7 @@ class SimulatedGenotype:
             # Genome usually too large to dump fully, maybe summary?
             # "genome_summary": ...
         }
+
 
 class GeneticAlgorithmService:
     """
@@ -67,7 +69,7 @@ class GeneticAlgorithmService:
         # Homozygote Ref (0) -> Both 0 (already init)
 
         # Homozygote Alt (2) -> Both 1
-        hom_alt_idx = (dosage == 2)
+        hom_alt_idx = dosage == 2
         genome[:, hom_alt_idx] = 1
 
         # Heterozygote (1) -> Random Assignment
@@ -88,7 +90,6 @@ class GeneticAlgorithmService:
             # The other chromosome stays 0 (is initialized to 0)
 
         return genome
-
 
     def _create_gamete(self, genome: np.ndarray, recombination_rate: float = 0.5) -> np.ndarray:
         """
@@ -140,7 +141,7 @@ class GeneticAlgorithmService:
         parent_b: SimulatedGenotype,
         n_progeny: int = 1,
         recombination_rate: float = 0.5,
-        generation_name: str | None = None
+        generation_name: str | None = None,
     ) -> list[SimulatedGenotype]:
         """
         Perform a cross between two parents.
@@ -165,22 +166,17 @@ class GeneticAlgorithmService:
             new_genome = np.vstack([gamete_a, gamete_b])
 
             # ID generation
-            new_id = f"F{gen_num}_{parent_a.id}x{parent_b.id}_{i+1}"
+            new_id = f"F{gen_num}_{parent_a.id}x{parent_b.id}_{i + 1}"
 
             child = SimulatedGenotype(
-                id=new_id,
-                parents=(parent_a.id, parent_b.id),
-                genome=new_genome,
-                generation=gen_num
+                id=new_id, parents=(parent_a.id, parent_b.id), genome=new_genome, generation=gen_num
             )
             offspring.append(child)
 
         return offspring
 
     def calculate_breeding_values(
-        self,
-        population: list[SimulatedGenotype],
-        marker_effects: np.ndarray
+        self, population: list[SimulatedGenotype], marker_effects: np.ndarray
     ) -> list[SimulatedGenotype]:
         """
         Calculate True Breeding Value (TBV) = Sum(Genotype * Effect)
@@ -204,7 +200,7 @@ class GeneticAlgorithmService:
         self,
         population: list[SimulatedGenotype],
         n_select: int,
-        criterion: str = "breeding_value" # or "phenotype"
+        criterion: str = "breeding_value",  # or "phenotype"
     ) -> list[SimulatedGenotype]:
         """
         Perform truncation selection.
@@ -213,16 +209,14 @@ class GeneticAlgorithmService:
         if criterion == "breeding_value":
             ranked = sorted(population, key=lambda x: x.breeding_value or -np.inf, reverse=True)
         elif criterion == "phenotype":
-             ranked = sorted(population, key=lambda x: x.phenotype or -np.inf, reverse=True)
+            ranked = sorted(population, key=lambda x: x.phenotype or -np.inf, reverse=True)
         else:
-             raise ValueError(f"Unknown selection criterion: {criterion}")
+            raise ValueError(f"Unknown selection criterion: {criterion}")
 
         return ranked[:n_select]
 
     def simulate_phenotypes(
-        self,
-        population: list[SimulatedGenotype],
-        h2: float = 0.5
+        self, population: list[SimulatedGenotype], h2: float = 0.5
     ) -> list[SimulatedGenotype]:
         """
         Simulate phenotypes: P = G + E
@@ -239,9 +233,9 @@ class GeneticAlgorithmService:
         var_g = np.var(bvs)
 
         if var_g == 0:
-            var_e = 1.0 # arbitrary if no variation
+            var_e = 1.0  # arbitrary if no variation
         else:
-            var_e = var_g * (1/h2 - 1)
+            var_e = var_g * (1 / h2 - 1)
 
         # Add environmental noise
         sigma_e = np.sqrt(var_e)
@@ -251,6 +245,7 @@ class GeneticAlgorithmService:
             ind.phenotype = ind.breeding_value + env_effect
 
         return population
+
 
 # Global instance
 genetic_algorithm = GeneticAlgorithmService()

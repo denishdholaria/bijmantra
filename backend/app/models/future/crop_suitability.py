@@ -8,7 +8,7 @@ soil, climate, and agronomic factors.
 from sqlalchemy import JSON, Column, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import relationship
 
-from app.models.base import BaseModel
+from brain.shared import BaseModel
 
 
 class CropSuitability(BaseModel):

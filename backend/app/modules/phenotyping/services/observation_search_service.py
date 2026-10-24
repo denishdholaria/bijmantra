@@ -29,7 +29,7 @@ class ObservationSearchService:
         germplasm_id: int | None = None,
         date_from: str | None = None,
         date_to: str | None = None,
-        limit: int = 50
+        limit: int = 50,
     ) -> list[dict[str, Any]]:
         """Search observations with filters.
 
@@ -55,7 +55,7 @@ class ObservationSearchService:
                 selectinload(Observation.observation_variable),
                 selectinload(Observation.observation_unit),
                 selectinload(Observation.germplasm),
-                selectinload(Observation.study)
+                selectinload(Observation.study),
             )
             .where(Observation.organization_id == organization_id)
             .order_by(Observation.observation_time_stamp.desc())
@@ -83,7 +83,10 @@ class ObservationSearchService:
             if trait and o.observation_variable:
                 var_name = o.observation_variable.observation_variable_name or ""
                 trait_name = o.observation_variable.trait_name or ""
-                if trait.lower() not in var_name.lower() and trait.lower() not in trait_name.lower():
+                if (
+                    trait.lower() not in var_name.lower()
+                    and trait.lower() not in trait_name.lower()
+                ):
                     continue
 
             # Filter by query if specified
@@ -100,43 +103,49 @@ class ObservationSearchService:
                 if not match:
                     continue
 
-            results.append({
-                "id": str(o.id),
-                "observation_db_id": o.observation_db_id,
-                "value": o.value,
-                "timestamp": o.observation_time_stamp,
-                "collector": o.collector,
-                "trait": {
-                    "id": str(o.observation_variable.id),
-                    "name": o.observation_variable.observation_variable_name,
-                    "trait_name": o.observation_variable.trait_name,
-                    "data_type": o.observation_variable.data_type,
-                    "scale": o.observation_variable.scale_name,
-                } if o.observation_variable else None,
-                "germplasm": {
-                    "id": str(o.germplasm.id),
-                    "name": o.germplasm.germplasm_name,
-                    "accession": o.germplasm.accession_number,
-                } if o.germplasm else None,
-                "study": {
-                    "id": str(o.study.id),
-                    "name": o.study.study_name,
-                } if o.study else None,
-                "observation_unit": {
-                    "id": str(o.observation_unit.id),
-                    "name": o.observation_unit.observation_unit_name,
-                    "level": o.observation_unit.observation_level,
-                } if o.observation_unit else None,
-            })
+            results.append(
+                {
+                    "id": str(o.id),
+                    "observation_db_id": o.observation_db_id,
+                    "value": o.value,
+                    "timestamp": o.observation_time_stamp,
+                    "collector": o.collector,
+                    "trait": {
+                        "id": str(o.observation_variable.id),
+                        "name": o.observation_variable.observation_variable_name,
+                        "trait_name": o.observation_variable.trait_name,
+                        "data_type": o.observation_variable.data_type,
+                        "scale": o.observation_variable.scale_name,
+                    }
+                    if o.observation_variable
+                    else None,
+                    "germplasm": {
+                        "id": str(o.germplasm.id),
+                        "name": o.germplasm.germplasm_name,
+                        "accession": o.germplasm.accession_number,
+                    }
+                    if o.germplasm
+                    else None,
+                    "study": {
+                        "id": str(o.study.id),
+                        "name": o.study.study_name,
+                    }
+                    if o.study
+                    else None,
+                    "observation_unit": {
+                        "id": str(o.observation_unit.id),
+                        "name": o.observation_unit.observation_unit_name,
+                        "level": o.observation_unit.observation_level,
+                    }
+                    if o.observation_unit
+                    else None,
+                }
+            )
 
         return results
 
     async def get_by_study(
-        self,
-        db: AsyncSession,
-        organization_id: int,
-        study_id: int,
-        limit: int = 100
+        self, db: AsyncSession, organization_id: int, study_id: int, limit: int = 100
     ) -> list[dict[str, Any]]:
         """Get all observations for a study.
 
@@ -150,18 +159,11 @@ class ObservationSearchService:
             List of observation dictionaries
         """
         return await self.search(
-            db=db,
-            organization_id=organization_id,
-            study_id=study_id,
-            limit=limit
+            db=db, organization_id=organization_id, study_id=study_id, limit=limit
         )
 
     async def get_by_germplasm(
-        self,
-        db: AsyncSession,
-        organization_id: int,
-        germplasm_id: int,
-        limit: int = 100
+        self, db: AsyncSession, organization_id: int, germplasm_id: int, limit: int = 100
     ) -> list[dict[str, Any]]:
         """Get all observations for a germplasm.
 
@@ -175,17 +177,11 @@ class ObservationSearchService:
             List of observation dictionaries
         """
         return await self.search(
-            db=db,
-            organization_id=organization_id,
-            germplasm_id=germplasm_id,
-            limit=limit
+            db=db, organization_id=organization_id, germplasm_id=germplasm_id, limit=limit
         )
 
     async def get_trait_summary(
-        self,
-        db: AsyncSession,
-        organization_id: int,
-        trait_id: int
+        self, db: AsyncSession, organization_id: int, trait_id: int
     ) -> dict[str, Any]:
         """Get summary statistics for a trait across all observations.
 
@@ -237,11 +233,7 @@ class ObservationSearchService:
             "germplasm_count": germplasm_count,
         }
 
-    async def get_statistics(
-        self,
-        db: AsyncSession,
-        organization_id: int
-    ) -> dict[str, int]:
+    async def get_statistics(self, db: AsyncSession, organization_id: int) -> dict[str, int]:
         """Get observation statistics from database.
 
         Args:
@@ -254,17 +246,15 @@ class ObservationSearchService:
         from app.models.phenotyping import Observation, ObservationVariable
 
         # Total observations
-        total_stmt = (
-            select(func.count(Observation.id))
-            .where(Observation.organization_id == organization_id)
+        total_stmt = select(func.count(Observation.id)).where(
+            Observation.organization_id == organization_id
         )
         total_result = await db.execute(total_stmt)
         total = total_result.scalar() or 0
 
         # Trait count
-        trait_stmt = (
-            select(func.count(ObservationVariable.id))
-            .where(ObservationVariable.organization_id == organization_id)
+        trait_stmt = select(func.count(ObservationVariable.id)).where(
+            ObservationVariable.organization_id == organization_id
         )
         trait_result = await db.execute(trait_stmt)
         trait_count = trait_result.scalar() or 0

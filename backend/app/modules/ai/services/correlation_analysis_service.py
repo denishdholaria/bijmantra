@@ -20,9 +20,7 @@ class CorrelationAnalysisService:
     Pairwise correlation analysis with statistical significance.
     """
 
-    def pearson_with_pvalue(
-        self, x: np.ndarray, y: np.ndarray
-    ) -> dict[str, float]:
+    def pearson_with_pvalue(self, x: np.ndarray, y: np.ndarray) -> dict[str, float]:
         """
         Pearson correlation with p-value.
 
@@ -43,9 +41,7 @@ class CorrelationAnalysisService:
         r, p = stats.pearsonr(x_clean, y_clean)
         return {"r": float(r), "p_value": float(p), "n": int(n)}
 
-    def spearman_with_pvalue(
-        self, x: np.ndarray, y: np.ndarray
-    ) -> dict[str, float]:
+    def spearman_with_pvalue(self, x: np.ndarray, y: np.ndarray) -> dict[str, float]:
         """
         Spearman rank correlation with p-value.
         """

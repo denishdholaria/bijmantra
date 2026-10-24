@@ -19,11 +19,7 @@ class ProposalHandlerSharedContext:
 
 
 def _extract_target_data(params: dict[str, Any]) -> dict[str, Any]:
-    return {
-        key: value
-        for key, value in params.items()
-        if key not in PROPOSAL_META_FIELDS
-    }
+    return {key: value for key, value in params.items() if key not in PROPOSAL_META_FIELDS}
 
 
 async def handle_proposal(

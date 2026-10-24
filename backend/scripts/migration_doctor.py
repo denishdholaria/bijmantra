@@ -49,7 +49,7 @@ def run_command(command: list[str]) -> subprocess.CompletedProcess[str]:
     env.setdefault("POSTGRES_SERVER", "localhost")
     env.setdefault("POSTGRES_PORT", "5432")
     env.setdefault("POSTGRES_USER", "bijmantra_user")
-    env.setdefault("POSTGRES_PASSWORD", "changeme_in_production")
+    env.setdefault("POSTGRES_PASSWORD", "local_development_only")
     env.setdefault("POSTGRES_DB", "bijmantra_db")
     return subprocess.run(command, cwd=BACKEND_DIR, env=env, capture_output=True, text=True, check=False)
 
@@ -146,7 +146,7 @@ def collect_schema_drift_summary() -> str:
         from sqlalchemy.exc import SAWarning
 
         from app.core.config import settings
-        from app.core.database import Base
+        from brain.shared import Base
         import app.models  # noqa: F401
     except Exception as exc:
         return f"Detailed drift summary unavailable: {exc}"

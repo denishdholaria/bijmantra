@@ -2,7 +2,6 @@
 Performance Optimization Services
 """
 
-
 from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -27,10 +26,11 @@ from app.schemas.performance import (
 
 
 class PerformanceService:
-
     # ============= DatabaseIndex Operations =============
 
-    async def create_database_index(self, db: AsyncSession, index_in: DatabaseIndexCreate) -> DatabaseIndex:
+    async def create_database_index(
+        self, db: AsyncSession, index_in: DatabaseIndexCreate
+    ) -> DatabaseIndex:
         db_obj = DatabaseIndex(**index_in.model_dump())
         db.add(db_obj)
         await db.commit()
@@ -40,7 +40,9 @@ class PerformanceService:
     async def get_database_index(self, db: AsyncSession, index_id: int) -> DatabaseIndex | None:
         return await db.get(DatabaseIndex, index_id)
 
-    async def update_database_index(self, db: AsyncSession, index_id: int, index_in: DatabaseIndexUpdate) -> DatabaseIndex | None:
+    async def update_database_index(
+        self, db: AsyncSession, index_id: int, index_in: DatabaseIndexUpdate
+    ) -> DatabaseIndex | None:
         db_obj = await self.get_database_index(db, index_id)
         if not db_obj:
             return None
@@ -61,7 +63,9 @@ class PerformanceService:
         await db.commit()
         return True
 
-    async def list_database_indexes(self, db: AsyncSession, skip: int = 0, limit: int = 100) -> list[DatabaseIndex]:
+    async def list_database_indexes(
+        self, db: AsyncSession, skip: int = 0, limit: int = 100
+    ) -> list[DatabaseIndex]:
         stmt = select(DatabaseIndex).offset(skip).limit(limit)
         result = await db.execute(stmt)
         return result.scalars().all()
@@ -78,7 +82,9 @@ class PerformanceService:
     async def get_query_cache(self, db: AsyncSession, cache_id: int) -> QueryCache | None:
         return await db.get(QueryCache, cache_id)
 
-    async def update_query_cache(self, db: AsyncSession, cache_id: int, cache_in: QueryCacheUpdate) -> QueryCache | None:
+    async def update_query_cache(
+        self, db: AsyncSession, cache_id: int, cache_in: QueryCacheUpdate
+    ) -> QueryCache | None:
         db_obj = await self.get_query_cache(db, cache_id)
         if not db_obj:
             return None
@@ -99,14 +105,18 @@ class PerformanceService:
         await db.commit()
         return True
 
-    async def list_query_caches(self, db: AsyncSession, skip: int = 0, limit: int = 100) -> list[QueryCache]:
+    async def list_query_caches(
+        self, db: AsyncSession, skip: int = 0, limit: int = 100
+    ) -> list[QueryCache]:
         stmt = select(QueryCache).offset(skip).limit(limit)
         result = await db.execute(stmt)
         return result.scalars().all()
 
     # ============= FrontendBundle Operations =============
 
-    async def create_frontend_bundle(self, db: AsyncSession, bundle_in: FrontendBundleCreate) -> FrontendBundle:
+    async def create_frontend_bundle(
+        self, db: AsyncSession, bundle_in: FrontendBundleCreate
+    ) -> FrontendBundle:
         db_obj = FrontendBundle(**bundle_in.model_dump())
         db.add(db_obj)
         await db.commit()
@@ -116,7 +126,9 @@ class PerformanceService:
     async def get_frontend_bundle(self, db: AsyncSession, bundle_id: int) -> FrontendBundle | None:
         return await db.get(FrontendBundle, bundle_id)
 
-    async def update_frontend_bundle(self, db: AsyncSession, bundle_id: int, bundle_in: FrontendBundleUpdate) -> FrontendBundle | None:
+    async def update_frontend_bundle(
+        self, db: AsyncSession, bundle_id: int, bundle_in: FrontendBundleUpdate
+    ) -> FrontendBundle | None:
         db_obj = await self.get_frontend_bundle(db, bundle_id)
         if not db_obj:
             return None
@@ -137,24 +149,32 @@ class PerformanceService:
         await db.commit()
         return True
 
-    async def list_frontend_bundles(self, db: AsyncSession, skip: int = 0, limit: int = 100) -> list[FrontendBundle]:
+    async def list_frontend_bundles(
+        self, db: AsyncSession, skip: int = 0, limit: int = 100
+    ) -> list[FrontendBundle]:
         stmt = select(FrontendBundle).offset(skip).limit(limit)
         result = await db.execute(stmt)
         return result.scalars().all()
 
     # ============= AssetOptimization Operations =============
 
-    async def create_asset_optimization(self, db: AsyncSession, asset_in: AssetOptimizationCreate) -> AssetOptimization:
+    async def create_asset_optimization(
+        self, db: AsyncSession, asset_in: AssetOptimizationCreate
+    ) -> AssetOptimization:
         db_obj = AssetOptimization(**asset_in.model_dump())
         db.add(db_obj)
         await db.commit()
         await db.refresh(db_obj)
         return db_obj
 
-    async def get_asset_optimization(self, db: AsyncSession, asset_id: int) -> AssetOptimization | None:
+    async def get_asset_optimization(
+        self, db: AsyncSession, asset_id: int
+    ) -> AssetOptimization | None:
         return await db.get(AssetOptimization, asset_id)
 
-    async def update_asset_optimization(self, db: AsyncSession, asset_id: int, asset_in: AssetOptimizationUpdate) -> AssetOptimization | None:
+    async def update_asset_optimization(
+        self, db: AsyncSession, asset_id: int, asset_in: AssetOptimizationUpdate
+    ) -> AssetOptimization | None:
         db_obj = await self.get_asset_optimization(db, asset_id)
         if not db_obj:
             return None
@@ -175,21 +195,27 @@ class PerformanceService:
         await db.commit()
         return True
 
-    async def list_asset_optimizations(self, db: AsyncSession, skip: int = 0, limit: int = 100) -> list[AssetOptimization]:
+    async def list_asset_optimizations(
+        self, db: AsyncSession, skip: int = 0, limit: int = 100
+    ) -> list[AssetOptimization]:
         stmt = select(AssetOptimization).offset(skip).limit(limit)
         result = await db.execute(stmt)
         return result.scalars().all()
 
     # ============= ServerResponse Operations =============
 
-    async def create_server_response(self, db: AsyncSession, response_in: ServerResponseCreate) -> ServerResponse:
+    async def create_server_response(
+        self, db: AsyncSession, response_in: ServerResponseCreate
+    ) -> ServerResponse:
         db_obj = ServerResponse(**response_in.model_dump())
         db.add(db_obj)
         await db.commit()
         await db.refresh(db_obj)
         return db_obj
 
-    async def get_server_response(self, db: AsyncSession, response_id: int) -> ServerResponse | None:
+    async def get_server_response(
+        self, db: AsyncSession, response_id: int
+    ) -> ServerResponse | None:
         return await db.get(ServerResponse, response_id)
 
     # Usually no update for server logs
@@ -202,9 +228,17 @@ class PerformanceService:
         await db.commit()
         return True
 
-    async def list_server_responses(self, db: AsyncSession, skip: int = 0, limit: int = 100) -> list[ServerResponse]:
-        stmt = select(ServerResponse).order_by(desc(ServerResponse.created_at)).offset(skip).limit(limit)
+    async def list_server_responses(
+        self, db: AsyncSession, skip: int = 0, limit: int = 100
+    ) -> list[ServerResponse]:
+        stmt = (
+            select(ServerResponse)
+            .order_by(desc(ServerResponse.created_at))
+            .offset(skip)
+            .limit(limit)
+        )
         result = await db.execute(stmt)
         return result.scalars().all()
+
 
 performance_service = PerformanceService()

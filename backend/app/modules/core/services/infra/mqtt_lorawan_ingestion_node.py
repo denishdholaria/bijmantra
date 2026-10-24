@@ -23,7 +23,7 @@ except ImportError:
 
 from pydantic import BaseModel
 
-from app.core.database import AsyncSessionLocal
+from brain.shared import AsyncSessionLocal
 from app.schemas.iot.telemetry import TelemetryCreate
 from app.modules.environment.services.iot.telemetry_service import telemetry_service
 

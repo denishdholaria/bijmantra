@@ -11,14 +11,14 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.middleware.tenant_context import get_tenant_db
+from brain.shared import get_tenant_db
 from app.models.genotyping import Reference, ReferenceSet
 
 
 router = APIRouter()
 
 
-# DEPRECATED (ADR-005): Use schemas.brapi.BrAPIResponse[T] instead of this local helper.
+# DEPRECATED: Use schemas.brapi.BrAPIResponse[T] instead of this local helper.
 def brapi_response(result, page: int = 0, page_size: int = 1000, total: int = None):
     """Wraps a result in the standard BrAPI v2 response format.
 
@@ -191,9 +191,9 @@ async def get_reference_bases(
     """Retrieves the base sequence for a given reference.
 
     Note:
-        This is a placeholder implementation. In a production environment, this
-        endpoint would fetch and return actual sequence data from a sequence
-        store.
+        This legacy prototype endpoint returns request metadata only. A future
+        owned implementation would fetch sequence data from an explicitly
+        selected sequence store.
 
     Args:
         referenceDbId: The unique identifier for a reference.
@@ -219,8 +219,7 @@ async def get_reference_bases(
             "result": None
         }
 
-    # In production, this would fetch actual sequence data
-    # For now, return metadata about the request
+    # Legacy placeholder: return request metadata rather than sequence data.
     return {
         "metadata": {
             "datafiles": [],

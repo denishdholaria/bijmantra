@@ -68,11 +68,13 @@ async def handle_get(
     if shared.get_trial_summary is not None:
         get_trial_summary = shared.get_trial_summary
     else:
-        from app.api.bijmantra.trials.trial_summary import get_trial_summary  # noqa: PLC0415
+        from app.modules.trials.api.trial_summary import get_trial_summary  # noqa: PLC0415
     if shared.get_comparison_statistics is not None:
         get_comparison_statistics = shared.get_comparison_statistics
     else:
-        from app.api.bijmantra.phenotyping.phenotype_comparison import get_comparison_statistics  # noqa: PLC0415
+        from app.modules.phenotyping.api.phenotype_comparison import (
+            get_comparison_statistics,  # noqa: PLC0415
+        )
     get_qtl_mapping_service = shared.get_qtl_mapping_service
     observation_search_service = shared.observation_search_service
     program_search_service = shared.program_search_service
@@ -85,7 +87,9 @@ async def handle_get(
         germplasm_id = params.get("germplasm_id") or params.get("id")
         query = params.get("query") or params.get("name") or params.get("accession")
         plan_metadata = {
-            "resolution_mode": "query_lookup" if query and not germplasm_id else "identifier_lookup",
+            "resolution_mode": "query_lookup"
+            if query and not germplasm_id
+            else "identifier_lookup",
         }
 
         if not germplasm_id and query:
@@ -162,9 +166,7 @@ async def handle_get(
                                 "query": str(query),
                                 "match_count": len(matches),
                                 "candidate_ids": [
-                                    str(match.get("id"))
-                                    for match in matches
-                                    if match.get("id")
+                                    str(match.get("id")) for match in matches if match.get("id")
                                 ],
                             },
                             "scope": {"organization_id": org_id},
@@ -618,13 +620,15 @@ async def handle_get(
                     *(["analytics"] if summary_payload.get("topPerformers") else []),
                 ],
                 completed=True,
-                services=["app.api.bijmantra.trial_summary.get_trial_summary"],
+                services=["app.modules.trials.api.trial_summary.get_trial_summary"],
                 actual_outputs=_dedupe_string_values(
                     [
                         "trial",
                         "top_performers" if summary_payload.get("topPerformers") else None,
                         "trait_summary" if summary_payload.get("traitSummary") else None,
-                        "location_performance" if summary_payload.get("locationPerformance") else None,
+                        "location_performance"
+                        if summary_payload.get("locationPerformance")
+                        else None,
                     ]
                 ),
                 output_counts={
@@ -685,7 +689,7 @@ async def handle_get(
                     "calculation_method_refs": summary_payload.get("calculation_method_refs", []),
                     "evidence_envelope": summary_payload.get("evidence_envelope"),
                     "retrieval_audit": {
-                        "services": ["app.api.bijmantra.trial_summary.get_trial_summary"],
+                        "services": ["app.modules.trials.api.trial_summary.get_trial_summary"],
                         "tables": [
                             "Trial",
                             "Study",
@@ -822,9 +826,7 @@ async def handle_get(
                 domain="breeding",
                 domains_involved=["breeding", "analytics"],
                 completed=True,
-                services=[
-                    "app.api.bijmantra.phenotype_comparison.get_comparison_statistics"
-                ],
+                services=["app.modules.phenotyping.api.phenotype_comparison.get_comparison_statistics"],
                 actual_outputs=actual_outputs,
                 output_counts={
                     "trait_summary": len(trait_summary),
@@ -861,9 +863,7 @@ async def handle_get(
                     },
                     "evidence_refs": summary_payload.get("evidence_refs", []),
                     "calculation_ids": summary_payload.get("calculation_ids", []),
-                    "response_contract_version": summary_payload.get(
-                        "response_contract_version"
-                    )
+                    "response_contract_version": summary_payload.get("response_contract_version")
                     or summary_payload.get("contract_version")
                     or contract_metadata.response_contract_version,
                     "trust_surface": summary_payload.get("trust_surface")
@@ -879,7 +879,7 @@ async def handle_get(
                     "evidence_envelope": summary_payload.get("evidence_envelope"),
                     "retrieval_audit": {
                         "services": [
-                            "app.api.bijmantra.phenotype_comparison.get_comparison_statistics"
+                            "app.modules.phenotyping.api.phenotype_comparison.get_comparison_statistics"
                         ],
                         "tables": ["Germplasm", "Observation", "ObservationVariable"],
                         "entities": {
@@ -1178,12 +1178,10 @@ async def handle_get(
                         ),
                     },
                     "evidence_refs": [
-                        ref["entity_id"]
-                        for ref in evidence_envelope.get("evidence_refs", [])
+                        ref["entity_id"] for ref in evidence_envelope.get("evidence_refs", [])
                     ],
                     "calculation_ids": [
-                        step["step_id"]
-                        for step in evidence_envelope.get("calculation_steps", [])
+                        step["step_id"] for step in evidence_envelope.get("calculation_steps", [])
                     ],
                     "response_contract_version": contract_metadata.response_contract_version,
                     "trust_surface": contract_metadata.trust_surface,
@@ -1548,7 +1546,11 @@ async def handle_get(
                 risk_alerts = insights.get("risk_alerts") if isinstance(insights, dict) else None
                 if isinstance(risk_alerts, list) and risk_alerts:
                     first_risk_alert = risk_alerts[0]
-                    candidate = first_risk_alert.get("message") if isinstance(first_risk_alert, dict) else None
+                    candidate = (
+                        first_risk_alert.get("message")
+                        if isinstance(first_risk_alert, dict)
+                        else None
+                    )
                     if isinstance(candidate, str) and candidate.strip():
                         message = candidate
             if not isinstance(message, str) or not message.strip():

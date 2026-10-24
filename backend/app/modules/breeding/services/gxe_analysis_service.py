@@ -7,7 +7,7 @@ Methods:
 - GGE Biplot
 - Finlay-Wilkinson Regression
 
-Uses NumPy/SciPy for calculations (Fortran bindings available for production)
+Uses NumPy/SciPy for calculations; native bindings remain optional prototype evidence.
 """
 
 import logging
@@ -23,6 +23,7 @@ logger = logging.getLogger(__name__)
 
 class GxEMethod(StrEnum):
     """Available G×E analysis methods"""
+
     AMMI = "ammi"
     GGE = "gge"
     FINLAY_WILKINSON = "finlay_wilkinson"
@@ -30,6 +31,7 @@ class GxEMethod(StrEnum):
 
 class GGEScaling(int, Enum):
     """GGE biplot scaling options"""
+
     SYMMETRIC = 0
     GENOTYPE_FOCUSED = 1
     ENVIRONMENT_FOCUSED = 2
@@ -38,6 +40,7 @@ class GGEScaling(int, Enum):
 @dataclass
 class AMMIResult:
     """AMMI analysis results"""
+
     grand_mean: float
     genotype_effects: np.ndarray
     environment_effects: np.ndarray
@@ -65,6 +68,7 @@ class AMMIResult:
 @dataclass
 class GGEResult:
     """GGE biplot results"""
+
     genotype_scores: np.ndarray
     environment_scores: np.ndarray
     eigenvalues: np.ndarray
@@ -88,6 +92,7 @@ class GGEResult:
 @dataclass
 class FinlayWilkinsonResult:
     """Finlay-Wilkinson regression results"""
+
     genotype_means: np.ndarray
     slopes: np.ndarray  # Stability parameter (b)
     r_squared: np.ndarray
@@ -128,15 +133,17 @@ class FinlayWilkinsonResult:
 
             performance = "high_yielding" if mean > mean_yield else "low_yielding"
 
-            results.append({
-                "genotype": name,
-                "mean": float(mean),
-                "slope": float(slope),
-                "r_squared": float(self.r_squared[i]),
-                "stability": stability,
-                "performance": performance,
-                "description": desc,
-            })
+            results.append(
+                {
+                    "genotype": name,
+                    "mean": float(mean),
+                    "slope": float(slope),
+                    "r_squared": float(self.r_squared[i]),
+                    "stability": stability,
+                    "performance": performance,
+                    "description": desc,
+                }
+            )
 
         return results
 
@@ -154,7 +161,7 @@ class GxEAnalysisService:
         yield_matrix: np.ndarray,
         genotype_names: list[str],
         environment_names: list[str],
-        n_components: int = 2
+        n_components: int = 2,
     ) -> AMMIResult:
         """
         AMMI (Additive Main effects and Multiplicative Interaction) Analysis
@@ -194,7 +201,7 @@ class GxEAnalysisService:
 
         # Eigenvalues and variance explained
         eigenvalues = S[:n_components] ** 2
-        total_ss = np.sum(GE ** 2)
+        total_ss = np.sum(GE**2)
         variance_explained = eigenvalues / total_ss * 100 if total_ss > 0 else eigenvalues * 0
 
         return AMMIResult(
@@ -215,7 +222,7 @@ class GxEAnalysisService:
         genotype_names: list[str],
         environment_names: list[str],
         n_components: int = 2,
-        scaling: GGEScaling = GGEScaling.SYMMETRIC
+        scaling: GGEScaling = GGEScaling.SYMMETRIC,
     ) -> GGEResult:
         """
         GGE (Genotype + Genotype-by-Environment) Biplot Analysis
@@ -259,7 +266,7 @@ class GxEAnalysisService:
 
         # Variance explained
         eigenvalues = S[:n_components] ** 2
-        total_ss = np.sum(Y_centered ** 2)
+        total_ss = np.sum(Y_centered**2)
         variance_explained = eigenvalues / total_ss * 100 if total_ss > 0 else eigenvalues * 0
 
         scaling_names = {0: "symmetric", 1: "genotype_focused", 2: "environment_focused"}
@@ -275,10 +282,7 @@ class GxEAnalysisService:
         )
 
     def finlay_wilkinson(
-        self,
-        yield_matrix: np.ndarray,
-        genotype_names: list[str],
-        environment_names: list[str]
+        self, yield_matrix: np.ndarray, genotype_names: list[str], environment_names: list[str]
     ) -> FinlayWilkinsonResult:
         """
         Finlay-Wilkinson Regression Analysis
@@ -331,7 +335,7 @@ class GxEAnalysisService:
                 slopes[i] = 1.0
 
             if ss_yy > 1e-10 and ss_xx > 1e-10:
-                r_squared[i] = (ss_xy ** 2) / (ss_xx * ss_yy)
+                r_squared[i] = (ss_xy**2) / (ss_xx * ss_yy)
             else:
                 r_squared[i] = 0.0
 
@@ -345,9 +349,7 @@ class GxEAnalysisService:
         )
 
     def identify_mega_environments(
-        self,
-        gge_result: GGEResult,
-        n_clusters: int = 3
+        self, gge_result: GGEResult, n_clusters: int = 3
     ) -> dict[str, Any]:
         """
         Identify mega-environments from GGE biplot
@@ -359,11 +361,13 @@ class GxEAnalysisService:
         env_scores = gge_result.environment_scores
 
         # Hierarchical clustering
-        Z = linkage(env_scores, method='ward')
-        clusters = fcluster(Z, n_clusters, criterion='maxclust')
+        Z = linkage(env_scores, method="ward")
+        clusters = fcluster(Z, n_clusters, criterion="maxclust")
 
         mega_envs = {}
-        for _i, (name, cluster) in enumerate(zip(gge_result.environment_names, clusters, strict=False)):
+        for _i, (name, cluster) in enumerate(
+            zip(gge_result.environment_names, clusters, strict=False)
+        ):
             cluster_name = f"ME{cluster}"
             if cluster_name not in mega_envs:
                 mega_envs[cluster_name] = []
@@ -371,13 +375,12 @@ class GxEAnalysisService:
 
         return {
             "mega_environments": mega_envs,
-            "cluster_assignments": dict(zip(gge_result.environment_names, clusters.tolist(), strict=False)),
+            "cluster_assignments": dict(
+                zip(gge_result.environment_names, clusters.tolist(), strict=False)
+            ),
         }
 
-    def identify_winning_genotypes(
-        self,
-        gge_result: GGEResult
-    ) -> dict[str, Any]:
+    def identify_winning_genotypes(self, gge_result: GGEResult) -> dict[str, Any]:
         """
         Identify winning genotypes for each environment
 
@@ -400,19 +403,16 @@ class GxEAnalysisService:
                 "rankings": [
                     {"genotype": gge_result.genotype_names[i], "score": float(projections[i])}
                     for i in np.argsort(projections)[::-1][:5]
-                ]
+                ],
             }
 
         return winners
-
-
-
 
     async def get_observation_matrix(
         self,
         db,  # AsyncSession
         study_db_ids: list[str],
-        trait_db_id: str
+        trait_db_id: str,
     ) -> dict[str, Any]:
         """
         Generate Yield Matrix from Database Observations
@@ -436,12 +436,14 @@ class GxEAnalysisService:
             select(
                 Germplasm.germplasm_name,
                 Study.study_name,
-                func.avg(cast(Observation.value, Float)).label("mean_value")
+                func.avg(cast(Observation.value, Float)).label("mean_value"),
             )
             .join(ObservationUnit, Observation.observation_unit_id == ObservationUnit.id)
             .join(Germplasm, Observation.germplasm_id == Germplasm.id)
             .join(Study, Observation.study_id == Study.id)
-            .join(ObservationVariable, Observation.observation_variable_id == ObservationVariable.id)
+            .join(
+                ObservationVariable, Observation.observation_variable_id == ObservationVariable.id
+            )
             .where(ObservationVariable.observation_variable_db_id == trait_db_id)
             .where(Study.study_db_id.in_(study_db_ids))
             .group_by(Germplasm.germplasm_name, Study.study_name)
@@ -455,7 +457,7 @@ class GxEAnalysisService:
                 "yield_matrix": [],
                 "genotype_names": [],
                 "environment_names": [],
-                "error": "No observations found for these criteria"
+                "error": "No observations found for these criteria",
             }
 
         # 2. Pivot Data
@@ -476,7 +478,11 @@ class GxEAnalysisService:
                     # Handle missing data - for now, fill with mean of genotype or None?
                     # GXE analysis often requires complete data.
                     # Simple imputation: Genotype Mean
-                    g_vals = [data_map.get((g, env)) for env in environments if data_map.get((g, env)) is not None]
+                    g_vals = [
+                        data_map.get((g, env))
+                        for env in environments
+                        if data_map.get((g, env)) is not None
+                    ]
                     val = sum(g_vals) / len(g_vals) if g_vals else 0
                 row.append(val)
             matrix.append(row)
@@ -484,8 +490,9 @@ class GxEAnalysisService:
         return {
             "yield_matrix": matrix,
             "genotype_names": genotypes,
-            "environment_names": environments
+            "environment_names": environments,
         }
+
 
 # Singleton instance
 _gxe_service: GxEAnalysisService | None = None

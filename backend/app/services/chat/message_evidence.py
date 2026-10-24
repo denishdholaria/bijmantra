@@ -51,6 +51,11 @@ def build_evidence_pack(
             evidence_refs.add(str(doc.doc_id))
         if doc.source_id:
             evidence_refs.add(str(doc.source_id))
+    # Display numbers: context is shown to the model numbered [1], [2], …,
+    # so those numbers must validate as citations. Without them a correct
+    # [n] citation would fail as citation_mismatch.
+    for number, _doc in enumerate(context_docs or [], start=1):
+        evidence_refs.add(str(number))
 
     if function_result:
         for key in ("evidence_refs", "source_ids", "doc_ids"):
@@ -395,6 +400,15 @@ def build_reevu_envelope(
         claims=claim_strings,
         claim_traces=claim_traces,
         evidence_refs=evidence_refs,
+        numbered_sources=[
+            {
+                "number": number,
+                "entity_id": str(doc.doc_id) if doc.doc_id else f"context-{number}",
+                "source_type": getattr(doc, "source_type", None) or "rag",
+                "title": getattr(doc, "title", None),
+            }
+            for number, doc in enumerate(context_docs or [], start=1)
+        ],
         calculation_steps=calculation_steps,
         uncertainty=UncertaintyInfo(confidence=confidence, missing_data=missing_data),
         missing_evidence_signals=missing_evidence_signals,

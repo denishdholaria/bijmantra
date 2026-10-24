@@ -1,8 +1,8 @@
 """Deterministic baseline image classifier for Plant Vision.
 
 This module is deliberately lightweight: it uses a deterministic image feature
-extractor and scikit-learn classifier so the production pipeline can be tested
-and operated without adding an unreviewed heavyweight ML runtime.
+extractor and scikit-learn classifier so the prototype model-lifecycle path can
+be tested without adding an unreviewed heavyweight ML runtime.
 """
 
 import json

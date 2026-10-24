@@ -47,10 +47,7 @@ class SelectionDecisionsService:
         from app.models.germplasm import Germplasm
 
         # Query germplasm as candidates
-        stmt = (
-            select(Germplasm)
-            .where(Germplasm.organization_id == organization_id)
-        )
+        stmt = select(Germplasm).where(Germplasm.organization_id == organization_id)
 
         result = await db.execute(stmt)
         germplasm_list = result.scalars().all()
@@ -77,39 +74,46 @@ class SelectionDecisionsService:
             if min_gebv and (gebv is None or gebv < min_gebv):
                 continue
             if decision_status:
-                if decision_status == "pending" and decision or decision_status != "pending" and decision != decision_status:
+                if (
+                    decision_status == "pending"
+                    and decision
+                    or decision_status != "pending"
+                    and decision != decision_status
+                ):
                     continue
             if search:
                 search_lower = search.lower()
                 name = g.germplasm_name or ""
                 pedigree = g.pedigree or ""
                 if not (
-                    search_lower in name.lower() or
-                    search_lower in pedigree.lower() or
-                    any(search_lower in t.lower() for t in traits)
+                    search_lower in name.lower()
+                    or search_lower in pedigree.lower()
+                    or any(search_lower in t.lower() for t in traits)
                 ):
                     continue
 
-            candidates.append({
-                "id": str(g.id),
-                "name": g.germplasm_name or f"Germplasm-{g.id}",
-                "germplasm_id": str(g.id),
-                "program_id": None,  # Would need to join through observation_units
-                "program_name": None,
-                "generation": gen,
-                "gebv": gebv,
-                "yield_estimate": yield_est,
-                "traits": traits,
-                "pedigree": g.pedigree,
-                "trial_id": None,
-                "trial_name": None,
-                "location": None,
-                "created_at": g.created_at.isoformat() if g.created_at else None,
-                "decision": decision,
-                "decision_notes": decision_notes,
-                "decision_date": decision_date,
-                "decided_by": decided_by,
-            })
+            candidates.append(
+                {
+                    "id": str(g.id),
+                    "name": g.germplasm_name or f"Germplasm-{g.id}",
+                    "germplasm_id": str(g.id),
+                    "program_id": None,  # Would need to join through observation_units
+                    "program_name": None,
+                    "generation": gen,
+                    "gebv": gebv,
+                    "yield_estimate": yield_est,
+                    "traits": traits,
+                    "pedigree": g.pedigree,
+                    "trial_id": None,
+                    "trial_name": None,
+                    "location": None,
+                    "created_at": g.created_at.isoformat() if g.created_at else None,
+                    "decision": decision,
+                    "decision_notes": decision_notes,
+                    "decision_date": decision_date,
+                    "decided_by": decided_by,
+                }
+            )
 
         # Sort by GEBV descending
         candidates.sort(key=lambda x: x.get("gebv") or 0, reverse=True)
@@ -219,7 +223,7 @@ class SelectionDecisionsService:
                 "notes": notes,
                 "decided_by": decided_by,
                 "date": info["selection_date"],
-            }
+            },
         }
 
     async def record_bulk_decisions(
@@ -243,7 +247,8 @@ class SelectionDecisionsService:
         results = []
         for d in decisions:
             result = await self.record_decision(
-                db, organization_id,
+                db,
+                organization_id,
                 candidate_id=d["candidate_id"],
                 decision=d["decision"],
                 notes=d.get("notes"),
@@ -279,7 +284,8 @@ class SelectionDecisionsService:
             Statistics dictionary
         """
         candidates = await self.list_candidates(
-            db, organization_id,
+            db,
+            organization_id,
             program_id=program_id,
             trial_id=trial_id,
         )
@@ -303,8 +309,12 @@ class SelectionDecisionsService:
         pending = sum(1 for c in candidates if not c.get("decision"))
 
         # Calculate average GEBV by decision
-        advanced_gebvs = [c["gebv"] for c in candidates if c.get("decision") == "advance" and c.get("gebv")]
-        rejected_gebvs = [c["gebv"] for c in candidates if c.get("decision") == "reject" and c.get("gebv")]
+        advanced_gebvs = [
+            c["gebv"] for c in candidates if c.get("decision") == "advance" and c.get("gebv")
+        ]
+        rejected_gebvs = [
+            c["gebv"] for c in candidates if c.get("decision") == "reject" and c.get("gebv")
+        ]
 
         return {
             "total_candidates": total,
@@ -313,8 +323,12 @@ class SelectionDecisionsService:
             "on_hold": on_hold,
             "pending": pending,
             "selection_rate": round(advanced / total * 100, 1) if total > 0 else 0,
-            "avg_gebv_advanced": round(sum(advanced_gebvs) / len(advanced_gebvs), 2) if advanced_gebvs else None,
-            "avg_gebv_rejected": round(sum(rejected_gebvs) / len(rejected_gebvs), 2) if rejected_gebvs else None,
+            "avg_gebv_advanced": round(sum(advanced_gebvs) / len(advanced_gebvs), 2)
+            if advanced_gebvs
+            else None,
+            "avg_gebv_rejected": round(sum(rejected_gebvs) / len(rejected_gebvs), 2)
+            if rejected_gebvs
+            else None,
         }
 
     async def get_decision_history(
@@ -375,18 +389,12 @@ class SelectionDecisionsService:
         """
         from app.models.core import Program
 
-        stmt = (
-            select(Program)
-            .where(Program.organization_id == organization_id)
-        )
+        stmt = select(Program).where(Program.organization_id == organization_id)
 
         result = await db.execute(stmt)
         programs = result.scalars().all()
 
-        return [
-            {"id": str(p.id), "name": p.program_name or str(p.id)}
-            for p in programs
-        ]
+        return [{"id": str(p.id), "name": p.program_name or str(p.id)} for p in programs]
 
     async def get_trials(
         self,
@@ -406,10 +414,7 @@ class SelectionDecisionsService:
         """
         from app.models.core import Trial
 
-        stmt = (
-            select(Trial)
-            .where(Trial.organization_id == organization_id)
-        )
+        stmt = select(Trial).where(Trial.organization_id == organization_id)
 
         if program_id:
             stmt = stmt.where(Trial.program_id == int(program_id))

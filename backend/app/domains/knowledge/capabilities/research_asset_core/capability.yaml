@@ -10,6 +10,8 @@ supporting_domains:
   - germplasm
   - commercial
 lifecycle: active
+implementation_status: legacy_python_prototype_evidence
+destination_authority: false
 standards:
   - FAIR
   - JSON-LD
@@ -41,19 +43,11 @@ suggested_roles:
   - knowledge_curator
   - research_lead
   - scientist
-semantic_spine_adrs:
-  - ADR-019
-  - ADR-020
-  - ADR-021
-  - ADR-022
-  - ADR-023
-  - ADR-024
-  - ADR-036
+semantic_spine_adrs: []
 audit_events:
   - federated_connector_upsert
   - federated_connector_dry_run
   - federated_asset_register
   - federated_asset_promote_fair
 source_context:
-  - backend-rs/BijMantra Realignment Report from Fairgrounds Signals.md
-  - .ai/decisions/ADR-036-federated-research-asset-core-inside-modular-monolith.md
+  - .github/docs/denish-ideas/2026-05-19-future-direction.md

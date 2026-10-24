@@ -27,7 +27,7 @@ class TrialType(StrEnum):
     AYT = "AYT"  # Advanced Yield Trial
     MLT = "MLT"  # Multi-Location Trial
     DST = "DST"  # Disease Screening Trial
-    QT = "QT"    # Quality Trial
+    QT = "QT"  # Quality Trial
     DUS = "DUS"  # DUS Trial
 
 
@@ -111,31 +111,33 @@ class TrialPlanningService:
             entries = info.get("entries", 0)
             reps = info.get("reps", 1)
 
-            trial_list.append({
-                "id": str(t.id),
-                "name": t.trial_name,
-                "type": t_type,
-                "season": t_season,
-                "year": t_year,
-                "locations": locations,
-                "entries": entries,
-                "reps": reps,
-                "design": info.get("design", "RCBD"),
-                "status": t_status,
-                "progress": info.get("progress", 0),
-                "startDate": info.get("start_date"),
-                "endDate": info.get("end_date"),
-                "programId": str(t.program_id) if t.program_id else None,
-                "programName": t.program.program_name if t.program else None,
-                "crop": t_crop,
-                "objectives": info.get("objectives"),
-                "totalPlots": entries * reps * len(locations) if locations else 0,
-                "createdBy": info.get("created_by"),
-                "approvedBy": info.get("approved_by"),
-                "approvedDate": info.get("approved_date"),
-                "createdAt": t.created_at.isoformat() if t.created_at else None,
-                "updatedAt": t.updated_at.isoformat() if t.updated_at else None,
-            })
+            trial_list.append(
+                {
+                    "id": str(t.id),
+                    "name": t.trial_name,
+                    "type": t_type,
+                    "season": t_season,
+                    "year": t_year,
+                    "locations": locations,
+                    "entries": entries,
+                    "reps": reps,
+                    "design": info.get("design", "RCBD"),
+                    "status": t_status,
+                    "progress": info.get("progress", 0),
+                    "startDate": info.get("start_date"),
+                    "endDate": info.get("end_date"),
+                    "programId": str(t.program_id) if t.program_id else None,
+                    "programName": t.program.program_name if t.program else None,
+                    "crop": t_crop,
+                    "objectives": info.get("objectives"),
+                    "totalPlots": entries * reps * len(locations) if locations else 0,
+                    "createdBy": info.get("created_by"),
+                    "approvedBy": info.get("approved_by"),
+                    "approvedDate": info.get("approved_date"),
+                    "createdAt": t.created_at.isoformat() if t.created_at else None,
+                    "updatedAt": t.updated_at.isoformat() if t.updated_at else None,
+                }
+            )
 
         # Sort by start date descending
         trial_list.sort(key=lambda x: x.get("startDate") or "", reverse=True)
@@ -301,8 +303,19 @@ class TrialPlanningService:
 
         info = trial.additional_info or {}
 
-        for key in ["type", "season", "year", "locations", "entries", "reps",
-                    "design", "status", "progress", "objectives", "crop"]:
+        for key in [
+            "type",
+            "season",
+            "year",
+            "locations",
+            "entries",
+            "reps",
+            "design",
+            "status",
+            "progress",
+            "objectives",
+            "crop",
+        ]:
             if key in data:
                 info_key = "trial_type" if key == "type" else key
                 info[info_key] = data[key]
@@ -369,12 +382,17 @@ class TrialPlanningService:
         Returns:
             Updated trial dictionary or None
         """
-        return await self.update_trial(db, organization_id, trial_id, {
-            "status": "approved",
-            "approvedBy": approved_by,
-            "approvedDate": date.today().isoformat(),
-            "progress": 50,
-        })
+        return await self.update_trial(
+            db,
+            organization_id,
+            trial_id,
+            {
+                "status": "approved",
+                "approvedBy": approved_by,
+                "approvedDate": date.today().isoformat(),
+                "progress": 50,
+            },
+        )
 
     async def start_trial(
         self,
@@ -392,10 +410,15 @@ class TrialPlanningService:
         Returns:
             Updated trial dictionary or None
         """
-        return await self.update_trial(db, organization_id, trial_id, {
-            "status": "active",
-            "progress": 60,
-        })
+        return await self.update_trial(
+            db,
+            organization_id,
+            trial_id,
+            {
+                "status": "active",
+                "progress": 60,
+            },
+        )
 
     async def complete_trial(
         self,
@@ -413,11 +436,16 @@ class TrialPlanningService:
         Returns:
             Updated trial dictionary or None
         """
-        return await self.update_trial(db, organization_id, trial_id, {
-            "status": "completed",
-            "progress": 100,
-            "endDate": date.today().isoformat(),
-        })
+        return await self.update_trial(
+            db,
+            organization_id,
+            trial_id,
+            {
+                "status": "completed",
+                "progress": 100,
+                "endDate": date.today().isoformat(),
+            },
+        )
 
     async def get_statistics(
         self,
@@ -494,16 +522,19 @@ class TrialPlanningService:
         """
         trials = await self.list_trials(db, organization_id, year=year)
 
-        return [{
-            "id": t["id"],
-            "name": t["name"],
-            "type": t.get("type"),
-            "status": t.get("status"),
-            "startDate": t.get("startDate"),
-            "endDate": t.get("endDate"),
-            "locations": len(t.get("locations", [])),
-            "progress": t.get("progress", 0),
-        } for t in trials]
+        return [
+            {
+                "id": t["id"],
+                "name": t["name"],
+                "type": t.get("type"),
+                "status": t.get("status"),
+                "startDate": t.get("startDate"),
+                "endDate": t.get("endDate"),
+                "locations": len(t.get("locations", [])),
+                "progress": t.get("progress", 0),
+            }
+            for t in trials
+        ]
 
     def get_trial_types(self) -> list[dict[str, str]]:
         """Get list of trial types (reference data)."""

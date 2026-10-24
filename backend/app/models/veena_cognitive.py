@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.database import Base
+from brain.shared import Base
 
 
 class VeenaMemory(Base):
@@ -19,7 +19,7 @@ class VeenaMemory(Base):
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    # ADR-006: Tenant ownership for RLS
+    # Tenant ownership for RLS
     organization_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("organizations.id"), nullable=False, index=True
     )
@@ -44,7 +44,7 @@ class ReasoningTrace(Base):
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    # ADR-006: Tenant ownership for RLS
+    # Tenant ownership for RLS
     organization_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("organizations.id"), nullable=False, index=True
     )
@@ -66,7 +66,7 @@ class UserContext(Base):
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    # ADR-006: Tenant ownership for RLS
+    # Tenant ownership for RLS
     organization_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("organizations.id"), nullable=False, index=True
     )
@@ -83,7 +83,7 @@ class VeenaAuditLog(Base):
     __tablename__ = "veena_audit_logs"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    # ADR-006: Tenant ownership for RLS
+    # Tenant ownership for RLS
     organization_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("organizations.id"), nullable=False, index=True
     )

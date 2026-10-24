@@ -67,11 +67,12 @@ class GEEIntegrationService:
 
         try:
             import ee
+
             self._ee = ee
 
             # Get credentials from environment
-            service_account = os.getenv('GEE_SERVICE_ACCOUNT_EMAIL')
-            key_file = os.getenv('GEE_PRIVATE_KEY_PATH')
+            service_account = os.getenv("GEE_SERVICE_ACCOUNT_EMAIL")
+            key_file = os.getenv("GEE_PRIVATE_KEY_PATH")
 
             if not service_account or not key_file:
                 logger.warning(
@@ -81,10 +82,7 @@ class GEEIntegrationService:
                 return False
 
             # Authenticate
-            credentials = ee.ServiceAccountCredentials(
-                email=service_account,
-                key_file=key_file
-            )
+            credentials = ee.ServiceAccountCredentials(email=service_account, key_file=key_file)
             ee.Initialize(credentials)
 
             self._authenticated = True
@@ -92,21 +90,14 @@ class GEEIntegrationService:
             return True
 
         except ImportError:
-            logger.error(
-                "earthengine-api not installed. "
-                "Install with: pip install earthengine-api"
-            )
+            logger.error("earthengine-api not installed. Install with: pip install earthengine-api")
             return False
         except Exception as e:
             logger.error(f"GEE authentication failed: {str(e)}")
             return False
 
     async def get_soil_carbon_estimate(
-        self,
-        latitude: float,
-        longitude: float,
-        date: datetime,
-        buffer_meters: int = 100
+        self, latitude: float, longitude: float, date: datetime, buffer_meters: int = 100
     ) -> dict | None:
         """
         Estimate soil organic carbon from satellite imagery.
@@ -153,14 +144,16 @@ class GEEIntegrationService:
             region = point.buffer(buffer_meters)
 
             # Get Sentinel-2 image collection
-            start_date = (date - timedelta(days=15)).strftime('%Y-%m-%d')
-            end_date = (date + timedelta(days=15)).strftime('%Y-%m-%d')
+            start_date = (date - timedelta(days=15)).strftime("%Y-%m-%d")
+            end_date = (date + timedelta(days=15)).strftime("%Y-%m-%d")
 
-            collection = (ee.ImageCollection('COPERNICUS/S2_SR_HARMONIZED')
-                         .filterBounds(region)
-                         .filterDate(start_date, end_date)
-                         .filter(ee.Filter.lt('CLOUDY_PIXEL_PERCENTAGE', 20))
-                         .sort('CLOUDY_PIXEL_PERCENTAGE'))
+            collection = (
+                ee.ImageCollection("COPERNICUS/S2_SR_HARMONIZED")
+                .filterBounds(region)
+                .filterDate(start_date, end_date)
+                .filter(ee.Filter.lt("CLOUDY_PIXEL_PERCENTAGE", 20))
+                .sort("CLOUDY_PIXEL_PERCENTAGE")
+            )
 
             # Get best image
             if collection.size().getInfo() == 0:
@@ -170,48 +163,58 @@ class GEEIntegrationService:
             image = collection.first()
 
             # Calculate indices
-            ndvi = image.normalizedDifference(['B8', 'B4']).rename('NDVI')
+            ndvi = image.normalizedDifference(["B8", "B4"]).rename("NDVI")
 
             # SAVI (Soil Adjusted Vegetation Index)
             L = 0.5
-            savi = (image.select('B8').subtract(image.select('B4'))
-                   .divide(image.select('B8').add(image.select('B4')).add(L))
-                   .multiply(1 + L)
-                   .rename('SAVI'))
+            savi = (
+                image.select("B8")
+                .subtract(image.select("B4"))
+                .divide(image.select("B8").add(image.select("B4")).add(L))
+                .multiply(1 + L)
+                .rename("SAVI")
+            )
 
             # BSI (Bare Soil Index)
-            bsi = (image.select('B11').add(image.select('B4'))
-                  .subtract(image.select('B8').add(image.select('B2')))
-                  .divide(image.select('B11').add(image.select('B4'))
-                  .add(image.select('B8')).add(image.select('B2')))
-                  .rename('BSI'))
+            bsi = (
+                image.select("B11")
+                .add(image.select("B4"))
+                .subtract(image.select("B8").add(image.select("B2")))
+                .divide(
+                    image.select("B11")
+                    .add(image.select("B4"))
+                    .add(image.select("B8"))
+                    .add(image.select("B2"))
+                )
+                .rename("BSI")
+            )
 
             # Brightness
-            brightness = (image.select('B4').pow(2)
-                         .add(image.select('B8').pow(2))
-                         .add(image.select('B11').pow(2))
-                         .sqrt()
-                         .rename('Brightness'))
+            brightness = (
+                image.select("B4")
+                .pow(2)
+                .add(image.select("B8").pow(2))
+                .add(image.select("B11").pow(2))
+                .sqrt()
+                .rename("Brightness")
+            )
 
             # Combine indices
             indices = ee.Image.cat([ndvi, savi, bsi, brightness])
 
             # Get values at point
             values = indices.reduceRegion(
-                reducer=ee.Reducer.mean(),
-                geometry=region,
-                scale=10,
-                maxPixels=1e9
+                reducer=ee.Reducer.mean(), geometry=region, scale=10, maxPixels=1e9
             ).getInfo()
 
-            # Simple empirical model (requires calibration for production)
+            # Simple empirical model; scientific promotion requires calibration.
             # This is a placeholder - real model needs regional calibration
             soc_estimate = (
-                1.5 +  # Baseline
-                2.0 * values.get('NDVI', 0) +
-                1.5 * values.get('SAVI', 0) -
-                1.0 * values.get('BSI', 0) +
-                0.001 * values.get('Brightness', 0)
+                1.5  # Baseline
+                + 2.0 * values.get("NDVI", 0)
+                + 1.5 * values.get("SAVI", 0)
+                - 1.0 * values.get("BSI", 0)
+                + 0.001 * values.get("Brightness", 0)
             )
 
             # Clamp to reasonable range
@@ -219,20 +222,20 @@ class GEEIntegrationService:
 
             # Get image metadata
             image_info = image.getInfo()
-            properties = image_info.get('properties', {})
+            properties = image_info.get("properties", {})
 
             return {
-                'soc_estimate': round(soc_estimate, 2),
-                'confidence': 0.6,  # Medium confidence for uncalibrated model
-                'image_id': image_info.get('id', ''),
-                'cloud_cover': properties.get('CLOUDY_PIXEL_PERCENTAGE', 0),
-                'acquisition_date': properties.get('system:time_start', ''),
-                'indices': {
-                    'ndvi': round(values.get('NDVI', 0), 3),
-                    'savi': round(values.get('SAVI', 0), 3),
-                    'bsi': round(values.get('BSI', 0), 3),
-                    'brightness': round(values.get('Brightness', 0), 1)
-                }
+                "soc_estimate": round(soc_estimate, 2),
+                "confidence": 0.6,  # Medium confidence for uncalibrated model
+                "image_id": image_info.get("id", ""),
+                "cloud_cover": properties.get("CLOUDY_PIXEL_PERCENTAGE", 0),
+                "acquisition_date": properties.get("system:time_start", ""),
+                "indices": {
+                    "ndvi": round(values.get("NDVI", 0), 3),
+                    "savi": round(values.get("SAVI", 0), 3),
+                    "bsi": round(values.get("BSI", 0), 3),
+                    "brightness": round(values.get("Brightness", 0), 1),
+                },
             }
 
         except Exception as e:
@@ -245,7 +248,7 @@ class GEEIntegrationService:
         longitude: float,
         start_date: datetime,
         end_date: datetime,
-        buffer_meters: int = 100
+        buffer_meters: int = 100,
     ) -> list[dict] | None:
         """
         Get NDVI time series from satellite imagery.
@@ -292,26 +295,30 @@ class GEEIntegrationService:
             region = point.buffer(buffer_meters)
 
             # Get Sentinel-2 collection
-            collection = (ee.ImageCollection('COPERNICUS/S2_SR_HARMONIZED')
-                         .filterBounds(region)
-                         .filterDate(
-                             start_date.strftime('%Y-%m-%d'),
-                             end_date.strftime('%Y-%m-%d')
-                         )
-                         .filter(ee.Filter.lt('CLOUDY_PIXEL_PERCENTAGE', 30)))
+            collection = (
+                ee.ImageCollection("COPERNICUS/S2_SR_HARMONIZED")
+                .filterBounds(region)
+                .filterDate(start_date.strftime("%Y-%m-%d"), end_date.strftime("%Y-%m-%d"))
+                .filter(ee.Filter.lt("CLOUDY_PIXEL_PERCENTAGE", 30))
+            )
 
             # Calculate NDVI and EVI for each image
             def add_indices(image):
-                ndvi = image.normalizedDifference(['B8', 'B4']).rename('NDVI')
+                ndvi = image.normalizedDifference(["B8", "B4"]).rename("NDVI")
 
                 # EVI (Enhanced Vegetation Index)
-                evi = (image.select('B8').subtract(image.select('B4'))
-                      .divide(image.select('B8')
-                      .add(image.select('B4').multiply(6))
-                      .subtract(image.select('B2').multiply(7.5))
-                      .add(1))
-                      .multiply(2.5)
-                      .rename('EVI'))
+                evi = (
+                    image.select("B8")
+                    .subtract(image.select("B4"))
+                    .divide(
+                        image.select("B8")
+                        .add(image.select("B4").multiply(6))
+                        .subtract(image.select("B2").multiply(7.5))
+                        .add(1)
+                    )
+                    .multiply(2.5)
+                    .rename("EVI")
+                )
 
                 return image.addBands([ndvi, evi])
 
@@ -319,38 +326,40 @@ class GEEIntegrationService:
 
             # Get time series
             def extract_values(image):
-                values = image.select(['NDVI', 'EVI']).reduceRegion(
-                    reducer=ee.Reducer.mean(),
-                    geometry=region,
-                    scale=10,
-                    maxPixels=1e9
+                values = image.select(["NDVI", "EVI"]).reduceRegion(
+                    reducer=ee.Reducer.mean(), geometry=region, scale=10, maxPixels=1e9
                 )
 
-                return ee.Feature(None, {
-                    'date': image.date().format('YYYY-MM-dd'),
-                    'ndvi': values.get('NDVI'),
-                    'evi': values.get('EVI'),
-                    'cloud_cover': image.get('CLOUDY_PIXEL_PERCENTAGE'),
-                    'image_id': image.id()
-                })
+                return ee.Feature(
+                    None,
+                    {
+                        "date": image.date().format("YYYY-MM-dd"),
+                        "ndvi": values.get("NDVI"),
+                        "evi": values.get("EVI"),
+                        "cloud_cover": image.get("CLOUDY_PIXEL_PERCENTAGE"),
+                        "image_id": image.id(),
+                    },
+                )
 
             features = collection.map(extract_values).getInfo()
 
             # Extract time series data
             time_series = []
-            for feature in features.get('features', []):
-                props = feature.get('properties', {})
-                if props.get('ndvi') is not None:
-                    time_series.append({
-                        'date': props.get('date'),
-                        'ndvi': round(props.get('ndvi', 0), 3),
-                        'evi': round(props.get('evi', 0), 3),
-                        'cloud_cover': props.get('cloud_cover', 0),
-                        'image_id': props.get('image_id', '')
-                    })
+            for feature in features.get("features", []):
+                props = feature.get("properties", {})
+                if props.get("ndvi") is not None:
+                    time_series.append(
+                        {
+                            "date": props.get("date"),
+                            "ndvi": round(props.get("ndvi", 0), 3),
+                            "evi": round(props.get("evi", 0), 3),
+                            "cloud_cover": props.get("cloud_cover", 0),
+                            "image_id": props.get("image_id", ""),
+                        }
+                    )
 
             # Sort by date
-            time_series.sort(key=lambda x: x['date'])
+            time_series.sort(key=lambda x: x["date"])
 
             return time_series
 
@@ -364,7 +373,7 @@ class GEEIntegrationService:
         longitude: float,
         date: datetime,
         crop_type: str = "generic",
-        buffer_meters: int = 100
+        buffer_meters: int = 100,
     ) -> dict | None:
         """
         Estimate vegetation carbon from satellite imagery.
@@ -381,7 +390,7 @@ class GEEIntegrationService:
 
             Carbon fraction = 0.45 (45% of dry biomass)
 
-            Note: These are simplified models. Production use requires
+            Note: These are simplified models. Any promoted use requires
             crop-specific calibration with ground truth data.
 
         Args:
@@ -407,32 +416,33 @@ class GEEIntegrationService:
         try:
             # Get NDVI
             ndvi_data = await self.get_ndvi_time_series(
-                latitude, longitude,
+                latitude,
+                longitude,
                 date - timedelta(days=7),
                 date + timedelta(days=7),
-                buffer_meters
+                buffer_meters,
             )
 
             if not ndvi_data:
                 return None
 
             # Use closest date
-            closest = min(ndvi_data, key=lambda x: abs(
-                datetime.strptime(x['date'], '%Y-%m-%d') - date
-            ))
+            closest = min(
+                ndvi_data, key=lambda x: abs(datetime.strptime(x["date"], "%Y-%m-%d") - date)
+            )
 
-            ndvi = closest['ndvi']
+            ndvi = closest["ndvi"]
 
             # Biomass models by crop type
             biomass_models = {
-                'generic': lambda n: 1000 * (n - 0.1) / 0.7,
-                'rice': lambda n: 15000 * n ** 2,
-                'wheat': lambda n: 12000 * n ** 2,
-                'maize': lambda n: 18000 * n ** 2,
-                'soybean': lambda n: 10000 * n ** 2,
+                "generic": lambda n: 1000 * (n - 0.1) / 0.7,
+                "rice": lambda n: 15000 * n**2,
+                "wheat": lambda n: 12000 * n**2,
+                "maize": lambda n: 18000 * n**2,
+                "soybean": lambda n: 10000 * n**2,
             }
 
-            model = biomass_models.get(crop_type.lower(), biomass_models['generic'])
+            model = biomass_models.get(crop_type.lower(), biomass_models["generic"])
             biomass_kg_ha = max(0, model(ndvi))
             biomass_t_ha = biomass_kg_ha / 1000
 
@@ -440,12 +450,12 @@ class GEEIntegrationService:
             carbon_t_ha = biomass_t_ha * 0.45
 
             return {
-                'vegetation_carbon': round(carbon_t_ha, 2),
-                'biomass': round(biomass_t_ha, 2),
-                'ndvi': ndvi,
-                'confidence': 0.7 if crop_type != 'generic' else 0.5,
-                'image_id': closest['image_id'],
-                'acquisition_date': closest['date']
+                "vegetation_carbon": round(carbon_t_ha, 2),
+                "biomass": round(biomass_t_ha, 2),
+                "ndvi": ndvi,
+                "confidence": 0.7 if crop_type != "generic" else 0.5,
+                "image_id": closest["image_id"],
+                "acquisition_date": closest["date"],
             }
 
         except Exception as e:
@@ -453,11 +463,7 @@ class GEEIntegrationService:
             return None
 
     async def get_climate_data(
-        self,
-        latitude: float,
-        longitude: float,
-        start_date: datetime,
-        end_date: datetime
+        self, latitude: float, longitude: float, start_date: datetime, end_date: datetime
     ) -> dict | None:
         """
         Get climate data from ERA5 reanalysis.
@@ -483,30 +489,36 @@ class GEEIntegrationService:
             point = ee.Geometry.Point([longitude, latitude])
 
             # ERA5 daily aggregates
-            collection = (ee.ImageCollection('ECMWF/ERA5/DAILY')
-                         .filterBounds(point)
-                         .filterDate(
-                             start_date.strftime('%Y-%m-%d'),
-                             end_date.strftime('%Y-%m-%d')
-                         ))
+            collection = (
+                ee.ImageCollection("ECMWF/ERA5/DAILY")
+                .filterBounds(point)
+                .filterDate(start_date.strftime("%Y-%m-%d"), end_date.strftime("%Y-%m-%d"))
+            )
 
             # Calculate statistics
-            stats = collection.select([
-                'mean_2m_air_temperature',
-                'total_precipitation',
-                'surface_solar_radiation_downwards'
-            ]).reduce(ee.Reducer.mean()).reduceRegion(
-                reducer=ee.Reducer.mean(),
-                geometry=point,
-                scale=27830,  # ERA5 resolution ~28km
-                maxPixels=1e9
-            ).getInfo()
+            stats = (
+                collection.select(
+                    [
+                        "mean_2m_air_temperature",
+                        "total_precipitation",
+                        "surface_solar_radiation_downwards",
+                    ]
+                )
+                .reduce(ee.Reducer.mean())
+                .reduceRegion(
+                    reducer=ee.Reducer.mean(),
+                    geometry=point,
+                    scale=27830,  # ERA5 resolution ~28km
+                    maxPixels=1e9,
+                )
+                .getInfo()
+            )
 
             return {
-                'mean_temperature_k': stats.get('mean_2m_air_temperature_mean'),
-                'mean_temperature_c': stats.get('mean_2m_air_temperature_mean', 273.15) - 273.15,
-                'total_precipitation_m': stats.get('total_precipitation_mean'),
-                'solar_radiation_j_m2': stats.get('surface_solar_radiation_downwards_mean')
+                "mean_temperature_k": stats.get("mean_2m_air_temperature_mean"),
+                "mean_temperature_c": stats.get("mean_2m_air_temperature_mean", 273.15) - 273.15,
+                "total_precipitation_m": stats.get("total_precipitation_mean"),
+                "solar_radiation_j_m2": stats.get("surface_solar_radiation_downwards_mean"),
             }
 
         except Exception as e:
@@ -516,6 +528,7 @@ class GEEIntegrationService:
 
 # Singleton instance
 _gee_service = None
+
 
 def get_gee_service() -> GEEIntegrationService:
     """Get singleton GEE service instance."""

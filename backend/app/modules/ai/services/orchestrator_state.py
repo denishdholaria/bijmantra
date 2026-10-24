@@ -1,18 +1,8 @@
-"""Storage-neutral mission-state bootstrap for OmShriMaatreNamaha.
+"""Storage-neutral mission evidence for CHAITANYA product behavior.
 
-primary_domain = "ai_orchestration"
-secondary_domains = ["governance", "validation", "operations"]
-assumptions = [
-    "The bootstrap slice proves the mission-state contract before any SurrealDB runtime integration.",
-    "Async repository interfaces should match the surrounding FastAPI and SQLAlchemy service layer.",
-    "Mission evidence may attach directly to a mission or to a subtask within that mission."
-]
-limitations = [
-    "This module ships only a volatile in-process repository adapter.",
-    "No public API routes are exposed yet for mission-state management.",
-    "Cross-process durability is deferred until the repository interface is exercised by real flows."
-]
-uncertainty_handling = "Mission-state durability remains storage-neutral in Phase 1; higher-durability adapters are intentionally deferred."
+The records and repository contract capture posture transitions, response work,
+evidence, verification, and blockers. External coordination metadata belongs
+outside this product contract.
 """
 
 from __future__ import annotations
@@ -77,9 +67,6 @@ class MissionRecord:
     priority: str
     source_request: str
     producer_key: str | None = None
-    queue_job_id: str | None = None
-    source_lane_id: str | None = None
-    source_board_concurrency_token: str | None = None
     final_summary: str | None = None
     created_at: datetime = field(default_factory=_utc_now)
     updated_at: datetime = field(default_factory=_utc_now)
@@ -202,8 +189,6 @@ class MissionStateRepository(Protocol):
         self,
         *,
         owner: str | None = None,
-        queue_job_id: str | None = None,
-        source_lane_id: str | None = None,
     ) -> list[MissionRecord]: ...
 
     async def save_subtask(self, subtask: SubtaskRecord) -> SubtaskRecord: ...
@@ -226,9 +211,13 @@ class MissionStateRepository(Protocol):
         subtask_ids: Sequence[str],
     ) -> list[EvidenceItemRecord]: ...
 
-    async def save_verification_run(self, verification: VerificationRunRecord) -> VerificationRunRecord: ...
+    async def save_verification_run(
+        self, verification: VerificationRunRecord
+    ) -> VerificationRunRecord: ...
 
-    async def list_verification_runs(self, subject_ids: Sequence[str]) -> list[VerificationRunRecord]: ...
+    async def list_verification_runs(
+        self, subject_ids: Sequence[str]
+    ) -> list[VerificationRunRecord]: ...
 
     async def save_decision_note(self, note: DecisionNoteRecord) -> DecisionNoteRecord: ...
 
@@ -236,7 +225,9 @@ class MissionStateRepository(Protocol):
 
     async def save_blocker(self, blocker: BlockerRecord) -> BlockerRecord: ...
 
-    async def list_blockers(self, mission_id: str, subtask_ids: Sequence[str]) -> list[BlockerRecord]: ...
+    async def list_blockers(
+        self, mission_id: str, subtask_ids: Sequence[str]
+    ) -> list[BlockerRecord]: ...
 
 
 class VolatileMissionStateRepository:
@@ -262,16 +253,10 @@ class VolatileMissionStateRepository:
         self,
         *,
         owner: str | None = None,
-        queue_job_id: str | None = None,
-        source_lane_id: str | None = None,
     ) -> list[MissionRecord]:
         missions = list(self._missions.values())
         if owner is not None:
             missions = [mission for mission in missions if mission.owner == owner]
-        if queue_job_id is not None:
-            missions = [mission for mission in missions if mission.queue_job_id == queue_job_id]
-        if source_lane_id is not None:
-            missions = [mission for mission in missions if mission.source_lane_id == source_lane_id]
         return missions
 
     async def save_subtask(self, subtask: SubtaskRecord) -> SubtaskRecord:
@@ -308,16 +293,23 @@ class VolatileMissionStateRepository:
         return [
             item
             for item in self._evidence_items.values()
-            if item.mission_id == mission_id or (item.subtask_id is not None and item.subtask_id in subtask_id_set)
+            if item.mission_id == mission_id
+            or (item.subtask_id is not None and item.subtask_id in subtask_id_set)
         ]
 
-    async def save_verification_run(self, verification: VerificationRunRecord) -> VerificationRunRecord:
+    async def save_verification_run(
+        self, verification: VerificationRunRecord
+    ) -> VerificationRunRecord:
         self._verification_runs[verification.id] = verification
         return verification
 
-    async def list_verification_runs(self, subject_ids: Sequence[str]) -> list[VerificationRunRecord]:
+    async def list_verification_runs(
+        self, subject_ids: Sequence[str]
+    ) -> list[VerificationRunRecord]:
         subject_id_set = set(subject_ids)
-        return [item for item in self._verification_runs.values() if item.subject_id in subject_id_set]
+        return [
+            item for item in self._verification_runs.values() if item.subject_id in subject_id_set
+        ]
 
     async def save_decision_note(self, note: DecisionNoteRecord) -> DecisionNoteRecord:
         self._decision_notes[note.id] = note
@@ -330,17 +322,20 @@ class VolatileMissionStateRepository:
         self._blockers[blocker.id] = blocker
         return blocker
 
-    async def list_blockers(self, mission_id: str, subtask_ids: Sequence[str]) -> list[BlockerRecord]:
+    async def list_blockers(
+        self, mission_id: str, subtask_ids: Sequence[str]
+    ) -> list[BlockerRecord]:
         subtask_id_set = set(subtask_ids)
         return [
             item
             for item in self._blockers.values()
-            if item.mission_id == mission_id or (item.subtask_id is not None and item.subtask_id in subtask_id_set)
+            if item.mission_id == mission_id
+            or (item.subtask_id is not None and item.subtask_id in subtask_id_set)
         ]
 
 
 class OrchestratorMissionStateService:
-    """Mission-state registration and audit flow for the OmShriMaatreNamaha bootstrap."""
+    """Mission-state registration and audit flow for CHAITANYA."""
 
     def __init__(self, repository: MissionStateRepository) -> None:
         self.repository = repository
@@ -353,9 +348,6 @@ class OrchestratorMissionStateService:
         priority: str,
         source_request: str,
         producer_key: str | None = None,
-        queue_job_id: str | None = None,
-        source_lane_id: str | None = None,
-        source_board_concurrency_token: str | None = None,
         mission_id: str | None = None,
     ) -> MissionRecord:
         mission = MissionRecord(
@@ -365,9 +357,6 @@ class OrchestratorMissionStateService:
             owner=owner,
             priority=priority,
             producer_key=producer_key,
-            queue_job_id=queue_job_id,
-            source_lane_id=source_lane_id,
-            source_board_concurrency_token=source_board_concurrency_token,
             source_request=source_request,
         )
         return await self.repository.save_mission(mission)
@@ -440,7 +429,9 @@ class OrchestratorMissionStateService:
         subtask_id: str | None = None,
         evidence_item_id: str | None = None,
     ) -> EvidenceItemRecord:
-        mission_ref, subtask_ref = await self._resolve_subject(mission_id=mission_id, subtask_id=subtask_id)
+        mission_ref, subtask_ref = await self._resolve_subject(
+            mission_id=mission_id, subtask_id=subtask_id
+        )
         item = EvidenceItemRecord(
             id=evidence_item_id or _new_id("evidence"),
             mission_id=mission_ref,
@@ -500,7 +491,9 @@ class OrchestratorMissionStateService:
         subtask_id: str | None = None,
         blocker_id: str | None = None,
     ) -> BlockerRecord:
-        mission_ref, subtask_ref = await self._resolve_subject(mission_id=mission_id, subtask_id=subtask_id)
+        mission_ref, subtask_ref = await self._resolve_subject(
+            mission_id=mission_id, subtask_id=subtask_id
+        )
         blocker = BlockerRecord(
             id=blocker_id or _new_id("blocker"),
             mission_id=mission_ref,
@@ -569,9 +562,7 @@ class OrchestratorMissionStateService:
         if mission_id and subtask_id:
             subtask = await self._require_subtask(subtask_id)
             if subtask.mission_id != mission_id:
-                raise ValueError(
-                    f"Subtask {subtask_id} does not belong to mission {mission_id}"
-                )
+                raise ValueError(f"Subtask {subtask_id} does not belong to mission {mission_id}")
             return mission_id, subtask_id
         if subtask_id:
             subtask = await self._require_subtask(subtask_id)

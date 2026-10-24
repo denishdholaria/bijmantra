@@ -32,6 +32,7 @@ logger = logging.getLogger(__name__)
 @dataclass
 class GxEScores:
     """Container for GxE stability scores."""
+
     wricke_ecovalence: dict[str, float]
     shukla_stability: dict[str, float]
     lin_binns_superiority: dict[str, float]
@@ -87,9 +88,7 @@ class GxEInteractionScorer:
         return interaction_matrix
 
     def calculate_wricke_ecovalence(
-        self,
-        yield_matrix: np.ndarray,
-        genotype_names: list[str]
+        self, yield_matrix: np.ndarray, genotype_names: list[str]
     ) -> dict[str, float]:
         """
         Calculate Wricke's Ecovalence (Wi).
@@ -116,9 +115,7 @@ class GxEInteractionScorer:
         return dict(zip(genotype_names, wi_values.tolist(), strict=False))
 
     def calculate_shukla_stability(
-        self,
-        yield_matrix: np.ndarray,
-        genotype_names: list[str]
+        self, yield_matrix: np.ndarray, genotype_names: list[str]
     ) -> dict[str, float]:
         """
         Calculate Shukla's Stability Variance (σ²i).
@@ -147,7 +144,9 @@ class GxEInteractionScorer:
         if p < 3 or q < 2:
             # Cannot calculate if p < 3 (denominator p-2 becomes 0 or negative)
             # Cannot calculate if q < 2 (denominator q-1 becomes 0)
-            logger.warning(f"Insufficient dimensions for Shukla's stability: p={p}, q={q}. Returning zeros.")
+            logger.warning(
+                f"Insufficient dimensions for Shukla's stability: p={p}, q={q}. Returning zeros."
+            )
             return {name: 0.0 for name in genotype_names}
 
         # Calculate Wi first
@@ -168,9 +167,7 @@ class GxEInteractionScorer:
         return dict(zip(genotype_names, sigma2_i.tolist(), strict=False))
 
     def calculate_lin_binns_superiority(
-        self,
-        yield_matrix: np.ndarray,
-        genotype_names: list[str]
+        self, yield_matrix: np.ndarray, genotype_names: list[str]
     ) -> dict[str, float]:
         """
         Calculate Lin & Binns' Cultivar Superiority Measure (Pi).
@@ -195,13 +192,13 @@ class GxEInteractionScorer:
         """
         q = yield_matrix.shape[1]
         if q == 0:
-             return {name: 0.0 for name in genotype_names}
+            return {name: 0.0 for name in genotype_names}
 
         # Max yield in each environment (column max)
         max_yields = np.max(yield_matrix, axis=0)
 
         # Calculate squared differences from max
-        squared_diffs = (yield_matrix - max_yields)**2
+        squared_diffs = (yield_matrix - max_yields) ** 2
 
         # Sum across environments and divide by 2q
         pi_values = np.sum(squared_diffs, axis=1) / (2 * q)
@@ -213,7 +210,7 @@ class GxEInteractionScorer:
         yield_matrix: np.ndarray,
         genotype_names: list[str],
         weight_yield: int = 1,
-        weight_stability: int = 1
+        weight_stability: int = 1,
     ) -> dict[str, float]:
         """
         Calculate Kang's Rank-Sum (Yield-Stability Statistic, YSi).
@@ -258,7 +255,7 @@ class GxEInteractionScorer:
         sigma2_array = np.array([shukla_values[name] for name in genotype_names])
 
         # Lower sigma2 is better (Rank 1 = Lowest)
-        sorted_indices_stability = np.argsort(sigma2_array) # asc
+        sorted_indices_stability = np.argsort(sigma2_array)  # asc
         ranks_stability = np.empty(p)
         ranks_stability[sorted_indices_stability] = np.arange(1, p + 1)
 
@@ -268,10 +265,7 @@ class GxEInteractionScorer:
         return dict(zip(genotype_names, ysi_values.tolist(), strict=False))
 
     def calculate_all_scores(
-        self,
-        yield_matrix: np.ndarray,
-        genotype_names: list[str],
-        environment_names: list[str]
+        self, yield_matrix: np.ndarray, genotype_names: list[str], environment_names: list[str]
     ) -> GxEScores:
         """
         Calculate all implemented GxE stability scores.
@@ -300,8 +294,9 @@ class GxEInteractionScorer:
             kang_rank_sum=kang,
             interaction_matrix=interaction_matrix,
             genotype_names=genotype_names,
-            environment_names=environment_names
+            environment_names=environment_names,
         )
+
 
 # Singleton instance
 gxe_interaction_scorer = GxEInteractionScorer()

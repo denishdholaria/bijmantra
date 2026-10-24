@@ -17,7 +17,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.database import AsyncSessionLocal
+from brain.shared import AsyncSessionLocal
 from app.models.germplasm import Seedlot
 from app.modules.germplasm.services.barcode_service import barcode_service, EntityType
 

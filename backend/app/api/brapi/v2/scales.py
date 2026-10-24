@@ -2,7 +2,7 @@
 BrAPI v2.1 Scales Endpoints
 Measurement scales for observation variables
 
-Production-ready: Uses Service layer and Pydantic schemas.
+Legacy prototype: uses a service layer and Pydantic schemas.
 """
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -11,7 +11,7 @@ from sqlalchemy.exc import ProgrammingError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.rls import set_tenant_context
-from app.middleware.tenant_context import get_tenant_db
+from brain.shared import get_tenant_db
 from app.models.brapi_phenotyping import Scale as ScaleModel
 from app.models.phenotyping import ObservationVariable
 from app.modules.core.services.scales_service import ScalesService
@@ -185,7 +185,7 @@ def scale_to_schema(scale: ScaleModel) -> Scale:
     )
 
 
-# DEPRECATED (ADR-005): Use schemas.brapi.BrAPIResponse[T] instead of this local helper.
+# DEPRECATED: Use schemas.brapi.BrAPIResponse[T] instead of this local helper.
 def brapi_response(
     result: list[Scale] | Scale,
     page: int = 0,

@@ -1,7 +1,7 @@
 import logging
 import uuid
-from typing import Any, List, Dict, Optional, Union
-from pathlib import Path
+from typing import Any
+
 
 try:
     import duckdb
@@ -19,6 +19,7 @@ except ImportError:
     pl = None
 
 from .engine import analytics_engine
+
 
 logger = logging.getLogger(__name__)
 
@@ -46,7 +47,9 @@ class DuckDBParquetWriter:
             try:
                 self.conn = analytics_engine.get_connection()
             except Exception as e:
-                logger.warning(f"Could not get shared analytics connection: {e}. creating new in-memory connection.")
+                logger.warning(
+                    f"Could not get shared analytics connection: {e}. creating new in-memory connection."
+                )
                 self.conn = None
 
             if self.conn is None and duckdb:
@@ -60,11 +63,7 @@ class DuckDBParquetWriter:
             raise RuntimeError("DuckDB connection is not available.")
 
     def write_query_to_parquet(
-        self,
-        query: str,
-        output_path: str,
-        compression: str = "SNAPPY",
-        **kwargs
+        self, query: str, output_path: str, compression: str = "SNAPPY", **kwargs
     ) -> str:
         """
         Execute a SQL query and write the result to a Parquet file.
@@ -101,8 +100,8 @@ class DuckDBParquetWriter:
         df: Any,
         output_path: str,
         compression: str = "SNAPPY",
-        table_name: Optional[str] = None,
-        **kwargs
+        table_name: str | None = None,
+        **kwargs,
     ) -> str:
         """
         Write a DataFrame (Pandas or Polars) to a Parquet file.
@@ -158,11 +157,7 @@ class DuckDBParquetWriter:
             raise
 
     def write_records_to_parquet(
-        self,
-        records: List[Dict],
-        output_path: str,
-        compression: str = "SNAPPY",
-        **kwargs
+        self, records: list[dict], output_path: str, compression: str = "SNAPPY", **kwargs
     ) -> str:
         """
         Write a list of dictionaries to a Parquet file.

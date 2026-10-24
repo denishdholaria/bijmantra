@@ -17,17 +17,36 @@ Per veena-critical-milestone.md:
 
 import logging
 from dataclasses import dataclass
-from typing import Any, Optional
+
+# Import services through dependency injection to avoid cross-domain imports
+# These will be provided via constructor injection
+from typing import TYPE_CHECKING, Any
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.phenotyping.services.phenotype_evidence_service import (
-    build_phenotype_evidence_envelope as _build_phenotype_evidence_envelope,
-)
 from app.models.proposal import ActionType
 from app.modules.ai.services.capability_registry import CapabilityRegistry
+from app.modules.ai.services.reevu.planner import _detect_domains
 from app.modules.ai.services.tool_analyze_handlers import (
     AnalyzeHandlerSharedContext,
     handle_analyze,
+)
+from app.modules.ai.services.tool_calculate_handlers import (
+    CalculateHandlerSharedContext,
+    _resolve_database_backed_gblup_inputs,
+    handle_calculate,
+)
+from app.modules.ai.services.tool_check_handlers import (
+    CheckHandlerSharedContext,
+    handle_check,
+)
+from app.modules.ai.services.tool_compare_handlers import (
+    CompareHandlerSharedContext,
+    handle_compare,
+)
+from app.modules.ai.services.tool_cross_domain_handlers import (
+    CrossDomainHandlerSharedContext,
+    handle_cross_domain,
 )
 from app.modules.ai.services.tool_evidence_helpers import (
     _build_compute_evidence_envelope,
@@ -38,10 +57,23 @@ from app.modules.ai.services.tool_evidence_helpers import (
     _derive_germplasm_confidence,
     _derive_germplasm_data_age_seconds,
 )
+from app.modules.ai.services.tool_export_handlers import (
+    ExportHandlerSharedContext,
+    handle_export,
+)
+from app.modules.ai.services.tool_get_handlers import GetHandlerSharedContext, handle_get
 from app.modules.ai.services.tool_plan_helpers import (
     _build_cross_domain_plan_execution_summary,
     _build_single_contract_plan_execution_summary,
     _with_plan_execution_summary,
+)
+from app.modules.ai.services.tool_predict_handlers import (
+    PredictHandlerSharedContext,
+    handle_predict,
+)
+from app.modules.ai.services.tool_proposal_handlers import (
+    ProposalHandlerSharedContext,
+    handle_proposal,
 )
 from app.modules.ai.services.tool_query_helpers import (
     _dedupe_string_values,
@@ -49,6 +81,10 @@ from app.modules.ai.services.tool_query_helpers import (
     _resolve_trait_query,
     _sample_record_identifiers,
     _sample_scalar_values,
+)
+from app.modules.ai.services.tool_retrieval_helpers import (
+    _build_cross_domain_retrieval_entities,
+    _build_cross_domain_retrieval_tables,
 )
 from app.modules.ai.services.tool_search_handlers import (
     SearchHandlerSharedContext,
@@ -58,71 +94,24 @@ from app.modules.ai.services.tool_statistics_handlers import (
     StatisticsHandlerSharedContext,
     handle_statistics,
 )
-from app.modules.ai.services.tool_check_handlers import (
-    CheckHandlerSharedContext,
-    handle_check,
-)
-from app.modules.ai.services.tool_export_handlers import (
-    ExportHandlerSharedContext,
-    handle_export,
-)
-from app.modules.ai.services.tool_proposal_handlers import (
-    ProposalHandlerSharedContext,
-    handle_proposal,
-)
-from app.modules.ai.services.tool_compare_handlers import (
-    CompareHandlerSharedContext,
-    handle_compare,
-)
-from app.modules.ai.services.tool_cross_domain_handlers import (
-    CrossDomainHandlerSharedContext,
-    handle_cross_domain,
-)
-from app.modules.ai.services.tool_predict_handlers import (
-    PredictHandlerSharedContext,
-    handle_predict,
-)
-from app.modules.ai.services.tool_retrieval_helpers import (
-    _build_cross_domain_retrieval_entities,
-    _build_cross_domain_retrieval_tables,
-)
+from app.modules.breeding.services.proposal_service import get_proposal_service
+from app.modules.crop_calendar.service import CropCalendarService
 from app.modules.environment.services.cross_domain_gdd_service import CrossDomainGDDService
-from app.modules.ai.services.tool_calculate_handlers import (
-    CalculateHandlerSharedContext,
-    _build_gblup_compute_response,
-    _build_gblup_input_safe_failure,
-    _coerce_genotype_dosage,
-    _normalize_training_population_label,
-    _resolve_database_backed_gblup_inputs,
-    handle_calculate,
-)
-from app.modules.ai.services.tool_get_handlers import GetHandlerSharedContext, handle_get
-from app.modules.ai.services.reevu.planner import _detect_domains
 from app.modules.genomics.services.qtl_mapping_service import get_qtl_mapping_service
+from app.modules.germplasm.services.program_search_service import program_search_service
+from app.modules.germplasm.services.seedlot_search_service import seedlot_search_service
 from app.modules.phenotyping.services.interpretation_service import (
     PhenotypeInterpretationRecord,
     phenotype_interpretation_service,
     safe_float,
 )
 from app.modules.phenotyping.services.observation_search_service import observation_search_service
-from app.modules.germplasm.services.program_search_service import program_search_service
-from app.modules.breeding.services.proposal_service import get_proposal_service
-from app.modules.crop_calendar.service import CropCalendarService
-from app.modules.germplasm.services.seedlot_search_service import seedlot_search_service
 from app.modules.phenotyping.services.trait_search_service import trait_search_service
 from app.services.compute_engine import compute_engine
 
-# Import services through dependency injection to avoid cross-domain imports
-# These will be provided via constructor injection
-from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from app.modules.breeding.services.cross_search_service import CrossSearchService
-    from app.modules.breeding.services.trial_search_service import TrialSearchService
-    from app.modules.breeding.services.breeding_value_service import BreedingValueService
-    from app.modules.germplasm.services.search_service import GermplasmSearchService
-    from app.modules.spatial.services.location_search_service import LocationSearchService
-    from app.modules.environment.services.weather_service import WeatherService
+    pass
 
 
 logger = logging.getLogger(__name__)
@@ -193,14 +182,14 @@ hotspots:
 
 async def get_trial_summary(*args: Any, **kwargs: Any) -> Any:
     """Compatibility wrapper for extracted get-handler injection."""
-    from app.api.bijmantra.trials.trial_summary import get_trial_summary as _get_trial_summary
+    from app.modules.trials.api.trial_summary import get_trial_summary as _get_trial_summary
 
     return await _get_trial_summary(*args, **kwargs)
 
 
 async def get_comparison_statistics(*args: Any, **kwargs: Any) -> Any:
     """Compatibility wrapper for extracted get-handler injection."""
-    from app.api.bijmantra.phenotyping.phenotype_comparison import (
+    from app.modules.phenotyping.api.phenotype_comparison import (
         get_comparison_statistics as _get_comparison_statistics,
     )
 
@@ -213,6 +202,7 @@ class EnvelopeObservationRecord:
     observation_db_id: str | None
     observation_time_stamp: str | None
 
+
 # Shared helper clusters now live in dedicated modules and are imported above.
 # Keep those imported names rooted here as the compatibility surface while the
 # remaining handler-family extractions continue.
@@ -220,6 +210,7 @@ class EnvelopeObservationRecord:
 
 class FunctionExecutionError(Exception):
     """Raised when function execution fails"""
+
     pass
 
 
@@ -235,14 +226,14 @@ class FunctionExecutor:
         self,
         db: AsyncSession,
         capability_registry: CapabilityRegistry | None = None,
-        cross_search_service: Optional[Any] = None,
-        trial_search_service: Optional[Any] = None,
-        germplasm_search_service: Optional[Any] = None,
-        location_search_service: Optional[Any] = None,
-        weather_service: Optional[Any] = None,
-        breeding_value_service: Optional[Any] = None,
-        protocol_search_service: Optional[Any] = None,
-        crop_calendar_service: Optional[Any] = None,
+        cross_search_service: Any | None = None,
+        trial_search_service: Any | None = None,
+        germplasm_search_service: Any | None = None,
+        location_search_service: Any | None = None,
+        weather_service: Any | None = None,
+        breeding_value_service: Any | None = None,
+        protocol_search_service: Any | None = None,
+        crop_calendar_service: Any | None = None,
     ):
         self.db = db
         self.capability_registry = capability_registry
@@ -300,7 +291,8 @@ class FunctionExecutor:
                     (
                         match
                         for match in matches
-                        if normalized_requested in {
+                        if normalized_requested
+                        in {
                             (str(match.get("id") or "")).strip().lower(),
                             (str(match.get("name") or "")).strip().lower(),
                             (str(match.get("accession") or "")).strip().lower(),
@@ -341,8 +333,11 @@ class FunctionExecutor:
                     trait_name=trait_name,
                     unit=trait.get("scale") or trait.get("data_type"),
                     value=numeric_value,
-                    observation_ref=observation.get("observation_db_id") or f"db:observation:{observation.get('id')}",
-                    role_hint="baseline_candidate" if self._is_baseline_candidate_name(germplasm.get("name")) else "candidate",
+                    observation_ref=observation.get("observation_db_id")
+                    or f"db:observation:{observation.get('id')}",
+                    role_hint="baseline_candidate"
+                    if self._is_baseline_candidate_name(germplasm.get("name"))
+                    else "candidate",
                 )
             )
 
@@ -356,16 +351,14 @@ class FunctionExecutor:
                 "score": item.score,
                 "rationale": item.rationale,
                 "evidence_refs": item.evidence_refs,
-                "uncertainty": "; ".join(interpretation.warnings) if interpretation.warnings else "",
+                "uncertainty": "; ".join(interpretation.warnings)
+                if interpretation.warnings
+                else "",
             }
             for item in interpretation.ranking
         ]
 
-    async def execute(
-        self,
-        function_name: str,
-        parameters: dict[str, Any]
-    ) -> dict[str, Any]:
+    async def execute(self, function_name: str, parameters: dict[str, Any]) -> dict[str, Any]:
         """
         Execute a function with given parameters.
 
@@ -382,8 +375,12 @@ class FunctionExecutor:
         logger.info(f"Executing function: {function_name} with params: {parameters}")
 
         try:
-            if self.capability_registry is not None and not self.capability_registry.can_execute(function_name):
-                raise FunctionExecutionError(f"Function {function_name} is not permitted for this REEVU agent")
+            if self.capability_registry is not None and not self.capability_registry.can_execute(
+                function_name
+            ):
+                raise FunctionExecutionError(
+                    f"Function {function_name} is not permitted for this REEVU agent"
+                )
 
             # Route to appropriate handler
             if function_name.startswith("search_"):
@@ -620,8 +617,6 @@ class FunctionExecutor:
             logger=logger,
         )
 
-
-
     # ========== PREDICT HANDLERS ==========
 
     async def _handle_predict(self, function_name: str, params: dict) -> dict:
@@ -654,8 +649,6 @@ class FunctionExecutor:
         )
 
     # ========== GENERATE HANDLERS ==========
-
-
 
     # ========== EXPORT HANDLERS ==========
 

@@ -1,4 +1,3 @@
-
 import logging
 import math
 from datetime import date
@@ -7,10 +6,14 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.future.gdd_log import GrowingDegreeDayLog
-from app.modules.environment.services.gdd_calculator_service import GrowthStagePrediction, gdd_calculator_service
+from app.modules.environment.services.gdd_calculator_service import (
+    GrowthStagePrediction,
+    gdd_calculator_service,
+)
 
 
 logger = logging.getLogger(__name__)
+
 
 class ProcessBasedPredictor:
     """
@@ -25,7 +28,12 @@ class ProcessBasedPredictor:
 
     # Crop parameters (Simplified)
     CROP_PARAMS = {
-        "corn": {"RUE": 1.6, "HI": 0.5, "BaseTemp": 10.0, "OptTemp": 25.0}, # RUE: Radiation Use Efficiency (g/MJ)
+        "corn": {
+            "RUE": 1.6,
+            "HI": 0.5,
+            "BaseTemp": 10.0,
+            "OptTemp": 25.0,
+        },  # RUE: Radiation Use Efficiency (g/MJ)
         "maize": {"RUE": 1.6, "HI": 0.5, "BaseTemp": 10.0, "OptTemp": 25.0},
         "wheat": {"RUE": 1.4, "HI": 0.45, "BaseTemp": 0.0, "OptTemp": 20.0},
         "rice": {"RUE": 1.2, "HI": 0.45, "BaseTemp": 10.0, "OptTemp": 28.0},
@@ -39,7 +47,7 @@ class ProcessBasedPredictor:
         crop_name: str,
         planting_date: date,
         org_id: int,
-        solar_radiation: float = 20.0 # MJ/m2/day average if not provided
+        solar_radiation: float = 20.0,  # MJ/m2/day average if not provided
     ) -> dict:
         """
         Predict yield using process-based simulation.
@@ -54,7 +62,7 @@ class ProcessBasedPredictor:
                 "confidence_interval": None,
                 "method": "process_based",
                 "status": "insufficient_data",
-                "message": "No GDD logs found for this field and crop."
+                "message": "No GDD logs found for this field and crop.",
             }
 
         current_gdd = gdd_logs[-1].cumulative_gdd
@@ -75,22 +83,22 @@ class ProcessBasedPredictor:
 
         # Simulate day by day
         total_biomass = 0.0
-        stress_factor = 1.0 # 2.3 Stress Factors (simplified)
+        stress_factor = 1.0  # 2.3 Stress Factors (simplified)
 
         for log in gdd_logs:
             # Estimate LAI based on GDD (Logistic function)
             # Max LAI ~ 5-6
             if log.cumulative_gdd > 0:
-                 lai = 5.0 / (1 + math.exp(-0.005 * (log.cumulative_gdd - 700))) # Sigmoid curve
+                lai = 5.0 / (1 + math.exp(-0.005 * (log.cumulative_gdd - 700)))  # Sigmoid curve
             else:
-                 lai = 0.0
+                lai = 0.0
 
             # Fraction of intercepted radiation
             f_intercepted = 1 - math.exp(-0.65 * lai)
 
             # Daily biomass gain
             # Assumes constant solar radiation for now if not in log
-            daily_biomass = rue * f_intercepted * solar_radiation * 0.5 # 0.5 is PAR fraction
+            daily_biomass = rue * f_intercepted * solar_radiation * 0.5  # 0.5 is PAR fraction
 
             # Apply Temperature Stress (Heat)
             if log.max_temperature is not None and log.min_temperature is not None:
@@ -111,13 +119,17 @@ class ProcessBasedPredictor:
             # Project remaining biomass until maturity
             days_remaining = (stage_prediction.predicted_maturity_date - last_log_date).days
             if days_remaining > 0:
-                projected_biomass = total_biomass + (days_remaining * rue * 0.9 * solar_radiation * 0.5) # 0.9 assuming full canopy
+                projected_biomass = total_biomass + (
+                    days_remaining * rue * 0.9 * solar_radiation * 0.5
+                )  # 0.9 assuming full canopy
             else:
                 projected_biomass = total_biomass
         else:
-            projected_biomass = total_biomass # If maturity unknown, use current
+            projected_biomass = total_biomass  # If maturity unknown, use current
 
-        predicted_yield = projected_biomass * params["HI"] * 0.01 # Convert g/m2 to t/ha (approx factor)
+        predicted_yield = (
+            projected_biomass * params["HI"] * 0.01
+        )  # Convert g/m2 to t/ha (approx factor)
 
         return {
             "predicted_yield": round(predicted_yield, 2),
@@ -127,18 +139,24 @@ class ProcessBasedPredictor:
             "predicted_maturity_date": stage_prediction.predicted_maturity_date,
             "stress_factors": {
                 "temperature": round(stress_factor, 2),
-                "water": 1.0 # Placeholder
+                "water": 1.0,  # Placeholder
             },
             "method": "process_based",
-            "status": "success"
+            "status": "success",
         }
 
-    async def _get_gdd_logs(self, db: AsyncSession, field_id: int, crop_name: str, planting_date: date, org_id: int) -> list[GrowingDegreeDayLog]:
-        query = select(GrowingDegreeDayLog).where(
-            GrowingDegreeDayLog.organization_id == org_id,
-            GrowingDegreeDayLog.field_id == field_id,
-            GrowingDegreeDayLog.crop_name == crop_name,
-            GrowingDegreeDayLog.planting_date == planting_date
-        ).order_by(GrowingDegreeDayLog.log_date)
+    async def _get_gdd_logs(
+        self, db: AsyncSession, field_id: int, crop_name: str, planting_date: date, org_id: int
+    ) -> list[GrowingDegreeDayLog]:
+        query = (
+            select(GrowingDegreeDayLog)
+            .where(
+                GrowingDegreeDayLog.organization_id == org_id,
+                GrowingDegreeDayLog.field_id == field_id,
+                GrowingDegreeDayLog.crop_name == crop_name,
+                GrowingDegreeDayLog.planting_date == planting_date,
+            )
+            .order_by(GrowingDegreeDayLog.log_date)
+        )
         result = await db.execute(query)
         return list(result.scalars().all())

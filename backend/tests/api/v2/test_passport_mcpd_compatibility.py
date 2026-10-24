@@ -8,8 +8,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.api.bijmantra.germplasm import passport as passport_api
-from app.api.deps import get_current_user
+from app.modules.germplasm.api import passport as passport_api
+from brain.shared import get_current_user
 from app.middleware.tenant_context import get_tenant_db
 from app.modules.germplasm.services import passport_service as passport_service_module
 from app.modules.germplasm.services.passport_service import GermplasmPassportService
@@ -416,7 +416,7 @@ def test_legacy_passport_read_routes_reject_missing_accession_scope_before_servi
 
 
 def test_legacy_passport_mcpd_ownership_delegates_to_accession_passport_capability() -> None:
-    route_source = (_backend_root() / "app/api/bijmantra/germplasm/passport.py").read_text()
+    route_source = (_backend_root() / "app/modules/germplasm/api/passport.py").read_text()
     service_source = (
         _backend_root() / "app/modules/germplasm/services/passport_service.py"
     ).read_text()
@@ -437,7 +437,7 @@ def test_legacy_passport_mcpd_ownership_delegates_to_accession_passport_capabili
 
 
 def test_legacy_passport_routes_remain_behind_accession_passport_policy() -> None:
-    route_source = (_backend_root() / "app/api/bijmantra/germplasm/passport.py").read_text()
+    route_source = (_backend_root() / "app/modules/germplasm/api/passport.py").read_text()
     module = ast.parse(route_source)
     route_functions = {}
 

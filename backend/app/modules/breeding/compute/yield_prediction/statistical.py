@@ -1,4 +1,3 @@
-
 import logging
 
 import numpy as np
@@ -13,6 +12,7 @@ from app.models.future.yield_prediction import YieldPrediction
 
 logger = logging.getLogger(__name__)
 
+
 class StatisticalPredictor:
     """
     Statistical Yield Predictor using historical regression analysis.
@@ -25,12 +25,7 @@ class StatisticalPredictor:
     """
 
     async def predict(
-        self,
-        db: AsyncSession,
-        field_id: int,
-        crop_name: str,
-        target_year: int,
-        org_id: int
+        self, db: AsyncSession, field_id: int, crop_name: str, target_year: int, org_id: int
     ) -> dict:
         """
         Predict yield using historical statistical analysis.
@@ -52,19 +47,21 @@ class StatisticalPredictor:
         valid_history = self._validate_data(history)
 
         if len(valid_history) < 3:
-             logger.warning(f"Insufficient historical data for field {field_id}, crop {crop_name}. Found {len(valid_history)} valid records.")
-             return {
-                 "predicted_yield": None,
-                 "confidence_interval": None,
-                 "method": "statistical",
-                 "status": "insufficient_data",
-                 "message": "Insufficient historical data (minimum 3 years required)"
-             }
+            logger.warning(
+                f"Insufficient historical data for field {field_id}, crop {crop_name}. Found {len(valid_history)} valid records."
+            )
+            return {
+                "predicted_yield": None,
+                "confidence_interval": None,
+                "method": "statistical",
+                "status": "insufficient_data",
+                "message": "Insufficient historical data (minimum 3 years required)",
+            }
 
         # 2. Prepare data
         df = pd.DataFrame(valid_history)
-        X = df[['year']].values
-        y = df['yield'].values
+        X = df[["year"]].values
+        y = df["yield"].values
 
         # 1.2 Outlier Detection (Z-score)
         z_scores = np.abs(stats.zscore(y))
@@ -72,8 +69,8 @@ class StatisticalPredictor:
         mask = z_scores < 2.5
 
         if np.sum(mask) < 3:
-             # If removing outliers leaves too few points, use original data but warn
-             logger.warning("Outlier removal resulted in too few data points. Using all points.")
+            # If removing outliers leaves too few points, use original data but warn
+            logger.warning("Outlier removal resulted in too few data points. Using all points.")
         else:
             X = X[mask]
             y = y[mask]
@@ -98,7 +95,7 @@ class StatisticalPredictor:
             trend = "stable"
 
         return {
-            "predicted_yield": max(0.0, float(predicted_yield)), # Yield can't be negative
+            "predicted_yield": max(0.0, float(predicted_yield)),  # Yield can't be negative
             "lower_bound": max(0.0, float(lower_bound)),
             "upper_bound": float(upper_bound),
             "confidence_level": 0.95,
@@ -108,10 +105,12 @@ class StatisticalPredictor:
             "trend": trend,
             "slope": float(slope),
             "method": "statistical",
-            "status": "success"
+            "status": "success",
         }
 
-    async def _fetch_historical_yields(self, db: AsyncSession, field_id: int, crop_name: str, org_id: int) -> list[dict]:
+    async def _fetch_historical_yields(
+        self, db: AsyncSession, field_id: int, crop_name: str, org_id: int
+    ) -> list[dict]:
         """
         Fetch historical yield data from YieldPrediction table and FieldBookObservations.
         """
@@ -122,7 +121,7 @@ class StatisticalPredictor:
             YieldPrediction.field_id == field_id,
             YieldPrediction.crop_name == crop_name,
             YieldPrediction.organization_id == org_id,
-            YieldPrediction.actual_yield.isnot(None)
+            YieldPrediction.actual_yield.isnot(None),
         )
         result = await db.execute(query)
         predictions = result.scalars().all()
@@ -160,7 +159,7 @@ class StatisticalPredictor:
         """
         n = len(y)
         if n <= 2:
-            return 0.0, 0.0 # Should be handled by caller
+            return 0.0, 0.0  # Should be handled by caller
 
         y_pred = model.predict(X)
 
@@ -169,7 +168,7 @@ class StatisticalPredictor:
 
         # Standard error of prediction
         x_mean = np.mean(X)
-        se_pred = np.sqrt(mse * (1 + 1/n + (x_pred - x_mean)**2 / np.sum((X - x_mean)**2)))
+        se_pred = np.sqrt(mse * (1 + 1 / n + (x_pred - x_mean) ** 2 / np.sum((X - x_mean) ** 2)))
 
         # t-statistic
         t_stat = stats.t.ppf((1 + confidence) / 2, n - 2)

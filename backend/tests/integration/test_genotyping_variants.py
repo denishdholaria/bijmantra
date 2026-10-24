@@ -5,7 +5,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.main import app
-from app.models.base import Base
+from brain.shared import Base
 
 # Import models to register them
 from app.models import core, genotyping

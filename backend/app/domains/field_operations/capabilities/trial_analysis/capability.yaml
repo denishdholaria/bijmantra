@@ -8,6 +8,8 @@ supporting_domains:
   - intelligence
   - germplasm
 lifecycle: active
+implementation_status: legacy_python_prototype_evidence
+destination_authority: false
 standards:
   - BrAPI v2.1
   - MIAPPE
@@ -37,13 +39,7 @@ suggested_roles:
   - trial_manager
   - phenotyping_scientist
   - research_lead
-semantic_spine_adrs:
-  - ADR-019
-  - ADR-020
-  - ADR-021
-  - ADR-022
-  - ADR-023
-  - ADR-024
+semantic_spine_adrs: []
 audit_events:
   - trial.analysis_requested
   - trial.result_promoted

@@ -24,6 +24,7 @@ logger = logging.getLogger(__name__)
 @dataclass
 class GWASResult:
     """GWAS analysis results"""
+
     marker_names: list[str]
     chromosomes: list[str]
     positions: list[int]
@@ -178,7 +179,7 @@ class GWASService:
 
                 # Residuals and variance
                 residuals = y - X @ beta
-                sigma2 = np.sum(residuals ** 2) / (n_samples - X.shape[1])
+                sigma2 = np.sum(residuals**2) / (n_samples - X.shape[1])
 
                 # Standard error of marker effect
                 se[i] = np.sqrt(sigma2 * XtX_inv[-1, -1])
@@ -207,7 +208,6 @@ class GWASService:
             method="GLM",
             significance_threshold=threshold,
         )
-
 
     def mlm_gwas(
         self,
@@ -295,7 +295,7 @@ class GWASService:
 
                 # Residual variance
                 residuals = y_transformed - X_t @ beta
-                sigma2 = np.sum(weights * residuals ** 2) / (n_samples - X_t.shape[1])
+                sigma2 = np.sum(weights * residuals**2) / (n_samples - X_t.shape[1])
 
                 # Standard error
                 XtWX_inv = np.linalg.inv(XtWX)
@@ -325,11 +325,7 @@ class GWASService:
             significance_threshold=threshold,
         )
 
-    def calculate_kinship(
-        self,
-        genotypes: np.ndarray,
-        method: str = "vanraden"
-    ) -> np.ndarray:
+    def calculate_kinship(self, genotypes: np.ndarray, method: str = "vanraden") -> np.ndarray:
         """
         Calculate genomic relationship matrix (kinship)
 
@@ -364,9 +360,7 @@ class GWASService:
         return K
 
     def calculate_pca(
-        self,
-        genotypes: np.ndarray,
-        n_components: int = 10
+        self, genotypes: np.ndarray, n_components: int = 10
     ) -> tuple[np.ndarray, np.ndarray]:
         """
         Calculate principal components for population structure
@@ -389,7 +383,7 @@ class GWASService:
         scores = U[:, :n_comp] * S[:n_comp]
 
         # Variance explained
-        var_explained = (S[:n_comp] ** 2) / np.sum(S ** 2) * 100
+        var_explained = (S[:n_comp] ** 2) / np.sum(S**2) * 100
 
         return scores, var_explained
 
@@ -404,7 +398,6 @@ def get_gwas_service() -> GWASService:
     if _gwas_service is None:
         _gwas_service = GWASService()
     return _gwas_service
-
 
     def calculate_ld(
         self,
@@ -453,14 +446,16 @@ def get_gwas_service() -> GWASService:
                 dprime = self._calculate_dprime(g1, g2)
 
                 if r2 >= r2_threshold:
-                    ld_pairs.append({
-                        "marker1": marker_names[i],
-                        "marker2": marker_names[j],
-                        "chromosome": chromosomes[i],
-                        "distance": distance / 1000,  # Convert to kb
-                        "r2": float(r2),
-                        "dprime": float(dprime),
-                    })
+                    ld_pairs.append(
+                        {
+                            "marker1": marker_names[i],
+                            "marker2": marker_names[j],
+                            "chromosome": chromosomes[i],
+                            "distance": distance / 1000,  # Convert to kb
+                            "r2": float(r2),
+                            "dprime": float(dprime),
+                        }
+                    )
 
                 # Bin by distance for decay curve
                 dist_bin = int(distance / 1000)  # 1kb bins
@@ -471,11 +466,13 @@ def get_gwas_service() -> GWASService:
         # Calculate LD decay curve
         decay_data = []
         for dist, r2_values in sorted(r2_by_distance.items()):
-            decay_data.append({
-                "distance": dist,
-                "mean_r2": float(np.mean(r2_values)),
-                "n_pairs": len(r2_values),
-            })
+            decay_data.append(
+                {
+                    "distance": dist,
+                    "mean_r2": float(np.mean(r2_values)),
+                    "n_pairs": len(r2_values),
+                }
+            )
 
         # Calculate LD decay distance (distance where r² = 0.2)
         ld_decay_distance = self._estimate_ld_decay(decay_data)
@@ -510,7 +507,7 @@ def get_gwas_service() -> GWASService:
             return 0.0
 
         r = np.corrcoef(g1_v, g2_v)[0, 1]
-        return r ** 2 if not np.isnan(r) else 0.0
+        return r**2 if not np.isnan(r) else 0.0
 
     def _calculate_dprime(self, g1: np.ndarray, g2: np.ndarray) -> float:
         """Calculate D' between two markers"""
@@ -531,8 +528,12 @@ def get_gwas_service() -> GWASService:
 
         # Haplotype frequency estimation (EM simplified)
         # Count haplotypes from diploid data
-        p11 = np.mean((g1_v == 2) & (g2_v == 2)) + 0.5 * np.mean((g1_v == 1) & (g2_v == 2)) + \
-              0.5 * np.mean((g1_v == 2) & (g2_v == 1)) + 0.25 * np.mean((g1_v == 1) & (g2_v == 1))
+        p11 = (
+            np.mean((g1_v == 2) & (g2_v == 2))
+            + 0.5 * np.mean((g1_v == 1) & (g2_v == 2))
+            + 0.5 * np.mean((g1_v == 2) & (g2_v == 1))
+            + 0.25 * np.mean((g1_v == 1) & (g2_v == 1))
+        )
 
         # D coefficient
         D = p11 - p1 * p2

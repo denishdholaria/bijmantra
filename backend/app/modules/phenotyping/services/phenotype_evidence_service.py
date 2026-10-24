@@ -1,7 +1,7 @@
 """
 Phenotype evidence envelope builder.
 
-Extracted from app.api.bijmantra.phenotyping.phenotype_comparison so that
+Extracted from app.modules.phenotyping.api.phenotype_comparison so that
 the AI tools layer (app.modules.ai.services.tools) can import it without
 creating a service → API layer dependency.
 
@@ -22,10 +22,9 @@ def _parse_observation_timestamp(ts: str | None) -> datetime | None:
     if not ts:
         return None
     try:
-        from datetime import timezone
         dt = datetime.fromisoformat(ts)
         if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=timezone.utc)
+            dt = dt.replace(tzinfo=UTC)
         return dt
     except (ValueError, TypeError):
         return None
@@ -56,9 +55,7 @@ def build_phenotype_evidence_refs(
         for item in (getattr(interpretation, "ranking", []) or [])
         for ref in getattr(item, "evidence_refs", [])
     ]
-    all_refs = sorted(
-        {*(getattr(interpretation, "evidence_refs", []) or []), *ranking_refs}
-    )
+    all_refs = sorted({*(getattr(interpretation, "evidence_refs", []) or []), *ranking_refs})
     return [
         EvidenceRef(
             source_type=(
@@ -128,7 +125,7 @@ def build_phenotype_evidence_envelope(
     Build a REEVU evidence envelope for a phenotype comparison result.
 
     This is the canonical implementation.  The API router
-    (app.api.bijmantra.phenotyping.phenotype_comparison) delegates to this
+    (app.modules.phenotyping.api.phenotype_comparison) delegates to this
     function; the AI tools layer imports it directly from here.
     """
     entity_count, trait_count, observation_count = derive_interpretation_counts(interpretation)
@@ -167,8 +164,7 @@ def build_phenotype_evidence_envelope(
         score_trait = getattr(leader, "score_trait_key", None)
         if leader_score is not None and score_trait:
             claims.append(
-                f"Top-ranked entry {leader_name} leads on {score_trait} "
-                f"with score {leader_score}."
+                f"Top-ranked entry {leader_name} leads on {score_trait} with score {leader_score}."
             )
 
     methodology = getattr(interpretation, "methodology", None)

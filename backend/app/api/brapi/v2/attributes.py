@@ -4,7 +4,7 @@ GET/POST /attributes - Germplasm attribute definitions
 GET/PUT/DELETE /attributes/{attributeDbId}
 GET /attributes/categories
 
-Production-ready: All data from database, no in-memory mock data.
+Legacy prototype: database-backed path with no in-memory mock data.
 Uses GermplasmAttributeService for business logic.
 """
 
@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.rls import set_tenant_context
-from app.middleware.tenant_context import get_tenant_db
+from brain.shared import get_tenant_db
 from app.modules.germplasm.services.attribute_service import GermplasmAttributeService
 from app.schemas.germplasm_attribute import GermplasmAttributeDefinitionNewRequest
 

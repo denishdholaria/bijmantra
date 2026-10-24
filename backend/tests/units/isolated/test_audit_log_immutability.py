@@ -1,4 +1,3 @@
-# BIJMANTRA JULES JOB CARD: D13
 import sys
 import unittest
 from unittest.mock import MagicMock, patch
@@ -38,7 +37,7 @@ with patch("sqlalchemy.ext.asyncio.create_async_engine") as mock_create_engine:
     # Import app modules
     try:
         from app.models.audit import AuditLog
-        from app.core.database import Base
+        from brain.shared import Base
     except ImportError:
         raise
 

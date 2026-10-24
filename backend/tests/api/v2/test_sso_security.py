@@ -1,6 +1,6 @@
 from fastapi.testclient import TestClient
 
-from app.api.bijmantra.security import sso
+from app.modules.security.api import sso
 from app.core.config import settings
 from app.main import app
 

@@ -2,7 +2,7 @@
 BrAPI v2.1 Ontologies Endpoints
 Trait ontologies for observation variables
 
-Database-backed implementation for production use.
+Database-backed implementation retained in the legacy Python prototype.
 """
 
 import uuid
@@ -12,8 +12,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_organization_id
-from app.middleware.tenant_context import get_tenant_db
+from brain.shared import get_organization_id
+from brain.shared import get_tenant_db
 from app.models.core import Ontology as OntologyModel
 
 
@@ -42,7 +42,7 @@ def model_to_dict(ontology: OntologyModel) -> dict[str, Any]:
     }
 
 
-# DEPRECATED (ADR-005): Use schemas.brapi.BrAPIResponse[T] instead of this local helper.
+# DEPRECATED: Use schemas.brapi.BrAPIResponse[T] instead of this local helper.
 def brapi_response(result, page: int = 0, page_size: int = 1000, total: int = None):
     """Wraps results in a standard BrAPI response format.
 

@@ -7,7 +7,9 @@ from contextlib import asynccontextmanager
 
 import pytest
 from fastapi.testclient import TestClient
+
 from app import main
+from app.core.config import settings
 from app.main import app
 
 
@@ -132,6 +134,23 @@ class TestRootEndpoint:
             response = client.get("/")
             data = response.json()
             assert "message" in data or "status" in data
+
+
+class TestApiStatsEndpoint:
+    """Tests for compact prototype identity at /api/stats."""
+
+    def test_api_stats_avoids_repository_completion_counts(self):
+        with TestClient(app) as client:
+            response = client.get("/api/stats")
+
+        assert response.status_code == 200
+        assert response.json() == {
+            "name": "Bijmantra API",
+            "version": settings.APP_VERSION,
+            "brapi_version": settings.BRAPI_VERSION,
+            "lifecycle": "prototype",
+            "status": "development",
+        }
 
 
 async def _async_result(value: dict) -> dict:

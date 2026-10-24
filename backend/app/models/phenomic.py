@@ -8,7 +8,7 @@ Supports NIRS, hyperspectral imaging, thermal imaging, and other spectral platfo
 from sqlalchemy import JSON, Column, Float, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import relationship
 
-from app.models.base import BaseModel
+from brain.shared import BaseModel
 
 
 class PhenomicDataset(BaseModel):

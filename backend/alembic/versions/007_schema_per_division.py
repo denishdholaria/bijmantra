@@ -82,7 +82,7 @@ def upgrade() -> None:
                 
                 -- For existing data, we can't auto-convert UUID to INT
                 -- Set to NULL for now (will need manual data migration)
-                -- In production, you'd map UUIDs to organization IDs
+                -- A promoted identity contract must map external IDs explicitly.
                 
                 -- Drop old UUID column
                 ALTER TABLE seed_bank_vaults DROP COLUMN IF EXISTS organization_id CASCADE;

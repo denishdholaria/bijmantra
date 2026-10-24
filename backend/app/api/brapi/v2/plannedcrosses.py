@@ -2,7 +2,7 @@
 BrAPI v2.1 Planned Crosses Endpoints
 GET/POST/PUT /plannedcrosses
 
-Database-backed implementation for production use.
+Database-backed implementation retained in the legacy Python prototype.
 """
 
 import uuid
@@ -14,8 +14,8 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.api.deps import get_organization_id
-from app.middleware.tenant_context import get_tenant_db
+from brain.shared import get_organization_id
+from brain.shared import get_tenant_db
 from app.models.germplasm import CrossingProject, Germplasm
 from app.models.germplasm import PlannedCross as PlannedCrossModel
 

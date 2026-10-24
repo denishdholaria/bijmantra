@@ -23,6 +23,7 @@ from scipy import linalg
 
 logger = logging.getLogger(__name__)
 
+
 class GBLUPResult(TypedDict):
     gebv: list[float]
     reliability: list[float]
@@ -32,6 +33,7 @@ class GBLUPResult(TypedDict):
     heritability: float
     error: str | None
 
+
 class GBLUPMatrixSolver:
     """
     Solver for G-BLUP mixed model equations.
@@ -39,9 +41,7 @@ class GBLUPMatrixSolver:
 
     @staticmethod
     def solve(
-        phenotypes: list[float],
-        g_matrix: list[list[float]],
-        heritability: float
+        phenotypes: list[float], g_matrix: list[list[float]], heritability: float
     ) -> GBLUPResult:
         """
         Solve G-BLUP equations.
@@ -64,26 +64,21 @@ class GBLUPMatrixSolver:
             if G.shape != (n, n):
                 return _error_result(
                     f"G-matrix dimension {G.shape} does not match phenotypes length {n}",
-                    heritability
+                    heritability,
                 )
 
             if not (0 < heritability <= 1.0):
                 return _error_result(
-                    f"Heritability must be in (0, 1]. Got {heritability}",
-                    heritability
+                    f"Heritability must be in (0, 1]. Got {heritability}", heritability
                 )
 
             if np.isnan(y).any():
-                 return _error_result(
-                    "Phenotypes contain NaN values. Please impute missing data.",
-                    heritability
+                return _error_result(
+                    "Phenotypes contain NaN values. Please impute missing data.", heritability
                 )
 
             if np.isnan(G).any():
-                return _error_result(
-                    "G-matrix contains NaN values.",
-                    heritability
-                )
+                return _error_result("G-matrix contains NaN values.", heritability)
 
             # 2. Setup Mixed Model Equations
             # Lambda = sigma_e^2 / sigma_g^2 = (1 - h^2) / h^2
@@ -103,10 +98,12 @@ class GBLUPMatrixSolver:
             # Solve V * alpha = y_centered
             # Use linalg.solve (assumes V is non-singular)
             try:
-                alpha = linalg.solve(V, y_centered, assume_a='sym')
+                alpha = linalg.solve(V, y_centered, assume_a="sym")
             except linalg.LinAlgError as e:
                 logger.error(f"Matrix inversion failed: {e}")
-                return _error_result("Singular matrix encountered during GEBV estimation", heritability, mean=mu)
+                return _error_result(
+                    "Singular matrix encountered during GEBV estimation", heritability, mean=mu
+                )
 
             # 4. Calculate GEBVs
             # u_hat = G * alpha
@@ -130,7 +127,7 @@ class GBLUPMatrixSolver:
             # Calculate V^-1 G efficiently
             # We solve V * Z = G for Z
             try:
-                V_inv_G = linalg.solve(V, G, assume_a='sym')
+                V_inv_G = linalg.solve(V, G, assume_a="sym")
                 reliabilities = 1.0 - lambda_val * np.diag(V_inv_G)
                 # Clip to valid range [0, 1] due to numerical noise
                 reliabilities = np.clip(reliabilities, 0.0, 1.0)
@@ -150,7 +147,7 @@ class GBLUPMatrixSolver:
                 "error_variance": var_e,
                 "mean": mu,
                 "heritability": heritability,
-                "error": None
+                "error": None,
             }
 
         except Exception as e:
@@ -167,5 +164,5 @@ def _error_result(message: str, heritability: float, mean: float = 0.0) -> GBLUP
         "error_variance": 0.0,
         "mean": mean,
         "heritability": heritability,
-        "error": message
+        "error": message,
     }

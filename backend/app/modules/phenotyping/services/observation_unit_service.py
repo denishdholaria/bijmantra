@@ -53,10 +53,7 @@ class ObservationUnitService:
         return results, total
 
     async def create_observation_unit(
-        self,
-        db: AsyncSession,
-        unit: ObservationUnitCreate,
-        organization_id: int
+        self, db: AsyncSession, unit: ObservationUnitCreate, organization_id: int
     ) -> ObservationUnit:
         unit_db_id = f"ou_{uuid.uuid4().hex[:12]}"
 
@@ -87,22 +84,22 @@ class ObservationUnitService:
         return new_unit
 
     async def get_observation_unit(
-        self,
-        db: AsyncSession,
-        observation_unit_db_id: str
+        self, db: AsyncSession, observation_unit_db_id: str
     ) -> ObservationUnit | None:
-        stmt = select(ObservationUnit).options(
-            selectinload(ObservationUnit.study),
-            selectinload(ObservationUnit.germplasm),
-        ).where(ObservationUnit.observation_unit_db_id == observation_unit_db_id)
+        stmt = (
+            select(ObservationUnit)
+            .options(
+                selectinload(ObservationUnit.study),
+                selectinload(ObservationUnit.germplasm),
+            )
+            .where(ObservationUnit.observation_unit_db_id == observation_unit_db_id)
+        )
 
         result = await db.execute(stmt)
         return result.scalar_one_or_none()
 
     async def update_observation_units_bulk(
-        self,
-        db: AsyncSession,
-        units: list[ObservationUnitUpdate]
+        self, db: AsyncSession, units: list[ObservationUnitUpdate]
     ) -> list[ObservationUnit]:
         updated = []
 
@@ -110,10 +107,14 @@ class ObservationUnitService:
             if not unit_data.observationUnitDbId:
                 continue
 
-            stmt = select(ObservationUnit).options(
-                selectinload(ObservationUnit.study),
-                selectinload(ObservationUnit.germplasm),
-            ).where(ObservationUnit.observation_unit_db_id == unit_data.observationUnitDbId)
+            stmt = (
+                select(ObservationUnit)
+                .options(
+                    selectinload(ObservationUnit.study),
+                    selectinload(ObservationUnit.germplasm),
+                )
+                .where(ObservationUnit.observation_unit_db_id == unit_data.observationUnitDbId)
+            )
 
             result = await db.execute(stmt)
             unit = result.scalar_one_or_none()
@@ -136,15 +137,16 @@ class ObservationUnitService:
         return updated
 
     async def update_observation_unit(
-        self,
-        db: AsyncSession,
-        observation_unit_db_id: str,
-        unit_data: ObservationUnitUpdate
+        self, db: AsyncSession, observation_unit_db_id: str, unit_data: ObservationUnitUpdate
     ) -> ObservationUnit | None:
-        stmt = select(ObservationUnit).options(
-            selectinload(ObservationUnit.study),
-            selectinload(ObservationUnit.germplasm),
-        ).where(ObservationUnit.observation_unit_db_id == observation_unit_db_id)
+        stmt = (
+            select(ObservationUnit)
+            .options(
+                selectinload(ObservationUnit.study),
+                selectinload(ObservationUnit.germplasm),
+            )
+            .where(ObservationUnit.observation_unit_db_id == observation_unit_db_id)
+        )
 
         result = await db.execute(stmt)
         unit = result.scalar_one_or_none()
@@ -166,5 +168,6 @@ class ObservationUnitService:
         await db.commit()
         await db.refresh(unit)
         return unit
+
 
 observation_unit_service = ObservationUnitService()

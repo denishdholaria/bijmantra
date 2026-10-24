@@ -20,7 +20,7 @@ class CrossService:
         cross_type: str | None = None,
         cross_db_id: str | None = None,
         cross_name: str | None = None,
-        organization_id: int | None = None
+        organization_id: int | None = None,
     ) -> tuple[list[Cross], int]:
         # Build base statement with eager loading
         stmt = select(Cross).options(
@@ -61,9 +61,7 @@ class CrossService:
 
     @staticmethod
     async def create_cross(
-        db: AsyncSession,
-        cross_data: CrossCreate,
-        organization_id: int
+        db: AsyncSession, cross_data: CrossCreate, organization_id: int
     ) -> Cross:
         cross_db_id = f"cross_{uuid.uuid4().hex[:12]}"
 
@@ -118,7 +116,7 @@ class CrossService:
             crossing_year=cross_data.crossingYear,
             cross_status=cross_data.crossStatus or "PLANNED",
             additional_info=cross_data.additionalInfo,
-            external_references=cross_data.externalReferences
+            external_references=cross_data.externalReferences,
         )
 
         db.add(new_cross)
@@ -129,15 +127,17 @@ class CrossService:
 
     @staticmethod
     async def get_cross(
-        db: AsyncSession,
-        cross_db_id: str,
-        organization_id: int | None = None
+        db: AsyncSession, cross_db_id: str, organization_id: int | None = None
     ) -> Cross | None:
-        stmt = select(Cross).options(
-            selectinload(Cross.crossing_project),
-            selectinload(Cross.parent1),
-            selectinload(Cross.parent2),
-        ).where(Cross.cross_db_id == cross_db_id)
+        stmt = (
+            select(Cross)
+            .options(
+                selectinload(Cross.crossing_project),
+                selectinload(Cross.parent1),
+                selectinload(Cross.parent2),
+            )
+            .where(Cross.cross_db_id == cross_db_id)
+        )
 
         if organization_id:
             stmt = stmt.where(Cross.organization_id == organization_id)
@@ -147,18 +147,20 @@ class CrossService:
 
     @staticmethod
     async def update_crosses(
-        db: AsyncSession,
-        crosses_update: list[CrossUpdate],
-        organization_id: int | None = None
+        db: AsyncSession, crosses_update: list[CrossUpdate], organization_id: int | None = None
     ) -> list[Cross]:
         updated = []
 
         for cross_data in crosses_update:
-            stmt = select(Cross).options(
-                selectinload(Cross.crossing_project),
-                selectinload(Cross.parent1),
-                selectinload(Cross.parent2),
-            ).where(Cross.cross_db_id == cross_data.crossDbId)
+            stmt = (
+                select(Cross)
+                .options(
+                    selectinload(Cross.crossing_project),
+                    selectinload(Cross.parent1),
+                    selectinload(Cross.parent2),
+                )
+                .where(Cross.cross_db_id == cross_data.crossDbId)
+            )
 
             if organization_id:
                 stmt = stmt.where(Cross.organization_id == organization_id)
@@ -191,10 +193,7 @@ class CrossService:
         return updated
 
     @staticmethod
-    async def get_stats(
-        db: AsyncSession,
-        organization_id: int | None = None
-    ) -> CrossStats:
+    async def get_stats(db: AsyncSession, organization_id: int | None = None) -> CrossStats:
         base_query = select(func.count(Cross.id))
         if organization_id:
             base_query = base_query.where(Cross.organization_id == organization_id)
@@ -210,12 +209,12 @@ class CrossService:
         season_count = season_result.scalar() or 0
 
         # Successful (COMPLETED)
-        success_query = base_query.where(Cross.cross_status == 'COMPLETED')
+        success_query = base_query.where(Cross.cross_status == "COMPLETED")
         success_result = await db.execute(success_query)
         success_count = success_result.scalar() or 0
 
         # Pending (PLANNED)
-        pending_query = base_query.where(Cross.cross_status == 'PLANNED')
+        pending_query = base_query.where(Cross.cross_status == "PLANNED")
         pending_result = await db.execute(pending_query)
         pending_count = pending_result.scalar() or 0
 
@@ -223,7 +222,7 @@ class CrossService:
             totalCount=total_count,
             thisSeasonCount=season_count,
             successfulCount=success_count,
-            pendingCount=pending_count
+            pendingCount=pending_count,
         )
 
     @staticmethod
@@ -233,8 +232,12 @@ class CrossService:
             crossDbId=cross.cross_db_id,
             crossName=cross.cross_name,
             crossType=cross.cross_type,
-            crossingProjectDbId=cross.crossing_project.crossing_project_db_id if cross.crossing_project else None,
-            crossingProjectName=cross.crossing_project.crossing_project_name if cross.crossing_project else None,
+            crossingProjectDbId=cross.crossing_project.crossing_project_db_id
+            if cross.crossing_project
+            else None,
+            crossingProjectName=cross.crossing_project.crossing_project_name
+            if cross.crossing_project
+            else None,
             parent1DbId=cross.parent1.germplasm_db_id if cross.parent1 else None,
             parent1Name=cross.parent1.germplasm_name if cross.parent1 else None,
             parent1Type=cross.parent1_type,

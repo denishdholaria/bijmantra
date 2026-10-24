@@ -2,7 +2,7 @@ import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from fastapi import HTTPException
-from app.api.bijmantra.security.rbac import (
+from app.modules.security.api.rbac import (
     list_roles,
     create_role,
     get_user_roles,
@@ -11,7 +11,7 @@ from app.api.bijmantra.security.rbac import (
     RoleCreate,
     AssignRoleRequest,
 )
-from app.api.deps import get_current_superuser
+from brain.shared import get_current_superuser
 from app.models.core import User
 from app.models.user_management import Role, UserRole
 

@@ -6,7 +6,7 @@ Observation Variables (Traits), Observations, Observation Units, Samples, Images
 from sqlalchemy import JSON, Column, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import relationship
 
-from app.models.base import BaseModel
+from brain.shared import BaseModel
 
 
 class ObservationVariable(BaseModel):

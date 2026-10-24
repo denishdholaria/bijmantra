@@ -1,8 +1,7 @@
-
 import csv
 import io
 from enum import StrEnum
-from typing import List, Optional, Dict, Any
+from typing import Any
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -12,6 +11,7 @@ class SSPScenario(StrEnum):
     Standard Shared Socioeconomic Pathways (SSPs) scenarios.
     Focuses on the core scenarios used in CMIP6 and IPCC AR6.
     """
+
     SSP1_19 = "SSP1-1.9"
     SSP1_26 = "SSP1-2.6"
     SSP2_45 = "SSP2-4.5"
@@ -62,6 +62,7 @@ class SSPDataPoint(BaseModel):
     """
     Represents a single data point for an SSP scenario.
     """
+
     scenario: SSPScenario
     model: str
     region: str
@@ -70,7 +71,7 @@ class SSPDataPoint(BaseModel):
     year: int
     value: float
 
-    @field_validator('year')
+    @field_validator("year")
     @classmethod
     def validate_year(cls, v: int) -> int:
         if v < 1900 or v > 2300:
@@ -79,12 +80,12 @@ class SSPDataPoint(BaseModel):
 
 
 class SSPParserResult(BaseModel):
-    data: List[SSPDataPoint]
-    errors: List[str] = Field(default_factory=list)
-    metadata: Dict[str, Any] = Field(default_factory=dict)
+    data: list[SSPDataPoint]
+    errors: list[str] = Field(default_factory=list)
+    metadata: dict[str, Any] = Field(default_factory=dict)
 
 
-def parse_ssp_csv(content: str, target_years: Optional[List[int]] = None) -> SSPParserResult:
+def parse_ssp_csv(content: str, target_years: list[int] | None = None) -> SSPParserResult:
     """
     Parses CSV content in the standard IAM/IIASA format.
     Expected columns: Model, Scenario, Region, Variable, Unit, <Years...>
@@ -146,7 +147,9 @@ def parse_ssp_csv(content: str, target_years: Optional[List[int]] = None) -> SSP
             result.errors.append("No valid year columns found")
             return result
 
-        row_num = 1 # Header is 0, start counting rows from 1 for user visibility (actually 2 in editor)
+        row_num = (
+            1  # Header is 0, start counting rows from 1 for user visibility (actually 2 in editor)
+        )
         for row in reader:
             row_num += 1
 
@@ -160,7 +163,7 @@ def parse_ssp_csv(content: str, target_years: Optional[List[int]] = None) -> SSP
 
                 try:
                     scenario = SSPScenario.normalize(scenario_raw)
-                except ValueError as e:
+                except ValueError:
                     # Log warning but maybe skip row or track error
                     result.errors.append(f"Row {row_num}: Invalid scenario '{scenario_raw}'")
                     continue
@@ -169,7 +172,7 @@ def parse_ssp_csv(content: str, target_years: Optional[List[int]] = None) -> SSP
                 for year_col in year_columns:
                     val_str = row.get(year_col, "").strip()
                     if not val_str:
-                        continue # Skip empty values
+                        continue  # Skip empty values
 
                     try:
                         value = float(val_str)
@@ -182,11 +185,13 @@ def parse_ssp_csv(content: str, target_years: Optional[List[int]] = None) -> SSP
                             variable=variable,
                             unit=unit,
                             year=year,
-                            value=value
+                            value=value,
                         )
                         result.data.append(point)
                     except ValueError:
-                         result.errors.append(f"Row {row_num}: Invalid value '{val_str}' for year {year_col}")
+                        result.errors.append(
+                            f"Row {row_num}: Invalid value '{val_str}' for year {year_col}"
+                        )
 
             except Exception as e:
                 result.errors.append(f"Row {row_num}: Unexpected error: {str(e)}")

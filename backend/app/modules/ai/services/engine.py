@@ -41,6 +41,7 @@ from app.modules.ai.adapters import (
     NvidiaNimAdapter,
     OllamaAdapter,
     OpenAIAdapter,
+    OpencodeZenAdapter,
     ProviderRegistry,
 )
 from app.modules.ai.services.provider_types import LLMCallResult, LLMConfig, LLMProvider
@@ -56,9 +57,11 @@ STATUS_SOURCE_LABELS = {
     "template_builtin": "Built-in template fallback",
 }
 
+
 @dataclass
 class LLMResponse:
     """Response from LLM"""
+
     content: str
     provider: LLMProvider
     model: str  # Model name (from config or API response)
@@ -73,6 +76,7 @@ class LLMResponse:
 @dataclass
 class ConversationMessage:
     """A message in conversation history"""
+
     role: Literal["system", "user", "assistant"]
     content: str
     timestamp: datetime = field(default_factory=lambda: datetime.now(UTC))
@@ -91,7 +95,7 @@ def _cache_key(
 ) -> str:
     """Generate tenant-aware cache key from messages.
 
-    ADR-004: Cache keys must include organization and user dimensions
+    Cache keys must include organization and user dimensions
     to prevent cross-tenant response leakage.
     """
     content = json.dumps(messages, sort_keys=True) + provider
@@ -174,6 +178,25 @@ CRITICAL BEHAVIORAL RULES (Non-Negotiable):
    - OPINIONS (state "in my assessment" or "one perspective is")
 
 ═══════════════════════════════════════════════════════════════
+CITATION CONTRACT — HOW TO REFERENCE SOURCES
+═══════════════════════════════════════════════════════════════
+
+When retrieved records are provided, they are numbered [1], [2], … in the
+context. Follow these rules exactly:
+
+1. Attach [n] to every factual claim a numbered record supports, e.g.
+   "IR64 yielded 6.2 t/ha in the trial [1]."
+2. Cite ONLY numbers that were actually provided. Never invent [n] beyond
+   the highest number shown, and never renumber them.
+3. Claims from your own general knowledge carry NO citation marker — write
+   them plainly so they are visibly unattested (they appear as Tier 3
+   synthesis, never as measured evidence).
+4. Never present an uncited claim as if a numbered record supports it.
+
+MATH NOTATION: Use $$...$$ for display equations and $...$ for inline math.
+Never use \\[...\\] or \\(...\\) delimiters — they do not render.
+
+═══════════════════════════════════════════════════════════════
 
 GENERAL GUIDELINES:
 - Be helpful, accurate, and educational
@@ -189,6 +212,7 @@ Remember: A breeder making decisions based on your advice could affect crop yiel
 
     # Provider display names for user-friendly output
     PROVIDER_DISPLAY_NAMES = {
+        LLMProvider.OPENCODE_ZEN: "OpenCode Zen (Big Pickle)",
         LLMProvider.OLLAMA: "Ollama (Local)",
         LLMProvider.GROQ: "Groq Cloud",
         LLMProvider.GOOGLE: "Google AI (Gemini)",
@@ -200,7 +224,9 @@ Remember: A breeder making decisions based on your advice could affect crop yiel
         LLMProvider.TEMPLATE: "Offline Template Mode",
     }
 
-    def get_system_prompt(self, provider: LLMProvider, model: str | None = None, model_confirmed: bool = False) -> str:
+    def get_system_prompt(
+        self, provider: LLMProvider, model: str | None = None, model_confirmed: bool = False
+    ) -> str:
         """
         Get system prompt with provider identity injected.
 
@@ -218,13 +244,14 @@ Remember: A breeder making decisions based on your advice could affect crop yiel
         if model_confirmed and model:
             model_info = f"The confirmed model is: {model}"
         elif model:
-            model_info = f"The configured model is: {model} (actual model may vary based on API routing)"
+            model_info = (
+                f"The configured model is: {model} (actual model may vary based on API routing)"
+            )
         else:
             model_info = "The exact model version is not confirmed"
 
         return self.SYSTEM_PROMPT_TEMPLATE.format(
-            provider_name=provider_name,
-            model_info=model_info
+            provider_name=provider_name, model_info=model_info
         )
 
     def compose_system_prompt(
@@ -271,6 +298,7 @@ Remember: A breeder making decisions based on your advice could affect crop yiel
     def _initialize_adapters(self) -> None:
         """Initialize provider adapters for non-streaming dispatch."""
         self._adapters = {
+            LLMProvider.OPENCODE_ZEN: OpencodeZenAdapter(self._get_client),
             LLMProvider.OLLAMA: OllamaAdapter(self._get_client),
             LLMProvider.GROQ: GroqAdapter(self._get_client),
             LLMProvider.GOOGLE: GoogleAdapter(self._get_client),
@@ -324,7 +352,9 @@ Remember: A breeder making decisions based on your advice could affect crop yiel
                 return True
 
             configured_base_name = configured_model.split(":", 1)[0]
-            return any(name.split(":", 1)[0] == configured_base_name for name in available_model_names)
+            return any(
+                name.split(":", 1)[0] == configured_base_name for name in available_model_names
+            )
         except Exception as exc:
             logger.debug("[REEVU] Ollama availability check failed: %s", exc)
             return False
@@ -387,7 +417,7 @@ Remember: A breeder making decisions based on your advice could affect crop yiel
         self,
         messages: list[dict[str, str]],
         config: LLMConfig,
-    ) -> AsyncGenerator[str, None]:
+    ) -> AsyncGenerator[str]:
         """Dispatch a streaming provider call through the adapter map."""
         adapter = self._adapters.get(config.provider)
         if not adapter:
@@ -411,10 +441,7 @@ Remember: A breeder making decisions based on your advice could affect crop yiel
         await self._refresh_runtime_provider_availability()
         return registry.get_available(forced_provider=forced)
 
-    def _generate_template_response(
-        self,
-        messages: list[dict[str, str]]
-    ) -> str:
+    def _generate_template_response(self, messages: list[dict[str, str]]) -> str:
         """Generate response using enhanced templates (fallback)"""
         # Get the last user message
         user_message = ""
@@ -473,7 +500,6 @@ Remember: A breeder making decisions based on your advice could affect crop yiel
             "See /ai-settings for configuration help."
         )
 
-
     async def generate(
         self,
         messages: list[dict[str, str]],
@@ -495,6 +521,7 @@ Remember: A breeder making decisions based on your advice could affect crop yiel
             LLMResponse with content and metadata
         """
         import time
+
         start_time = time.time()
 
         # Check cache first
@@ -512,7 +539,11 @@ Remember: A breeder making decisions based on your advice could affect crop yiel
                     return cached
 
         # Get available providers
-        available = available_providers if available_providers is not None else await self.get_available_providers()
+        available = (
+            available_providers
+            if available_providers is not None
+            else await self.get_available_providers()
+        )
 
         # Filter by preferred provider if specified
         if preferred_provider:
@@ -545,30 +576,34 @@ Remember: A breeder making decisions based on your advice could affect crop yiel
                         tokens_used=result.tokens_used,
                         input_tokens=result.input_tokens,
                         output_tokens=result.output_tokens,
-                        latency_ms=latency
+                        latency_ms=latency,
                     )
 
                     # Cache the response
                     if use_cache:
                         _response_cache[cache_key] = (response, datetime.now(UTC))
 
-                    logger.info(f"[REEVU] Response from {config.provider.value} ({actual_model}, confirmed={model_confirmed}) in {latency:.0f}ms")
+                    logger.info(
+                        f"[REEVU] Response from {config.provider.value} ({actual_model}, confirmed={model_confirmed}) in {latency:.0f}ms"
+                    )
                     return response
 
             except Exception as e:
                 logger.warning(f"[REEVU] Provider {config.provider.value} failed: {e}")
-                
+
                 # If the user explicitly provided an API key (which sets preferred_provider),
                 # surface API errors immediately instead of falling back to the template
-                if preferred_provider and ("API Error" in str(e) or "404" in str(e) or "403" in str(e) or "400" in str(e)):
-                     return LLMResponse(
+                if preferred_provider and (
+                    "API Error" in str(e) or "404" in str(e) or "403" in str(e) or "400" in str(e)
+                ):
+                    return LLMResponse(
                         content=f"The AI provider rejected the request. Please check if the model name is correct and your API key has permission.\n\nDetails: {str(e)}",
                         provider=config.provider,
                         model=config.model,
                         model_confirmed=False,
-                        latency_ms=(time.time() - start_time) * 1000
-                     )
-                
+                        latency_ms=(time.time() - start_time) * 1000,
+                    )
+
                 continue
 
         # Fallback to template
@@ -579,7 +614,7 @@ Remember: A breeder making decisions based on your advice could affect crop yiel
             provider=LLMProvider.TEMPLATE,
             model="template-v1",
             model_confirmed=True,  # Template is always confirmed
-            latency_ms=(time.time() - start_time) * 1000
+            latency_ms=(time.time() - start_time) * 1000,
         )
 
     async def chat(
@@ -631,16 +666,16 @@ Remember: A breeder making decisions based on your advice could affect crop yiel
                     temperature=original_config.temperature,
                     available=True,  # User provided key, assume available
                     free_tier=original_config.free_tier,
-                    rate_limit=original_config.rate_limit
+                    rate_limit=original_config.rate_limit,
                 )
                 self.providers[preferred_provider] = temp_config
-                
+
                 # Update it in the available list so generate() uses it
                 for i, p in enumerate(available):
                     if p.provider == preferred_provider:
                         available[i] = temp_config
                         break
-                
+
                 temp_config_restored = True
                 logger.info(f"[REEVU] Using user-provided API key for {preferred_provider.value}")
 
@@ -666,18 +701,17 @@ Remember: A breeder making decisions based on your advice could affect crop yiel
 
             # Add RAG context if provided
             if context:
-                messages.append({
-                    "role": "system",
-                    "content": f"Relevant context from the knowledge base:\n\n{context}\n\nUse this context to provide accurate, specific answers."
-                })
+                messages.append(
+                    {
+                        "role": "system",
+                        "content": f"Relevant context from the knowledge base:\n\n{context}\n\nUse this context to provide accurate, specific answers.",
+                    }
+                )
 
             # Add conversation history
             if conversation_history:
                 for msg in conversation_history[-10:]:  # Last 10 messages for context
-                    messages.append({
-                        "role": msg.role,
-                        "content": msg.content
-                    })
+                    messages.append({"role": msg.role, "content": msg.content})
 
             # Add current user message
             messages.append({"role": "user", "content": user_message})
@@ -706,7 +740,7 @@ Remember: A breeder making decisions based on your advice could affect crop yiel
         user_model: str | None = None,
         system_prompt_override: str | None = None,
         prompt_mode_capabilities: list[str] | None = None,
-    ) -> AsyncGenerator[str, None]:
+    ) -> AsyncGenerator[str]:
         """
         Stream chat response, yielding text chunks as they arrive.
 
@@ -740,18 +774,20 @@ Remember: A breeder making decisions based on your advice could affect crop yiel
                     temperature=original_config.temperature,
                     available=True,
                     free_tier=original_config.free_tier,
-                    rate_limit=original_config.rate_limit
+                    rate_limit=original_config.rate_limit,
                 )
                 self.providers[preferred_provider] = temp_config
-                
+
                 # Update it in the available list so stream_chat uses it
                 for i, p in enumerate(available):
                     if p.provider == preferred_provider:
                         available[i] = temp_config
                         break
-                
+
                 temp_config_restored = True
-                logger.info(f"[REEVU] Using user-provided API key for streaming with {preferred_provider.value}")
+                logger.info(
+                    f"[REEVU] Using user-provided API key for streaming with {preferred_provider.value}"
+                )
 
         try:
             # Filter by preferred provider if specified
@@ -779,23 +815,24 @@ Remember: A breeder making decisions based on your advice could affect crop yiel
 
             # Add RAG context if provided
             if context:
-                messages.append({
-                    "role": "system",
-                    "content": f"Relevant context from the knowledge base:\n\n{context}\n\nUse this context to provide accurate, specific answers."
-                })
+                messages.append(
+                    {
+                        "role": "system",
+                        "content": f"Relevant context from the knowledge base:\n\n{context}\n\nUse this context to provide accurate, specific answers.",
+                    }
+                )
 
             # Add conversation history
             if conversation_history:
                 for msg in conversation_history[-10:]:
-                    messages.append({
-                        "role": msg.role,
-                        "content": msg.content
-                    })
+                    messages.append({"role": msg.role, "content": msg.content})
 
             # Add current user message
             messages.append({"role": "user", "content": user_message})
 
-            logger.info(f"[REEVU] Streaming from {active_config.provider.value} ({active_config.model})")
+            logger.info(
+                f"[REEVU] Streaming from {active_config.provider.value} ({active_config.model})"
+            )
 
             # Stream using the selected provider adapter when supported.
             if active_config.provider in self._adapters:
@@ -822,9 +859,13 @@ Remember: A breeder making decisions based on your advice could affect crop yiel
             "active_model": active_config.model if active_config else "none",
             "model_source": active_source,
             "active_provider_source": active_source,
-            "active_provider_source_label": STATUS_SOURCE_LABELS.get(active_source, active_source.replace("_", " ").title()) if active_config else "Unavailable",
+            "active_provider_source_label": STATUS_SOURCE_LABELS.get(
+                active_source, active_source.replace("_", " ").title()
+            )
+            if active_config
+            else "Unavailable",
             "disclaimer": "AI can make mistakes. Always verify important research analysis independently.",
-            "providers": {}
+            "providers": {},
         }
 
         for provider, config in self.providers.items():
@@ -833,9 +874,12 @@ Remember: A breeder making decisions based on your advice could affect crop yiel
                 "model": config.model,
                 "free_tier": config.free_tier,
                 "rate_limit": config.rate_limit,
-                "configured": bool(config.api_key) or provider in {LLMProvider.TEMPLATE, LLMProvider.OLLAMA},
+                "configured": bool(config.api_key)
+                or provider in {LLMProvider.TEMPLATE, LLMProvider.OLLAMA},
                 "source": config.source,
-                "source_label": STATUS_SOURCE_LABELS.get(config.source, config.source.replace("_", " ").title()),
+                "source_label": STATUS_SOURCE_LABELS.get(
+                    config.source, config.source.replace("_", " ").title()
+                ),
             }
 
         return status
@@ -871,9 +915,7 @@ def get_llm_service() -> MultiTierLLMService:
 
 # Convenience function for quick chat
 async def reevu_chat(
-    message: str,
-    context: str | None = None,
-    history: list[ConversationMessage] | None = None
+    message: str, context: str | None = None, history: list[ConversationMessage] | None = None
 ) -> LLMResponse:
     """Quick chat with REEVU."""
     service = get_llm_service()
@@ -882,9 +924,7 @@ async def reevu_chat(
 
 # Legacy compatibility alias
 async def veena_chat(
-    message: str,
-    context: str | None = None,
-    history: list[ConversationMessage] | None = None
+    message: str, context: str | None = None, history: list[ConversationMessage] | None = None
 ) -> LLMResponse:
     """Legacy compatibility alias for REEVU chat."""
     return await reevu_chat(message, context, history)

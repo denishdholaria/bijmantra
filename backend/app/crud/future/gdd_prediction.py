@@ -6,7 +6,7 @@ CRUD operations for GDD Prediction
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.crud.base import CRUDBase
+from brain.shared import CRUDBase
 from app.models.future.gdd_prediction import GDDPrediction
 from app.schemas.future.gdd_prediction import GDDPredictionCreate, GDDPredictionUpdate
 

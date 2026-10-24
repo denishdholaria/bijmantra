@@ -11,7 +11,7 @@ from datetime import UTC, datetime
 from sqlalchemy import JSON, Boolean, Column, DateTime, Index, Integer, String, Text
 from sqlalchemy.dialects.postgresql import UUID
 
-from app.core.database import Base
+from brain.shared import Base
 
 
 class SecurityAuditEntry(Base):

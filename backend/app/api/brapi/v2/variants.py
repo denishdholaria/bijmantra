@@ -9,8 +9,8 @@ Database-backed implementation (no in-memory stores)
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_organization_id
-from app.middleware.tenant_context import get_tenant_db
+from brain.shared import get_organization_id
+from brain.shared import get_tenant_db
 from app.models.genotyping import Variant
 from app.schemas.genotyping import VariantCreate, VariantUpdate
 from app.modules.genomics.services.genotyping_service import genotyping_service
@@ -19,7 +19,7 @@ from app.modules.genomics.services.genotyping_service import genotyping_service
 router = APIRouter()
 
 
-# DEPRECATED (ADR-005): Use schemas.brapi.BrAPIResponse[T] instead of this local helper.
+# DEPRECATED: Use schemas.brapi.BrAPIResponse[T] instead of this local helper.
 def brapi_response(result, page: int = 0, page_size: int = 1000, total: int = None):
     """Standard BrAPI response wrapper."""
     if isinstance(result, list):

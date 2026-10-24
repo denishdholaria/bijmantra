@@ -28,7 +28,7 @@ class TraitSearchService:
         data_type: str | None = None,
         crop: str | None = None,
         ontology: str | None = None,
-        limit: int = 50
+        limit: int = 50,
     ) -> list[dict[str, Any]]:
         """Search traits/observation variables with filters.
 
@@ -75,38 +75,39 @@ class TraitSearchService:
             stmt = stmt.where(func.lower(ObservationVariable.common_crop_name) == crop.lower())
 
         if ontology:
-            stmt = stmt.where(func.lower(ObservationVariable.ontology_name).like(f"%{ontology.lower()}%"))
+            stmt = stmt.where(
+                func.lower(ObservationVariable.ontology_name).like(f"%{ontology.lower()}%")
+            )
 
         result = await db.execute(stmt)
         variables = result.scalars().all()
 
         results = []
         for v in variables:
-            results.append({
-                "id": str(v.id),
-                "variable_db_id": v.observation_variable_db_id,
-                "name": v.observation_variable_name,
-                "trait_name": v.trait_name,
-                "trait_description": v.trait_description or "",
-                "trait_class": v.trait_class,
-                "method_name": v.method_name,
-                "method_description": v.method_description or "",
-                "scale_name": v.scale_name,
-                "data_type": v.data_type,
-                "crop": v.common_crop_name,
-                "ontology": v.ontology_name,
-                "growth_stage": v.growth_stage,
-                "synonyms": v.synonyms or [],
-                "valid_values": v.valid_values,
-            })
+            results.append(
+                {
+                    "id": str(v.id),
+                    "variable_db_id": v.observation_variable_db_id,
+                    "name": v.observation_variable_name,
+                    "trait_name": v.trait_name,
+                    "trait_description": v.trait_description or "",
+                    "trait_class": v.trait_class,
+                    "method_name": v.method_name,
+                    "method_description": v.method_description or "",
+                    "scale_name": v.scale_name,
+                    "data_type": v.data_type,
+                    "crop": v.common_crop_name,
+                    "ontology": v.ontology_name,
+                    "growth_stage": v.growth_stage,
+                    "synonyms": v.synonyms or [],
+                    "valid_values": v.valid_values,
+                }
+            )
 
         return results
 
     async def get_by_id(
-        self,
-        db: AsyncSession,
-        organization_id: int,
-        trait_id: str
+        self, db: AsyncSession, organization_id: int, trait_id: str
     ) -> dict[str, Any] | None:
         """Get trait by ID with full details.
 
@@ -166,11 +167,7 @@ class TraitSearchService:
         }
 
     async def get_by_crop(
-        self,
-        db: AsyncSession,
-        organization_id: int,
-        crop: str,
-        limit: int = 50
+        self, db: AsyncSession, organization_id: int, crop: str, limit: int = 50
     ) -> list[dict[str, Any]]:
         """Get all traits for a specific crop.
 
@@ -183,18 +180,9 @@ class TraitSearchService:
         Returns:
             List of trait dictionaries
         """
-        return await self.search(
-            db=db,
-            organization_id=organization_id,
-            crop=crop,
-            limit=limit
-        )
+        return await self.search(db=db, organization_id=organization_id, crop=crop, limit=limit)
 
-    async def get_trait_classes(
-        self,
-        db: AsyncSession,
-        organization_id: int
-    ) -> list[str]:
+    async def get_trait_classes(self, db: AsyncSession, organization_id: int) -> list[str]:
         """Get distinct trait classes.
 
         Args:
@@ -215,11 +203,7 @@ class TraitSearchService:
         result = await db.execute(stmt)
         return [r[0] for r in result.all() if r[0]]
 
-    async def get_statistics(
-        self,
-        db: AsyncSession,
-        organization_id: int
-    ) -> dict[str, int]:
+    async def get_statistics(self, db: AsyncSession, organization_id: int) -> dict[str, int]:
         """Get trait statistics from database.
 
         Args:
@@ -232,33 +216,29 @@ class TraitSearchService:
         from app.models.phenotyping import ObservationVariable
 
         # Total traits
-        total_stmt = (
-            select(func.count(ObservationVariable.id))
-            .where(ObservationVariable.organization_id == organization_id)
+        total_stmt = select(func.count(ObservationVariable.id)).where(
+            ObservationVariable.organization_id == organization_id
         )
         total_result = await db.execute(total_stmt)
         total = total_result.scalar() or 0
 
         # Trait class count
-        class_stmt = (
-            select(func.count(func.distinct(ObservationVariable.trait_class)))
-            .where(ObservationVariable.organization_id == organization_id)
+        class_stmt = select(func.count(func.distinct(ObservationVariable.trait_class))).where(
+            ObservationVariable.organization_id == organization_id
         )
         class_result = await db.execute(class_stmt)
         class_count = class_result.scalar() or 0
 
         # Ontology count
-        ontology_stmt = (
-            select(func.count(func.distinct(ObservationVariable.ontology_name)))
-            .where(ObservationVariable.organization_id == organization_id)
+        ontology_stmt = select(func.count(func.distinct(ObservationVariable.ontology_name))).where(
+            ObservationVariable.organization_id == organization_id
         )
         ontology_result = await db.execute(ontology_stmt)
         ontology_count = ontology_result.scalar() or 0
 
         # Crop count
-        crop_stmt = (
-            select(func.count(func.distinct(ObservationVariable.common_crop_name)))
-            .where(ObservationVariable.organization_id == organization_id)
+        crop_stmt = select(func.count(func.distinct(ObservationVariable.common_crop_name))).where(
+            ObservationVariable.organization_id == organization_id
         )
         crop_result = await db.execute(crop_stmt)
         crop_count = crop_result.scalar() or 0

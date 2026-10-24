@@ -24,6 +24,7 @@ from app.models.core import Study
 from app.models.phenotyping import Observation, ObservationUnit, ObservationVariable
 from app.schemas.reevu_envelope import EvidenceRef, ReevuEnvelope, UncertaintyInfo
 
+
 logger = logging.getLogger(__name__)
 
 
@@ -93,8 +94,7 @@ async def _query_trial_germplasm_counts_and_dates(
         result = await db.execute(stmt)
         rows = result.all()
         data: dict[int, dict[str, Any]] = {
-            row[0]: {"germplasm_count": row[1], "latest_observation_date": row[2]}
-            for row in rows
+            row[0]: {"germplasm_count": row[1], "latest_observation_date": row[2]} for row in rows
         }
         ref = EvidenceRef(
             source_type="database",
@@ -328,7 +328,7 @@ class ResponseEnrichmentService:
                 enrichment_map.setdefault(tid, {})["observation_count"] = count
             if ref:
                 evidence_refs.append(ref)
-        except asyncio.TimeoutError:
+        except TimeoutError:
             logger.warning("[Enrichment] trial observation_counts domain timed out")
             missing_signals.append("trial_observation_counts: timeout")
         except Exception as exc:
@@ -345,7 +345,7 @@ class ResponseEnrichmentService:
                 enrichment_map.setdefault(tid, {}).update(data)
             if ref:
                 evidence_refs.append(ref)
-        except asyncio.TimeoutError:
+        except TimeoutError:
             logger.warning("[Enrichment] trial germplasm_counts_and_dates domain timed out")
             missing_signals.append("trial_germplasm_counts_and_dates: timeout")
         except Exception as exc:
@@ -356,7 +356,10 @@ class ResponseEnrichmentService:
         try:
             traits_data, ref = await asyncio.wait_for(
                 _query_trial_primary_traits(
-                    db, organization_id, trial_ids, max_traits=cls.MAX_TRAITS_PER_ITEM,
+                    db,
+                    organization_id,
+                    trial_ids,
+                    max_traits=cls.MAX_TRAITS_PER_ITEM,
                 ),
                 timeout=cls.DOMAIN_TIMEOUT_SECONDS,
             )
@@ -364,7 +367,7 @@ class ResponseEnrichmentService:
                 enrichment_map.setdefault(tid, {})["primary_traits"] = traits
             if ref:
                 evidence_refs.append(ref)
-        except asyncio.TimeoutError:
+        except TimeoutError:
             logger.warning("[Enrichment] trial primary_traits domain timed out")
             missing_signals.append("trial_primary_traits: timeout")
         except Exception as exc:
@@ -404,7 +407,7 @@ class ResponseEnrichmentService:
                 enrichment_map.setdefault(gid, {})["observation_count"] = count
             if ref:
                 evidence_refs.append(ref)
-        except asyncio.TimeoutError:
+        except TimeoutError:
             logger.warning("[Enrichment] germplasm observation_counts domain timed out")
             missing_signals.append("germplasm_observation_counts: timeout")
         except Exception as exc:
@@ -421,7 +424,7 @@ class ResponseEnrichmentService:
                 enrichment_map.setdefault(gid, {})["trial_count"] = count
             if ref:
                 evidence_refs.append(ref)
-        except asyncio.TimeoutError:
+        except TimeoutError:
             logger.warning("[Enrichment] germplasm trial_participation domain timed out")
             missing_signals.append("germplasm_trial_participation: timeout")
         except Exception as exc:
@@ -432,7 +435,10 @@ class ResponseEnrichmentService:
         try:
             traits_data, ref = await asyncio.wait_for(
                 _query_germplasm_key_traits(
-                    db, organization_id, germplasm_ids, max_traits=cls.MAX_TRAITS_PER_ITEM,
+                    db,
+                    organization_id,
+                    germplasm_ids,
+                    max_traits=cls.MAX_TRAITS_PER_ITEM,
                 ),
                 timeout=cls.DOMAIN_TIMEOUT_SECONDS,
             )
@@ -440,7 +446,7 @@ class ResponseEnrichmentService:
                 enrichment_map.setdefault(gid, {})["key_traits"] = traits
             if ref:
                 evidence_refs.append(ref)
-        except asyncio.TimeoutError:
+        except TimeoutError:
             logger.warning("[Enrichment] germplasm key_traits domain timed out")
             missing_signals.append("germplasm_key_traits: timeout")
         except Exception as exc:
@@ -475,7 +481,9 @@ class ResponseEnrichmentService:
             location = item.get("location") or item.get("location_name") or "\u2014"
             start_date = item.get("start_date") or "\u2014"
             end_date = item.get("end_date") or "\u2014"
-            study_count = item.get("study_count") if item.get("study_count") is not None else "\u2014"
+            study_count = (
+                item.get("study_count") if item.get("study_count") is not None else "\u2014"
+            )
 
             obs_count = enrichment.get("observation_count", "\u2014")
             germ_count = enrichment.get("germplasm_count", "\u2014")
@@ -614,11 +622,15 @@ class ResponseEnrichmentService:
             # Dispatch to the appropriate enrichment orchestrator
             if function_name == "search_trials":
                 enrichment_map, evidence_refs, missing_signals = await cls._enrich_trials(
-                    items, db, organization_id,
+                    items,
+                    db,
+                    organization_id,
                 )
             else:
                 enrichment_map, evidence_refs, missing_signals = await cls._enrich_germplasm(
-                    items, db, organization_id,
+                    items,
+                    db,
+                    organization_id,
                 )
 
             # If enrichment map is entirely empty (all domains failed), return unchanged
@@ -628,11 +640,17 @@ class ResponseEnrichmentService:
             # Build summary and replace data.message
             if function_name == "search_trials":
                 summary = cls._build_trial_summary(
-                    items, enrichment_map, total_count, search_context,
+                    items,
+                    enrichment_map,
+                    total_count,
+                    search_context,
                 )
             else:
                 summary = cls._build_germplasm_summary(
-                    items, enrichment_map, total_count, search_context,
+                    items,
+                    enrichment_map,
+                    total_count,
+                    search_context,
                 )
 
             data["message"] = summary

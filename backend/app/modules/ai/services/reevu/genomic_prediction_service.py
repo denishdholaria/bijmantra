@@ -12,7 +12,6 @@ from typing import Any
 import numpy as np
 from sqlalchemy import func, select
 
-from app.modules.ai.services.statistics_calculator_service import ObservationData
 from app.schemas.reevu_envelope import CalculationStep, EvidenceRef
 from app.services.compute_engine import compute_engine as default_compute_engine
 
@@ -400,9 +399,7 @@ class GenomicPredictionService:
             variant_order.setdefault(
                 variant_key,
                 (
-                    float(row.variant_start)
-                    if row.variant_start is not None
-                    else float("inf"),
+                    float(row.variant_start) if row.variant_start is not None else float("inf"),
                     str(row.variant_name or variant_key),
                 ),
             )

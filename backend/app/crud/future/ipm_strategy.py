@@ -6,7 +6,7 @@ CRUD operations for IPM Strategy
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.crud.base import CRUDBase
+from brain.shared import CRUDBase
 from app.models.future.ipm_strategy import IPMStrategy
 from app.schemas.future.crop_protection import IPMStrategyCreate, IPMStrategyUpdate
 

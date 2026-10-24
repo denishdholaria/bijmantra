@@ -9,7 +9,7 @@ from sqlalchemy import text
 # Assuming this script is run from 'backend/' directory
 sys.path.append(os.getcwd())
 
-from app.core.database import AsyncSessionLocal
+from brain.shared import AsyncSessionLocal
 
 
 async def fix_migration():

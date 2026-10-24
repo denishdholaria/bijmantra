@@ -49,7 +49,7 @@ except ImportError:
 
 BIJMANTRA_API_URL = "http://localhost:8000"
 MCP_SERVER_NAME = "bijmantra"
-MCP_SERVER_VERSION = "1.0.0"  # Synced with metrics.json
+MCP_SERVER_VERSION = "0.0.0-prototype"
 
 
 # ============================================

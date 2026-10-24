@@ -5,7 +5,7 @@ from geoalchemy2 import Geometry
 from sqlalchemy import Column, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import relationship
 
-from app.models.base import BaseModel
+from brain.shared import BaseModel
 
 
 class Field(BaseModel):

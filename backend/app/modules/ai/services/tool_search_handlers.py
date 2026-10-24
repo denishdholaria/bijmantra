@@ -42,7 +42,9 @@ def _build_success_response(
         data["offset"] = offset
         if limit:
             data["page"] = (offset // limit) + 1
-            data["next_page"] = ((offset // limit) + 2) if total_count > offset + len(items) else None
+            data["next_page"] = (
+                ((offset // limit) + 2) if total_count > offset + len(items) else None
+            )
 
     response: dict[str, Any] = {
         "success": True,
@@ -123,7 +125,9 @@ def _trial_item_line(index: int, item: Any) -> str | None:
     if not isinstance(item, dict):
         return None
 
-    name = str(item.get("name") or item.get("trial_name") or item.get("trial_db_id") or "Unnamed trial").strip()
+    name = str(
+        item.get("name") or item.get("trial_name") or item.get("trial_db_id") or "Unnamed trial"
+    ).strip()
     crop = str(item.get("crop") or "crop unknown").strip()
     location = str(item.get("location") or "location not recorded").strip()
     start_date = item.get("start_date") or "start date not recorded"
@@ -131,7 +135,14 @@ def _trial_item_line(index: int, item: Any) -> str | None:
     return f"{index}. {name} - {crop}; {location}; {start_date} to {end_date}"
 
 
-def _trial_followup_phrase(*, next_page: int, status: str | None, crop: str | None, location: str | None, program: str | None) -> str:
+def _trial_followup_phrase(
+    *,
+    next_page: int,
+    status: str | None,
+    crop: str | None,
+    location: str | None,
+    program: str | None,
+) -> str:
     parts: list[str] = []
     if crop:
         parts.append(str(crop))
@@ -275,7 +286,9 @@ async def handle_search(
         location = params.get("location")
         program = params.get("program")
         status = params.get("status")
-        limit = _coerce_positive_int(params.get("limit"), default=SEARCH_RESULT_LIMIT, maximum=MAX_SEARCH_RESULT_LIMIT)
+        limit = _coerce_positive_int(
+            params.get("limit"), default=SEARCH_RESULT_LIMIT, maximum=MAX_SEARCH_RESULT_LIMIT
+        )
         page = _coerce_positive_int(params.get("page"), default=1)
         offset = _coerce_offset(params.get("offset")) if "offset" in params else (page - 1) * limit
         summary_only = bool(params.get("summary_only"))
@@ -394,7 +407,8 @@ async def handle_search(
                 function_name=function_name,
                 result_type="accession_list",
                 items=results,
-                message=f"Found {len(results)} accessions" + (f" matching '{query}'" if query else ""),
+                message=f"Found {len(results)} accessions"
+                + (f" matching '{query}'" if query else ""),
             )
         except Exception as error:
             return _build_failure_response(
@@ -424,7 +438,8 @@ async def handle_search(
                 function_name=function_name,
                 result_type="location_list",
                 items=results,
-                message=f"Found {len(results)} locations" + (f" matching '{query}'" if query else ""),
+                message=f"Found {len(results)} locations"
+                + (f" matching '{query}'" if query else ""),
             )
         except Exception as error:
             return _build_failure_response(
@@ -454,7 +469,8 @@ async def handle_search(
                 function_name=function_name,
                 result_type="seedlot_list",
                 items=results,
-                message=f"Found {len(results)} seedlots" + (f" matching '{query}'" if query else ""),
+                message=f"Found {len(results)} seedlots"
+                + (f" matching '{query}'" if query else ""),
             )
         except Exception as error:
             return _build_failure_response(
@@ -484,7 +500,8 @@ async def handle_search(
                 function_name=function_name,
                 result_type="program_list",
                 items=results,
-                message=f"Found {len(results)} programs" + (f" matching '{query}'" if query else ""),
+                message=f"Found {len(results)} programs"
+                + (f" matching '{query}'" if query else ""),
             )
         except Exception as error:
             return _build_failure_response(

@@ -211,7 +211,7 @@ class ThreatResponder:
 
     async def _handle_alert(self, assessment: ThreatAssessment, params: dict) -> str:
         """Send alert to security team."""
-        # In production, this would send email/Slack/PagerDuty
+        # No owned external notification integration exists in this prototype.
         logger.critical(f"SECURITY ALERT: {assessment.category.value} threat detected!")
         return "Alert sent to security team"
 
@@ -250,7 +250,7 @@ class ThreatResponder:
 
     async def _handle_captcha(self, assessment: ThreatAssessment, params: dict) -> str:
         """Require CAPTCHA for source."""
-        # In production, this would set a flag requiring CAPTCHA
+        # A promoted response path must own and audit its challenge state.
         return "CAPTCHA requirement enabled"
 
     async def _handle_session_revoke(self, assessment: ThreatAssessment, params: dict) -> str:
@@ -258,7 +258,7 @@ class ThreatResponder:
         user_id = params.get("target") or assessment.context.get("user_id")
         if not user_id:
             return "No user session to revoke"
-        # In production, this would invalidate JWT tokens
+        # A promoted response path must call the authoritative session revocation contract.
         return f"Session revoked for user {user_id}"
 
     async def _handle_honeypot(self, assessment: ThreatAssessment, params: dict) -> str:
@@ -271,7 +271,7 @@ class ThreatResponder:
 
     async def _handle_tarpit(self, assessment: ThreatAssessment, params: dict) -> str:
         """Slow down responses to attacker (MAYA - Illusion)."""
-        # In production, this would add artificial delays
+        # A promoted response path must enforce its owned throttling policy.
         delay_ms = params.get("delay_ms", 5000)
         return f"Tarpit enabled with {delay_ms}ms delay"
 

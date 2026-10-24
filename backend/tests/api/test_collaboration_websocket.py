@@ -46,7 +46,7 @@ async def test_send_message_broadcasts_websocket(
     authenticated_client: AsyncClient, conversation: Conversation, test_user: User
 ):
     # Mock socketio
-    with patch("app.api.bijmantra.collaboration.sio", new_callable=AsyncMock) as mock_sio:
+    with patch("app.modules.collaboration.api.sio", new_callable=AsyncMock) as mock_sio:
         payload = {"conversation_id": str(conversation.id), "content": "Hello World"}
 
         response = await authenticated_client.post("/api/v2/collaboration/messages", json=payload)
@@ -77,7 +77,7 @@ async def test_send_message_broadcasts_websocket(
 async def test_update_presence_broadcasts_websocket(
     authenticated_client: AsyncClient, test_user: User
 ):
-    with patch("app.api.bijmantra.collaboration.sio", new_callable=AsyncMock) as mock_sio:
+    with patch("app.modules.collaboration.api.sio", new_callable=AsyncMock) as mock_sio:
         payload = {"status": "online"}
 
         response = await authenticated_client.post("/api/v2/collaboration/presence", json=payload)

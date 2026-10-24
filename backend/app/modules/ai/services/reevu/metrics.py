@@ -84,9 +84,7 @@ class ReevuMetrics:
         self._step_trace_domain_durations_ms: dict[str, list[float]] = defaultdict(list)
         self._retrieval_outcomes: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
         self._narrowing_effectiveness: dict[str, int] = defaultdict(int)
-        self._narrowing_by_domain: dict[str, dict[str, int]] = defaultdict(
-            lambda: defaultdict(int)
-        )
+        self._narrowing_by_domain: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
         self._safe_failure_domains: dict[str, int] = defaultdict(int)
         self._safe_failure_categories_by_domain: dict[str, dict[str, int]] = defaultdict(
             lambda: defaultdict(int)
@@ -267,12 +265,14 @@ class ReevuMetrics:
 
             requests_summary: list[dict[str, Any]] = []
             for (domain, func, status), count in sorted(self._requests.items()):
-                requests_summary.append({
-                    "domain": domain,
-                    "function_name": func,
-                    "status": status,
-                    "count": count,
-                })
+                requests_summary.append(
+                    {
+                        "domain": domain,
+                        "function_name": func,
+                        "status": status,
+                        "count": count,
+                    }
+                )
 
             latency_summary: dict[str, dict[str, Any]] = {}
             for stage, values in sorted(self._latencies.items()):
@@ -290,8 +290,7 @@ class ReevuMetrics:
                     }
 
             flags_summary: list[dict[str, Any]] = [
-                {"flag": flag, "count": count}
-                for flag, count in sorted(self._policy_flags.items())
+                {"flag": flag, "count": count} for flag, count in sorted(self._policy_flags.items())
             ]
 
             total_requests = sum(self._requests.values())
@@ -318,13 +317,15 @@ class ReevuMetrics:
 
                 sorted_vals = sorted(values)
                 n = len(sorted_vals)
-                provider_latency_summary.append({
-                    "provider": provider,
-                    "count": n,
-                    "p50": round(sorted_vals[n // 2], 6),
-                    "p95": round(sorted_vals[int(n * 0.95)], 6) if n >= 20 else None,
-                    "p99": round(sorted_vals[int(n * 0.99)], 6) if n >= 100 else None,
-                })
+                provider_latency_summary.append(
+                    {
+                        "provider": provider,
+                        "count": n,
+                        "p50": round(sorted_vals[n // 2], 6),
+                        "p95": round(sorted_vals[int(n * 0.95)], 6) if n >= 20 else None,
+                        "p99": round(sorted_vals[int(n * 0.99)], 6) if n >= 100 else None,
+                    }
+                )
 
             safe_failure_summary: list[dict[str, Any]] = [
                 {"reason": reason, "count": count}

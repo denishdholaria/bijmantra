@@ -5,10 +5,7 @@ import yaml
 from app.domains.registry import (
     DOMAIN_BOUNDARIES,
     DOMAIN_CAPABILITY_CODE_ROOTS,
-    DOMAIN_CREATION_CRITERIA,
     DOMAIN_GROWTH_POLICY,
-    FDCA_STATUS,
-    FEDERATION_SPINE,
 )
 from app.domains.knowledge.capabilities.research_asset_core.domain import (
     FEDERATED_AUDIT_ACTIONS,
@@ -31,11 +28,6 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 def test_domain_registry_is_open_not_a_fixed_taxonomy() -> None:
     assert DOMAIN_GROWTH_POLICY == "open_registry_not_fixed_taxonomy"
-    assert FEDERATION_SPINE == "research_asset_core_inside_modular_monolith"
-    assert FDCA_STATUS == "federation_pattern_not_replacement_architecture"
-    assert "stable ubiquitous language" in DOMAIN_CREATION_CRITERIA
-    assert "tenant and policy boundary" in DOMAIN_CREATION_CRITERIA
-    assert "migration path from transitional surfaces" in DOMAIN_CREATION_CRITERIA
     assert set(DOMAIN_BOUNDARIES) >= {
         "breeding",
         "germplasm",
@@ -78,7 +70,9 @@ def test_capability_manifests_reference_valid_dominions_and_domains() -> None:
         assert set(manifest.supporting_domains).issubset(DOMAIN_BOUNDARIES)
         assert manifest.required_permissions
         assert manifest.suggested_roles
-        assert manifest.semantic_spine_adrs
+        assert manifest.semantic_spine_adrs == ()
+        assert manifest.implementation_status == "legacy_python_prototype_evidence"
+        assert manifest.destination_authority is False
         assert manifest.install_behavior
         assert manifest.uninstall_behavior
         assert manifest.data_scopes
@@ -88,7 +82,7 @@ def test_capability_manifests_reference_valid_dominions_and_domains() -> None:
         assert manifest.tests
 
 
-def test_active_capability_manifests_have_canonical_backend_packs() -> None:
+def test_active_capability_manifests_have_legacy_prototype_backend_packs() -> None:
     for manifest in CAPABILITY_MANIFESTS.values():
         if manifest.lifecycle != "active":
             continue
@@ -125,14 +119,16 @@ def test_publishers_is_a_first_class_fair_exchange_capability() -> None:
     assert "FAIR" in publishers.standards
     assert "JSON-LD" in publishers.standards
     assert "DataCite DOI" in publishers.standards
-    assert "ADR-024" in publishers.semantic_spine_adrs
+    assert publishers.semantic_spine_adrs == ()
+    assert publishers.implementation_status == "legacy_python_prototype_evidence"
+    assert publishers.destination_authority is False
     assert "publisher_editor" in publishers.suggested_roles
     assert "DOI" in publishers.install_behavior
     assert "publication.hil_signed_off" in publishers.audit_events
     assert ".github/docs/denish-ideas/2026-05-21-bijmantra-publishers.md" in publishers.source_context
 
 
-def test_research_asset_core_is_the_fdca_reconciliation_capability() -> None:
+def test_research_asset_core_is_legacy_python_prototype_evidence() -> None:
     research_assets = resolve_capability_manifest(
         "scientific_publishing_fair_exchange.research_asset_core"
     )
@@ -143,12 +139,14 @@ def test_research_asset_core_is_the_fdca_reconciliation_capability() -> None:
     assert "intelligence" in research_assets.supporting_domains
     assert "FAIR" in research_assets.standards
     assert "BrAPI v2.1" in research_assets.standards
-    assert "ADR-036" in research_assets.semantic_spine_adrs
+    assert research_assets.semantic_spine_adrs == ()
+    assert research_assets.implementation_status == "legacy_python_prototype_evidence"
+    assert research_assets.destination_authority is False
     assert "/api/v2/fair-metadata/*" in research_assets.backend_routes
     assert "/api/v2/federated-assets/*" in research_assets.backend_routes
     assert "research_assets.promote_fair" in research_assets.required_permissions
     assert research_assets.audit_events == FEDERATED_AUDIT_ACTIONS
-    assert "backend-rs/BijMantra Realignment Report from Fairgrounds Signals.md" in (
+    assert ".github/docs/denish-ideas/2026-05-19-future-direction.md" in (
         research_assets.source_context
     )
 
@@ -195,11 +193,11 @@ def test_seed_lot_traceability_manifest_owns_adjustment_write_candidate() -> Non
     assert "lot" in manifest.data_scopes
     assert "seed_lot.adjusted" in manifest.audit_events
     assert "/api/v2/seed-inventory/*" in manifest.backend_routes
-    assert "contracts/fastapi-parity/seedlot-inventory-adjustment-write-contract.json" in (
+    assert "contracts/prototype-evidence/seedlot-inventory-adjustment.json" in (
         manifest.source_context
     )
-    assert "docs/rust-id-strategy.md" in manifest.source_context
-    assert "crates/bijmantra-server/tests/rust_330_gates.rs" in manifest.tests
+    assert "backend/tests/test_seedlot_inventory_adjustment_migration.py" in manifest.tests
+    assert "crates/bijmantra-server/src/lib.rs" in manifest.tests
 
     candidate_capabilities = capabilities_for_backend_route("/api/v2/seed-inventory/adjustments")
     assert "seedops_commercialization.seed_lot_traceability" in {
@@ -207,16 +205,17 @@ def test_seed_lot_traceability_manifest_owns_adjustment_write_candidate() -> Non
     }
 
 
-def test_knowledge_graph_manifest_points_to_canonical_capability_pack() -> None:
+def test_knowledge_graph_manifest_points_to_legacy_prototype_capability_pack() -> None:
     manifest = resolve_capability_manifest("intelligence_fabric.knowledge_graph")
 
     assert manifest is not None
     assert manifest.backend_code_root == "backend/app/domains/intelligence/capabilities/knowledge_graph"
     assert (REPO_ROOT / manifest.backend_code_root).is_dir()
     assert "tests/domains/intelligence" in manifest.tests
+    assert manifest.destination_authority is False
 
 
-def test_research_asset_manifest_points_to_canonical_capability_pack() -> None:
+def test_research_asset_manifest_points_to_legacy_prototype_capability_pack() -> None:
     manifest = resolve_capability_manifest(
         "scientific_publishing_fair_exchange.research_asset_core"
     )
@@ -225,9 +224,10 @@ def test_research_asset_manifest_points_to_canonical_capability_pack() -> None:
     assert manifest.backend_code_root == "backend/app/domains/knowledge/capabilities/research_asset_core"
     assert (REPO_ROOT / manifest.backend_code_root).is_dir()
     assert "tests/domains/knowledge/capabilities/research_asset_core" in manifest.tests
+    assert manifest.destination_authority is False
 
 
-def test_germplasm_accession_passport_manifest_points_to_canonical_capability_pack() -> None:
+def test_germplasm_accession_passport_manifest_points_to_legacy_prototype_capability_pack() -> None:
     manifest = resolve_capability_manifest("germplasm_global_seed_registry.accession_passport")
 
     assert manifest is not None
@@ -235,9 +235,10 @@ def test_germplasm_accession_passport_manifest_points_to_canonical_capability_pa
     assert (REPO_ROOT / manifest.backend_code_root).is_dir()
     assert "BrAPI v2.1" in manifest.standards
     assert "MCPD" in manifest.standards
+    assert manifest.destination_authority is False
 
 
-def test_trial_analysis_manifest_points_to_canonical_capability_pack() -> None:
+def test_trial_analysis_manifest_points_to_legacy_prototype_capability_pack() -> None:
     manifest = resolve_capability_manifest("plant_science_rnd.trial_analysis")
 
     assert manifest is not None
@@ -245,6 +246,7 @@ def test_trial_analysis_manifest_points_to_canonical_capability_pack() -> None:
     assert (REPO_ROOT / manifest.backend_code_root).is_dir()
     assert "BrAPI v2.1" in manifest.standards
     assert "MIAPPE" in manifest.standards
+    assert manifest.destination_authority is False
 
 
 def test_knowledge_graph_capability_pack_manifest_matches_registry() -> None:
@@ -262,6 +264,8 @@ def test_knowledge_graph_capability_pack_manifest_matches_registry() -> None:
     assert tuple(capability_manifest["supporting_domains"]) == manifest.supporting_domains
     assert tuple(capability_manifest["standards"]) == manifest.standards
     assert tuple(capability_manifest["semantic_spine_adrs"]) == manifest.semantic_spine_adrs
+    assert capability_manifest["implementation_status"] == manifest.implementation_status
+    assert capability_manifest["destination_authority"] is manifest.destination_authority
     assert tuple(capability_manifest["frontend_routes"]) == manifest.frontend_routes
     assert tuple(capability_manifest["backend_routes"]) == manifest.backend_routes
     assert tuple(capability_manifest["data_scopes"]) == manifest.data_scopes
@@ -284,6 +288,9 @@ def test_backend_capability_pack_manifests_match_registered_capabilities() -> No
         assert capability_manifest["dominion"] == registered.dominion
         assert capability_manifest["owner_domain"] == registered.owner_domain
         assert capability_manifest["lifecycle"] == registered.lifecycle
+        assert capability_manifest["implementation_status"] == registered.implementation_status
+        assert capability_manifest["destination_authority"] is registered.destination_authority
+        assert tuple(capability_manifest["semantic_spine_adrs"]) == registered.semantic_spine_adrs
         assert tuple(capability_manifest["backend_routes"]) == registered.backend_routes
         assert tuple(capability_manifest["required_permissions"]) == registered.required_permissions
         assert tuple(capability_manifest["data_scopes"]) == registered.data_scopes

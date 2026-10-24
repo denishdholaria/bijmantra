@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from sqlalchemy import Column, DateTime, Enum, String, Text
 from sqlalchemy.dialects.postgresql import UUID
 
-from app.core.database import Base
+from brain.shared import Base
 
 
 class CrossStatus(enum.StrEnum):

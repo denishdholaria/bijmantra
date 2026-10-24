@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.security import get_password_hash, verify_password
-from app.crud.base import CRUDBase
+from brain.shared import CRUDBase
 from app.models.core import Location, Organization, Person, Program, Study, Trial, User
 from app.models.user_management import UserRole
 from app.schemas.core import (

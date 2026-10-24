@@ -17,11 +17,7 @@ class BiosimulationService:
     Simulation engine for crop growth and development.
     """
 
-    def simulate_phenology(
-        self,
-        daily_gdd: list[float],
-        crop_model: CropModel
-    ) -> dict[str, int]:
+    def simulate_phenology(self, daily_gdd: list[float], crop_model: CropModel) -> dict[str, int]:
         """
         Predict days to key phenological stages based on GDD accumulation.
         Returns: { "emergence_day": int, "flowering_day": int, "maturity_day": int }
@@ -32,7 +28,7 @@ class BiosimulationService:
         gdd_reqs = {
             "emergence": crop_model.gdd_emergence or 100,
             "flowering": crop_model.gdd_flowering or 800,
-            "maturity": crop_model.gdd_maturity or 1600
+            "maturity": crop_model.gdd_maturity or 1600,
         }
 
         for day_idx, gdd in enumerate(daily_gdd):
@@ -46,22 +42,22 @@ class BiosimulationService:
 
             if "maturity" not in stages and accumulated_gdd >= gdd_reqs["maturity"]:
                 stages["maturity"] = day_idx + 1
-                break # Stop after maturity
+                break  # Stop after maturity
 
         return stages
 
     def simulate_biomass(
         self,
-        daily_par: list[float], # Photosynthetically Active Radiation (MJ/m2)
+        daily_par: list[float],  # Photosynthetically Active Radiation (MJ/m2)
         crop_model: CropModel,
-        stress_factors: list[float] | None = None # 0-1 scale (1=no stress)
+        stress_factors: list[float] | None = None,  # 0-1 scale (1=no stress)
     ) -> float:
         """
         Calculate potential biomass using Radiation Use Efficiency (RUE).
         Biomass = Sum( PAR * RUE * StressFactor )
         """
         total_biomass = 0.0
-        rue = crop_model.rue or 1.5 # g/MJ
+        rue = crop_model.rue or 1.5  # g/MJ
 
         for i, par in enumerate(daily_par):
             stress = stress_factors[i] if stress_factors and i < len(stress_factors) else 1.0
@@ -78,15 +74,14 @@ class BiosimulationService:
         crop_model_id: int,
         location_id: int,
         start_date: datetime,
-        daily_weather_data: list[dict] # [{t_max, t_min, par...}]
+        daily_weather_data: list[dict],  # [{t_max, t_min, par...}]
     ) -> SimulationRun:
         """
         Execute a full simulation run.
         """
         # Fetch model
         stmt = select(CropModel).where(
-            CropModel.id == crop_model_id,
-            CropModel.organization_id == organization_id
+            CropModel.id == crop_model_id, CropModel.organization_id == organization_id
         )
         result = await db.execute(stmt)
         crop_model = result.scalar_one_or_none()
@@ -98,9 +93,7 @@ class BiosimulationService:
         daily_gdd = []
         for day in daily_weather_data:
             gdd = await environmental_service.calculate_gdd(
-                day["t_max"],
-                day["t_min"],
-                t_base=crop_model.base_temp
+                day["t_max"], day["t_min"], t_base=crop_model.base_temp
             )
             daily_gdd.append(gdd)
 
@@ -128,13 +121,14 @@ class BiosimulationService:
             predicted_maturity_date=maturity_date,
             predicted_yield=predicted_yield,
             predicted_biomass=total_biomass,
-            status="COMPLETED"
+            status="COMPLETED",
         )
 
         db.add(run)
         await db.commit()
         await db.refresh(run)
         return run
+
 
 # Global instance
 biosimulation_service = BiosimulationService()

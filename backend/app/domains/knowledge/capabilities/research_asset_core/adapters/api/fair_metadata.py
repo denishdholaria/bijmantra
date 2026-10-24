@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user
+from brain.shared import get_current_user
 from app.domains.knowledge.capabilities.research_asset_core.adapters import (
     build_fair_metadata_application_service,
 )
@@ -19,7 +19,7 @@ from app.domains.knowledge.capabilities.research_asset_core.schemas.fair_metadat
     FAIRAssetMetadataResponse,
     FAIRAssetMetadataUpsert,
 )
-from app.middleware.tenant_context import get_tenant_db
+from brain.shared import get_tenant_db
 from app.models.core import User
 
 

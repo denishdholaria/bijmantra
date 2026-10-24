@@ -4,7 +4,6 @@ Revision ID: 026
 Revises: 025
 Create Date: 2026-01-05
 
-Jules Session: add-chat-messages-table-11087981545318719513
 """
 from alembic import op
 import sqlalchemy as sa

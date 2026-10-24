@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock
 import pytest
 from fastapi import HTTPException
 
-from app.api.bijmantra.future.crop_suitability import (
+from app.modules.future.api.crop_suitability import (
     create_crop_suitability,
     delete_crop_suitability,
     get_crop_suitability,

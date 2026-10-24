@@ -5,6 +5,7 @@ Manages planned crosses between germplasm
 Converted to database queries per Zero Mock Data Policy (Session 77).
 Queries PlannedCross and Germplasm tables for real data.
 """
+
 from datetime import UTC, datetime
 from typing import Any
 
@@ -49,11 +50,13 @@ class CrossingPlannerService:
             Paginated list of planned crosses
         """
         # Build query
-        stmt = select(PlannedCross).where(
-            PlannedCross.organization_id == organization_id
-        ).options(
-            selectinload(PlannedCross.parent1),
-            selectinload(PlannedCross.parent2),
+        stmt = (
+            select(PlannedCross)
+            .where(PlannedCross.organization_id == organization_id)
+            .options(
+                selectinload(PlannedCross.parent1),
+                selectinload(PlannedCross.parent2),
+            )
         )
 
         # Apply filters
@@ -64,8 +67,10 @@ class CrossingPlannerService:
         # These filters require JSON querying which varies by database
 
         # Count total
-        count_stmt = select(func.count()).select_from(PlannedCross).where(
-            PlannedCross.organization_id == organization_id
+        count_stmt = (
+            select(func.count())
+            .select_from(PlannedCross)
+            .where(PlannedCross.organization_id == organization_id)
         )
         if status:
             count_stmt = count_stmt.where(PlannedCross.status == status.upper())
@@ -84,26 +89,28 @@ class CrossingPlannerService:
         data = []
         for cross in crosses:
             additional = cross.additional_info or {}
-            data.append({
-                "crossId": cross.planned_cross_db_id or str(cross.id),
-                "crossName": cross.planned_cross_name,
-                "femaleParentId": str(cross.parent1_db_id) if cross.parent1_db_id else None,
-                "femaleParentName": cross.parent1.germplasm_name if cross.parent1 else None,
-                "maleParentId": str(cross.parent2_db_id) if cross.parent2_db_id else None,
-                "maleParentName": cross.parent2.germplasm_name if cross.parent2 else None,
-                "objective": additional.get("objective", ""),
-                "priority": additional.get("priority", "medium"),
-                "targetDate": additional.get("targetDate", ""),
-                "status": (cross.status or "PLANNED").lower(),
-                "expectedProgeny": cross.number_of_progeny or 0,
-                "actualProgeny": additional.get("actualProgeny", 0),
-                "crossType": cross.cross_type or "single",
-                "season": additional.get("season", ""),
-                "location": additional.get("location", ""),
-                "breeder": additional.get("breeder", ""),
-                "notes": additional.get("notes", ""),
-                "created": cross.created_at.strftime("%Y-%m-%d") if cross.created_at else None,
-            })
+            data.append(
+                {
+                    "crossId": cross.planned_cross_db_id or str(cross.id),
+                    "crossName": cross.planned_cross_name,
+                    "femaleParentId": str(cross.parent1_db_id) if cross.parent1_db_id else None,
+                    "femaleParentName": cross.parent1.germplasm_name if cross.parent1 else None,
+                    "maleParentId": str(cross.parent2_db_id) if cross.parent2_db_id else None,
+                    "maleParentName": cross.parent2.germplasm_name if cross.parent2 else None,
+                    "objective": additional.get("objective", ""),
+                    "priority": additional.get("priority", "medium"),
+                    "targetDate": additional.get("targetDate", ""),
+                    "status": (cross.status or "PLANNED").lower(),
+                    "expectedProgeny": cross.number_of_progeny or 0,
+                    "actualProgeny": additional.get("actualProgeny", 0),
+                    "crossType": cross.cross_type or "single",
+                    "season": additional.get("season", ""),
+                    "location": additional.get("location", ""),
+                    "breeder": additional.get("breeder", ""),
+                    "notes": additional.get("notes", ""),
+                    "created": cross.created_at.strftime("%Y-%m-%d") if cross.created_at else None,
+                }
+            )
 
         return {
             "data": data,
@@ -131,17 +138,21 @@ class CrossingPlannerService:
         Returns:
             Cross data or None if not found
         """
-        stmt = select(PlannedCross).where(
-            and_(
-                PlannedCross.organization_id == organization_id,
-                or_(
-                    PlannedCross.planned_cross_db_id == cross_id,
-                    PlannedCross.id == int(cross_id) if cross_id.isdigit() else False,
+        stmt = (
+            select(PlannedCross)
+            .where(
+                and_(
+                    PlannedCross.organization_id == organization_id,
+                    or_(
+                        PlannedCross.planned_cross_db_id == cross_id,
+                        PlannedCross.id == int(cross_id) if cross_id.isdigit() else False,
+                    ),
                 )
             )
-        ).options(
-            selectinload(PlannedCross.parent1),
-            selectinload(PlannedCross.parent2),
+            .options(
+                selectinload(PlannedCross.parent1),
+                selectinload(PlannedCross.parent2),
+            )
         )
 
         result = await db.execute(stmt)
@@ -190,9 +201,9 @@ class CrossingPlannerService:
         """
         # Generate cross ID
         count_result = await db.execute(
-            select(func.count()).select_from(PlannedCross).where(
-                PlannedCross.organization_id == organization_id
-            )
+            select(func.count())
+            .select_from(PlannedCross)
+            .where(PlannedCross.organization_id == organization_id)
         )
         count = count_result.scalar() or 0
         cross_db_id = f"CX{count + 1:03d}"
@@ -293,7 +304,7 @@ class CrossingPlannerService:
                 or_(
                     PlannedCross.planned_cross_db_id == cross_id,
                     PlannedCross.id == int(cross_id) if cross_id.isdigit() else False,
-                )
+                ),
             )
         )
 
@@ -311,7 +322,15 @@ class CrossingPlannerService:
 
         # Update additional_info
         additional = cross.additional_info or {}
-        for key in ["objective", "priority", "targetDate", "season", "location", "breeder", "notes"]:
+        for key in [
+            "objective",
+            "priority",
+            "targetDate",
+            "season",
+            "location",
+            "breeder",
+            "notes",
+        ]:
             if key in data:
                 additional[key] = data[key]
         cross.additional_info = additional
@@ -347,7 +366,7 @@ class CrossingPlannerService:
                 or_(
                     PlannedCross.planned_cross_db_id == cross_id,
                     PlannedCross.id == int(cross_id) if cross_id.isdigit() else False,
-                )
+                ),
             )
         )
 
@@ -393,7 +412,7 @@ class CrossingPlannerService:
                 or_(
                     PlannedCross.planned_cross_db_id == cross_id,
                     PlannedCross.id == int(cross_id) if cross_id.isdigit() else False,
-                )
+                ),
             )
         )
 
@@ -422,9 +441,7 @@ class CrossingPlannerService:
             Statistics summary
         """
         # Get all crosses for this organization
-        stmt = select(PlannedCross).where(
-            PlannedCross.organization_id == organization_id
-        )
+        stmt = select(PlannedCross).where(PlannedCross.organization_id == organization_id)
         result = await db.execute(stmt)
         crosses = result.scalars().all()
 
@@ -494,14 +511,10 @@ class CrossingPlannerService:
         Returns:
             List of germplasm available for crossing
         """
-        stmt = select(Germplasm).where(
-            Germplasm.organization_id == organization_id
-        )
+        stmt = select(Germplasm).where(Germplasm.organization_id == organization_id)
 
         if search:
-            stmt = stmt.where(
-                Germplasm.germplasm_name.ilike(f"%{search}%")
-            )
+            stmt = stmt.where(Germplasm.germplasm_name.ilike(f"%{search}%"))
 
         stmt = stmt.limit(100)  # Limit results for performance
 

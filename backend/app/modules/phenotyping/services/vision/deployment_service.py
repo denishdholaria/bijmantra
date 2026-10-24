@@ -117,7 +117,9 @@ class VisionDeploymentService:
         else:
             # No conversion mapping found or implemented
             logger.warning(f"No conversion mapping for {source_format} -> {target_format}")
-            raise RuntimeError(f"No conversion mapping is implemented for {source_format} -> {target_format.value}")
+            raise RuntimeError(
+                f"No conversion mapping is implemented for {source_format} -> {target_format.value}"
+            )
 
     async def export_model(
         self,
@@ -157,9 +159,7 @@ class VisionDeploymentService:
         if not model:
             return {"error": "Model not found"}
 
-        # Define export path
-        # In production this should be S3 or a persistent volume
-        # We use a temp dir for now
+        # Legacy prototype export path. A promoted cell must select owned durable storage.
         temp_dir = tempfile.gettempdir()
         export_filename = f"model_{model_id}_{format.value}"
         if quantize:

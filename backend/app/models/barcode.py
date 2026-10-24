@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 
 from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String
 
-from app.models.base import BaseModel
+from brain.shared import BaseModel
 
 
 class BarcodeScan(BaseModel):

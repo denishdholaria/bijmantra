@@ -49,7 +49,9 @@ def _build_cross_domain_retrieval_entities(
     resolved_weather_location: dict[str, Any] | None = None,
     weather_resolution_error: str | None = None,
 ) -> dict[str, Any]:
-    def add_entity(target: dict[str, Any], key: str, value: Any, *, allow_empty_list: bool = False) -> None:
+    def add_entity(
+        target: dict[str, Any], key: str, value: Any, *, allow_empty_list: bool = False
+    ) -> None:
         if value is None:
             return
         if isinstance(value, str) and not value.strip():
@@ -63,9 +65,7 @@ def _build_cross_domain_retrieval_entities(
     entities: dict[str, Any] = {
         "query": original_query,
         "requested_domains": requested_domains,
-        "resolved_domains": [
-            domain for domain in requested_domains if result_presence.get(domain)
-        ],
+        "resolved_domains": [domain for domain in requested_domains if result_presence.get(domain)],
     }
 
     add_entity(entities, "germplasm", germplasm_query)
@@ -155,10 +155,17 @@ def _build_cross_domain_retrieval_entities(
     add_entity(
         entities,
         "matched_genomics_trait_candidates",
-        _sample_scalar_values((genomics.get("summary") or {}).get("matched_trait_candidates") or []),
+        _sample_scalar_values(
+            (genomics.get("summary") or {}).get("matched_trait_candidates") or []
+        ),
     )
 
-    if "weather" in requested_domains or weather_resolution_error or resolved_weather_location or results.get("weather"):
+    if (
+        "weather" in requested_domains
+        or weather_resolution_error
+        or resolved_weather_location
+        or results.get("weather")
+    ):
         add_entity(
             entities,
             "resolved_weather_location_id",

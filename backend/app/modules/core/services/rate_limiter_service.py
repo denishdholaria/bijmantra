@@ -1,8 +1,7 @@
 """
 Rate Limiter Service
 
-Production-ready rate limiting using Redis with in-memory fallback.
-Fixes M2 (login rate limiting) and M3 (in-memory rate limiting not production-ready).
+Legacy prototype rate limiting using Redis with an in-memory fallback.
 
 Uses sliding window algorithm for accurate rate limiting.
 """
@@ -77,7 +76,7 @@ class RateLimitResult:
 
 class RateLimiter:
     """
-    Production-ready rate limiter using Redis.
+    Legacy prototype rate limiter using Redis.
 
     Features:
     - Sliding window algorithm for accuracy

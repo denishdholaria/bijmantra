@@ -7,7 +7,7 @@ from datetime import date
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.crud.base import CRUDBase
+from brain.shared import CRUDBase
 from app.models.future.gdd_log import GrowingDegreeDayLog
 from app.schemas.future.crop_intelligence import (
     GrowingDegreeDayLogCreate,

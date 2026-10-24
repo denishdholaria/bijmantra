@@ -64,5 +64,5 @@ class HuggingFaceAdapter(IProviderAdapter):
         self,
         messages: list[dict[str, str]],
         config: LLMConfig,
-    ) -> AsyncGenerator[str, None]:
+    ) -> AsyncGenerator[str]:
         raise NotImplementedError("HuggingFace streaming is not currently supported")

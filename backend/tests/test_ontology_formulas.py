@@ -8,8 +8,8 @@ from pytest import approx
 # -----------------------------------------------------------------------------
 # MOCK HEAVY DEPENDENCIES BEFORE IMPORTING ROUTER
 # -----------------------------------------------------------------------------
-from app.api.bijmantra.research.ontology import router
-from app.api.deps import get_current_user
+from app.modules.research.api.ontology import router
+from brain.shared import get_current_user
 
 # -----------------------------------------------------------------------------
 # SETUP APP

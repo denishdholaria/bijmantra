@@ -5,10 +5,10 @@ Best Linear Unbiased Prediction compute operations
 Example usage:
     blup_compute = BLUPCompute()
     job_id = await blup_compute.run_blup(phenotypes, fixed_effects, random_effects)
-    
+
     # Check status
     status = await blup_compute.get_status(job_id)
-    
+
     # Get result (blocks until complete)
     result = await blup_compute.get_result(job_id)
 """

@@ -25,10 +25,7 @@ class PedigreeService:
         stmt = select(Germplasm).where(
             and_(
                 Germplasm.organization_id == organization_id,
-                or_(
-                    Germplasm.germplasm_db_id == name,
-                    Germplasm.germplasm_name == name
-                )
+                or_(Germplasm.germplasm_db_id == name, Germplasm.germplasm_name == name),
             )
         )
         result = await self.db.execute(stmt)
@@ -36,13 +33,13 @@ class PedigreeService:
 
         if not germplasm:
             germplasm = Germplasm(
-                germplasm_db_id=name, # Using name as db_id for simplicity if not exists
+                germplasm_db_id=name,  # Using name as db_id for simplicity if not exists
                 germplasm_name=name,
                 organization_id=organization_id,
-                breeding_method_db_id="unknown"
+                breeding_method_db_id="unknown",
             )
             self.db.add(germplasm)
-            await self.db.flush() # flush to get ID
+            await self.db.flush()  # flush to get ID
 
         return germplasm
 
@@ -119,7 +116,7 @@ class PedigreeService:
                     cross_type="BIPARENTAL" if (sire and dam) else "UNKNOWN",
                     organization_id=organization_id,
                     parent1_db_id=sire.id if sire else None,
-                    parent2_db_id=dam.id if dam else None
+                    parent2_db_id=dam.id if dam else None,
                 )
                 self.db.add(cross)
                 await self.db.flush()
@@ -134,7 +131,7 @@ class PedigreeService:
         return {
             "success": True,
             "message": f"Processed {processed_count} pedigree records",
-            **stats
+            **stats,
         }
 
     async def get_stats(self, organization_id: int = 1) -> dict:
@@ -151,10 +148,7 @@ class PedigreeService:
         # This is an approximation. A more accurate way is to check cross parents.
         # But efficiently:
         stmt_founders = select(Germplasm).where(
-            and_(
-                Germplasm.organization_id == organization_id,
-                Germplasm.cross_id is None
-            )
+            and_(Germplasm.organization_id == organization_id, Germplasm.cross_id is None)
         )
         result_founders = await self.db.execute(stmt_founders)
         n_founders = len(result_founders.scalars().all())
@@ -166,10 +160,10 @@ class PedigreeService:
         return {
             "n_individuals": n_individuals,
             "n_founders": n_founders,
-            "n_generations": 0, # To be implemented properly
+            "n_generations": 0,  # To be implemented properly
             "avg_inbreeding": 0,
             "max_inbreeding": 0,
-            "completeness_index": 0
+            "completeness_index": 0,
         }
 
     async def _calculate_generation(self, germplasm_id: int) -> int:
@@ -180,10 +174,11 @@ class PedigreeService:
         """
         # Ancestry CTE
         # Base: The target individual, depth 0
-        ancestry = select(
-            Germplasm.id,
-            literal(0).label('depth')
-        ).where(Germplasm.id == germplasm_id).cte(name='ancestry', recursive=True)
+        ancestry = (
+            select(Germplasm.id, literal(0).label("depth"))
+            .where(Germplasm.id == germplasm_id)
+            .cte(name="ancestry", recursive=True)
+        )
 
         ancestry_alias = ancestry.alias("a")
 
@@ -194,17 +189,12 @@ class PedigreeService:
         parent = aliased(Germplasm)
         cr = aliased(Cross)
 
-        recursive_part = select(
-            parent.id,
-            (ancestry_alias.c.depth + 1).label('depth')
-        ).select_from(
-            ancestry_alias
-        ).join(
-            child, child.id == ancestry_alias.c.id
-        ).join(
-            cr, cr.id == child.cross_id
-        ).join(
-            parent, or_(parent.id == cr.parent1_db_id, parent.id == cr.parent2_db_id)
+        recursive_part = (
+            select(parent.id, (ancestry_alias.c.depth + 1).label("depth"))
+            .select_from(ancestry_alias)
+            .join(child, child.id == ancestry_alias.c.id)
+            .join(cr, cr.id == child.cross_id)
+            .join(parent, or_(parent.id == cr.parent1_db_id, parent.id == cr.parent2_db_id))
         )
 
         ancestry = ancestry.union_all(recursive_part)
@@ -217,15 +207,19 @@ class PedigreeService:
         return max_depth if max_depth is not None else 0
 
     async def get_individual(self, individual_id: str, organization_id: int = 1) -> dict | None:
-        stmt = select(Germplasm).options(
-            selectinload(Germplasm.cross).selectinload(Cross.parent1),
-            selectinload(Germplasm.cross).selectinload(Cross.parent2)
-        ).where(
-            and_(
-                Germplasm.organization_id == organization_id,
-                or_(
-                    Germplasm.germplasm_db_id == individual_id,
-                    Germplasm.germplasm_name == individual_id
+        stmt = (
+            select(Germplasm)
+            .options(
+                selectinload(Germplasm.cross).selectinload(Cross.parent1),
+                selectinload(Germplasm.cross).selectinload(Cross.parent2),
+            )
+            .where(
+                and_(
+                    Germplasm.organization_id == organization_id,
+                    or_(
+                        Germplasm.germplasm_db_id == individual_id,
+                        Germplasm.germplasm_name == individual_id,
+                    ),
                 )
             )
         )
@@ -254,7 +248,7 @@ class PedigreeService:
             "sire_id": sire_id,
             "dam_id": dam_id,
             "generation": generation,
-            "inbreeding": inbreeding
+            "inbreeding": inbreeding,
         }
 
     async def _calculate_inbreeding(self, germplasm_id: int) -> float:
@@ -263,27 +257,23 @@ class PedigreeService:
         F(i) = A(sire, dam) / 2
         """
         # 1. Fetch all ancestors using recursive CTE (id, depth)
-        ancestry = select(
-            Germplasm.id,
-            literal(0).label('depth')
-        ).where(Germplasm.id == germplasm_id).cte(name='ancestry', recursive=True)
+        ancestry = (
+            select(Germplasm.id, literal(0).label("depth"))
+            .where(Germplasm.id == germplasm_id)
+            .cte(name="ancestry", recursive=True)
+        )
 
         ancestry_alias = ancestry.alias("a")
         child = aliased(Germplasm)
         parent = aliased(Germplasm)
         cr = aliased(Cross)
 
-        recursive_part = select(
-            parent.id,
-            (ancestry_alias.c.depth + 1).label('depth')
-        ).select_from(
-            ancestry_alias
-        ).join(
-            child, child.id == ancestry_alias.c.id
-        ).join(
-            cr, cr.id == child.cross_id
-        ).join(
-            parent, or_(parent.id == cr.parent1_db_id, parent.id == cr.parent2_db_id)
+        recursive_part = (
+            select(parent.id, (ancestry_alias.c.depth + 1).label("depth"))
+            .select_from(ancestry_alias)
+            .join(child, child.id == ancestry_alias.c.id)
+            .join(cr, cr.id == child.cross_id)
+            .join(parent, or_(parent.id == cr.parent1_db_id, parent.id == cr.parent2_db_id))
         )
 
         ancestry = ancestry.union_all(recursive_part)
@@ -299,13 +289,11 @@ class PedigreeService:
         # 2. Fetch parent info for all ancestors
         ancestor_ids = list({row.id for row in ancestor_data})
 
-        stmt_parents = select(
-            Germplasm.id,
-            Cross.parent1_db_id,
-            Cross.parent2_db_id
-        ).outerjoin(
-            Cross, Cross.id == Germplasm.cross_id
-        ).where(Germplasm.id.in_(ancestor_ids))
+        stmt_parents = (
+            select(Germplasm.id, Cross.parent1_db_id, Cross.parent2_db_id)
+            .outerjoin(Cross, Cross.id == Germplasm.cross_id)
+            .where(Germplasm.id.in_(ancestor_ids))
+        )
 
         res_parents = await self.db.execute(stmt_parents)
         parent_map = {row.id: (row.parent1_db_id, row.parent2_db_id) for row in res_parents.all()}
@@ -357,19 +345,33 @@ class PedigreeService:
         # Return F of target (germplasm_id)
         return round(get_A(germplasm_id, germplasm_id) - 1.0, 6)
 
-    async def get_individuals(self, generation: int | None = None, page: int = 0, page_size: int = 1000, organization_id: int = 1) -> tuple[list[dict], int]:
+    async def get_individuals(
+        self,
+        generation: int | None = None,
+        page: int = 0,
+        page_size: int = 1000,
+        organization_id: int = 1,
+    ) -> tuple[list[dict], int]:
         # Fetch count
         count_stmt = select(Germplasm).where(Germplasm.organization_id == organization_id)
         # If generation filtering was implemented, we would add it here. Currently it is placeholder in model.
 
         count_res = await self.db.execute(count_stmt)
-        total_count = len(count_res.scalars().all()) # Efficient count in SQL would be better: select(func.count())...
+        total_count = len(
+            count_res.scalars().all()
+        )  # Efficient count in SQL would be better: select(func.count())...
 
         # Fetch page
-        stmt = select(Germplasm).options(
-            selectinload(Germplasm.cross).selectinload(Cross.parent1),
-            selectinload(Germplasm.cross).selectinload(Cross.parent2)
-        ).where(Germplasm.organization_id == organization_id).limit(page_size).offset(page * page_size)
+        stmt = (
+            select(Germplasm)
+            .options(
+                selectinload(Germplasm.cross).selectinload(Cross.parent1),
+                selectinload(Germplasm.cross).selectinload(Cross.parent2),
+            )
+            .where(Germplasm.organization_id == organization_id)
+            .limit(page_size)
+            .offset(page * page_size)
+        )
 
         result = await self.db.execute(stmt)
         germplasms = result.scalars().all()
@@ -385,17 +387,21 @@ class PedigreeService:
             if g.cross and g.cross.parent2:
                 dam_id = self._germplasm_public_id(g.cross.parent2)
 
-            data.append({
-                "id": individual_key,
-                "sire_id": sire_id,
-                "dam_id": dam_id,
-                "generation": 0,
-                "inbreeding": 0
-            })
+            data.append(
+                {
+                    "id": individual_key,
+                    "sire_id": sire_id,
+                    "dam_id": dam_id,
+                    "generation": 0,
+                    "inbreeding": 0,
+                }
+            )
 
         return data, total_count
 
-    async def get_pedigree_graph(self, germplasm_id: str, depth: int = 2, organization_id: int = 1) -> dict[str, list[dict[str, Any]]]:
+    async def get_pedigree_graph(
+        self, germplasm_id: str, depth: int = 2, organization_id: int = 1
+    ) -> dict[str, list[dict[str, Any]]]:
         """
         Build a pedigree graph around a central germplasm node and format it
         for Cytoscape ({"nodes": [], "edges": []}).
@@ -404,16 +410,20 @@ class PedigreeService:
             depth = 0
 
         # Step 1: Fetch central node
-        root_stmt = select(Germplasm).options(
-            selectinload(Germplasm.cross).selectinload(Cross.parent1),
-            selectinload(Germplasm.cross).selectinload(Cross.parent2),
-        ).where(
-            and_(
-                Germplasm.organization_id == organization_id,
-                or_(
-                    Germplasm.germplasm_db_id == germplasm_id,
-                    Germplasm.germplasm_name == germplasm_id,
-                ),
+        root_stmt = (
+            select(Germplasm)
+            .options(
+                selectinload(Germplasm.cross).selectinload(Cross.parent1),
+                selectinload(Germplasm.cross).selectinload(Cross.parent2),
+            )
+            .where(
+                and_(
+                    Germplasm.organization_id == organization_id,
+                    or_(
+                        Germplasm.germplasm_db_id == germplasm_id,
+                        Germplasm.germplasm_name == germplasm_id,
+                    ),
+                )
             )
         )
         root_res = await self.db.execute(root_stmt)
@@ -477,16 +487,21 @@ class PedigreeService:
             if curr_depth >= depth:
                 continue
 
-            child_stmt = select(Germplasm).options(
-                selectinload(Germplasm.cross).selectinload(Cross.parent1),
-                selectinload(Germplasm.cross).selectinload(Cross.parent2),
-            ).join(Cross, Germplasm.cross_id == Cross.id).where(
-                and_(
-                    Germplasm.organization_id == organization_id,
-                    or_(
-                        Cross.parent1_db_id == current.id,
-                        Cross.parent2_db_id == current.id,
-                    ),
+            child_stmt = (
+                select(Germplasm)
+                .options(
+                    selectinload(Germplasm.cross).selectinload(Cross.parent1),
+                    selectinload(Germplasm.cross).selectinload(Cross.parent2),
+                )
+                .join(Cross, Germplasm.cross_id == Cross.id)
+                .where(
+                    and_(
+                        Germplasm.organization_id == organization_id,
+                        or_(
+                            Cross.parent1_db_id == current.id,
+                            Cross.parent2_db_id == current.id,
+                        ),
+                    )
                 )
             )
             child_res = await self.db.execute(child_stmt)
@@ -497,11 +512,15 @@ class PedigreeService:
                 if child_node_id:
                     if child.cross and child.cross.parent1:
                         if child.cross.parent1.id == child.id:
-                            raise RuntimeError("Circular pedigree dependency detected (self-parent)")
+                            raise RuntimeError(
+                                "Circular pedigree dependency detected (self-parent)"
+                            )
                         edge_set.add((_node_id(child.cross.parent1), child_node_id))
                     if child.cross and child.cross.parent2:
                         if child.cross.parent2.id == child.id:
-                            raise RuntimeError("Circular pedigree dependency detected (self-parent)")
+                            raise RuntimeError(
+                                "Circular pedigree dependency detected (self-parent)"
+                            )
                         edge_set.add((_node_id(child.cross.parent2), child_node_id))
                 if child.id not in visited_descendants:
                     descendant_queue.append((child, curr_depth + 1))
@@ -518,7 +537,9 @@ class PedigreeService:
             ],
         }
 
-    async def get_ancestors(self, individual_id: str, max_generations: int = 5, organization_id: int = 1) -> dict:
+    async def get_ancestors(
+        self, individual_id: str, max_generations: int = 5, organization_id: int = 1
+    ) -> dict:
         """
         Trace ancestors using Recursive CTE for efficient retrieval.
         Relation: Germplasm (Child) -> Cross -> Germplasm (Parent)
@@ -533,11 +554,11 @@ class PedigreeService:
                 or_(
                     Germplasm.germplasm_db_id == individual_id,
                     Germplasm.germplasm_name == individual_id,
-                )
+                ),
             )
         )
         result = await self.db.execute(stmt)
-        start_node = result.first() # (id, cross_id)
+        start_node = result.first()  # (id, cross_id)
 
         if not start_node:
             return {"error": f"Individual {individual_id} not found", "ancestors": []}
@@ -549,13 +570,17 @@ class PedigreeService:
 
         # Base case: The starting individual
         # We select: id, cross_id, generation, path (for tracking)
-        hierarchy = select(
-            Germplasm.id,
-            Germplasm.germplasm_db_id,
-            Germplasm.germplasm_name,
-            Germplasm.cross_id,
-            literal(0).label('generation')
-        ).where(Germplasm.id == start_id).cte(name="ancestral_tree", recursive=True)
+        hierarchy = (
+            select(
+                Germplasm.id,
+                Germplasm.germplasm_db_id,
+                Germplasm.germplasm_name,
+                Germplasm.cross_id,
+                literal(0).label("generation"),
+            )
+            .where(Germplasm.id == start_id)
+            .cte(name="ancestral_tree", recursive=True)
+        )
 
         # Recursive part: Find parents of individuals in the hierarchy
         # Logic:
@@ -565,21 +590,22 @@ class PedigreeService:
         parent_germplasm = aliased(Germplasm)
         c = aliased(Cross)
 
-        recursive_stmt = select(
-            parent_germplasm.id,
-            parent_germplasm.germplasm_db_id,
-            parent_germplasm.germplasm_name,
-            parent_germplasm.cross_id,
-            (hierarchy.c.generation + 1).label('generation')
-        ).select_from(hierarchy).join(
-            c, c.id == hierarchy.c.cross_id
-        ).join(
-            parent_germplasm,
-            or_(
-                parent_germplasm.id == c.parent1_db_id,
-                parent_germplasm.id == c.parent2_db_id
+        recursive_stmt = (
+            select(
+                parent_germplasm.id,
+                parent_germplasm.germplasm_db_id,
+                parent_germplasm.germplasm_name,
+                parent_germplasm.cross_id,
+                (hierarchy.c.generation + 1).label("generation"),
             )
-        ).where(hierarchy.c.generation < max_generations)
+            .select_from(hierarchy)
+            .join(c, c.id == hierarchy.c.cross_id)
+            .join(
+                parent_germplasm,
+                or_(parent_germplasm.id == c.parent1_db_id, parent_germplasm.id == c.parent2_db_id),
+            )
+            .where(hierarchy.c.generation < max_generations)
+        )
 
         # Combine
         combined_cte = hierarchy.union_all(recursive_stmt)
@@ -594,31 +620,29 @@ class PedigreeService:
         # The CTE gives us the nodes. We need to know the edges (parents) for each node to reconstruct the tree.
         # We can fetch all these individuals and their parents.
 
-        ancestor_ids = {
-            row.germplasm_db_id or row.germplasm_name or str(row.id)
-            for row in rows
-        }
+        ancestor_ids = {row.germplasm_db_id or row.germplasm_name or str(row.id) for row in rows}
         ancestor_ids.add(individual_id)
 
         # Fetch detailed info for all involved individuals (to get sire/dam)
         # We can reuse get_individual or just query in bulk
-        stmt_details = select(Germplasm).options(
-            selectinload(Germplasm.cross).selectinload(Cross.parent1),
-            selectinload(Germplasm.cross).selectinload(Cross.parent2)
-        ).where(
-            and_(
-                Germplasm.organization_id == organization_id,
-                or_(
-                    Germplasm.germplasm_db_id.in_(ancestor_ids),
-                    Germplasm.germplasm_name.in_(ancestor_ids),
+        stmt_details = (
+            select(Germplasm)
+            .options(
+                selectinload(Germplasm.cross).selectinload(Cross.parent1),
+                selectinload(Germplasm.cross).selectinload(Cross.parent2),
+            )
+            .where(
+                and_(
+                    Germplasm.organization_id == organization_id,
+                    or_(
+                        Germplasm.germplasm_db_id.in_(ancestor_ids),
+                        Germplasm.germplasm_name.in_(ancestor_ids),
+                    ),
                 )
             )
         )
         res_details = await self.db.execute(stmt_details)
-        details_map = {
-            self._germplasm_public_id(g): g
-            for g in res_details.scalars().all()
-        }
+        details_map = {self._germplasm_public_id(g): g for g in res_details.scalars().all()}
 
         # Build Tree Function
         def build_tree(curr_id: str, current_depth: int) -> dict | None:
@@ -632,8 +656,8 @@ class PedigreeService:
             node = {
                 "id": self._germplasm_public_id(g),
                 "name": self._germplasm_label(g),
-                "generation": current_depth, # Relative to start
-                "type": "germplasm" # Frontend expects this
+                "generation": current_depth,  # Relative to start
+                "type": "germplasm",  # Frontend expects this
             }
 
             # Find parents
@@ -662,11 +686,13 @@ class PedigreeService:
             "individual_id": individual_id,
             "n_ancestors": len(ancestors_set),
             "ancestors": list(ancestors_set),
-            "tree": tree_root, # Nested structure
+            "tree": tree_root,  # Nested structure
             # "tree_flat": tree_nodes # Optional: keep if helpful debugging
         }
 
-    async def get_descendants(self, individual_id: str, max_generations: int = 3, organization_id: int = 1) -> dict:
+    async def get_descendants(
+        self, individual_id: str, max_generations: int = 3, organization_id: int = 1
+    ) -> dict:
         # This is harder without a parent->child index.
         # We need to find all crosses where parent1 or parent2 is the individual.
 
@@ -680,7 +706,7 @@ class PedigreeService:
             stmt_g = select(Germplasm.id).where(
                 and_(
                     Germplasm.organization_id == organization_id,
-                    Germplasm.germplasm_db_id == curr_id
+                    Germplasm.germplasm_db_id == curr_id,
                 )
             )
             res_g = await self.db.execute(stmt_g)
@@ -691,10 +717,7 @@ class PedigreeService:
 
             # Find crosses where this germplasm is a parent
             stmt_c = select(Cross.id).where(
-                or_(
-                    Cross.parent1_db_id == g_id,
-                    Cross.parent2_db_id == g_id
-                )
+                or_(Cross.parent1_db_id == g_id, Cross.parent2_db_id == g_id)
             )
             res_c = await self.db.execute(stmt_c)
             cross_ids = res_c.scalars().all()
@@ -717,7 +740,7 @@ class PedigreeService:
         return {
             "individual_id": individual_id,
             "n_descendants": len(descendants_set),
-            "descendants": list(descendants_set)
+            "descendants": list(descendants_set),
         }
 
     async def calculate_coancestry(self, id1: str, id2: str, organization_id: int = 1) -> dict:
@@ -731,7 +754,7 @@ class PedigreeService:
                 "individual_1": id1,
                 "individual_2": id2,
                 "coancestry": 0.5,
-                "relationship": "Same individual"
+                "relationship": "Same individual",
             }
 
         # Get immediate parents
@@ -739,32 +762,35 @@ class PedigreeService:
         ind2 = await self.get_individual(id2, organization_id)
 
         if not ind1 or not ind2:
-             return {
+            return {
                 "individual_1": id1,
                 "individual_2": id2,
                 "coancestry": 0.0,
-                "relationship": "Unknown"
+                "relationship": "Unknown",
             }
 
         # Basic check for Parent-Child
         is_parent_child = (
-            ind1["sire_id"] == id2 or ind1["dam_id"] == id2 or
-            ind2["sire_id"] == id1 or ind2["dam_id"] == id1
+            ind1["sire_id"] == id2
+            or ind1["dam_id"] == id2
+            or ind2["sire_id"] == id1
+            or ind2["dam_id"] == id1
         )
 
         if is_parent_child:
-             return {
+            return {
                 "individual_1": id1,
                 "individual_2": id2,
                 "coancestry": 0.25,
-                "relationship": "Parent-Offspring"
+                "relationship": "Parent-Offspring",
             }
 
         # Basic check for Full Siblings
         is_full_sibs = (
-            ind1["sire_id"] and ind1["dam_id"] and
-            ind1["sire_id"] == ind2["sire_id"] and
-            ind1["dam_id"] == ind2["dam_id"]
+            ind1["sire_id"]
+            and ind1["dam_id"]
+            and ind1["sire_id"] == ind2["sire_id"]
+            and ind1["dam_id"] == ind2["dam_id"]
         )
 
         if is_full_sibs:
@@ -772,12 +798,12 @@ class PedigreeService:
                 "individual_1": id1,
                 "individual_2": id2,
                 "coancestry": 0.25,
-                "relationship": "Full Siblings"
+                "relationship": "Full Siblings",
             }
 
         return {
             "individual_1": id1,
             "individual_2": id2,
             "coancestry": 0.0,
-            "relationship": "Unrelated (or calculation too complex)"
+            "relationship": "Unrelated (or calculation too complex)",
         }

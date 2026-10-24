@@ -7,7 +7,7 @@ Implements all BrAPI search endpoints following the async search pattern:
 
 BrAPI v2.1 Spec: https://brapi.org/specification
 
-Production-ready: Uses Redis for search result caching with in-memory fallback.
+Legacy prototype: uses Redis for search-result caching with an in-memory fallback.
 Search results auto-expire after 30 minutes.
 """
 
@@ -19,8 +19,8 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.api.deps import get_optional_user
-from app.middleware.tenant_context import get_tenant_db
+from brain.shared import get_optional_user
+from brain.shared import get_tenant_db
 from app.models.core import List as ListModel
 from app.models.core import Location, Program, Study, Trial
 
@@ -1086,7 +1086,7 @@ async def search_pedigree(
         # Parse pedigree string to extract parent information
         parents = []
         if germ.pedigree and '/' in germ.pedigree:
-            # Simple pedigree parsing - in production, use more sophisticated parser
+            # Legacy prototype parser; promotion requires a validated pedigree grammar.
             parent_parts = germ.pedigree.split('/')
             if len(parent_parts) >= 2:
                 parents = [

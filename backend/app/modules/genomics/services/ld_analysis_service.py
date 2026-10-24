@@ -2,8 +2,8 @@ import math
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.schemas.ld import LDDecayPoint, LDPair
 from app.modules.genomics.services.genotyping_service import genotyping_service
+from app.schemas.ld import LDDecayPoint, LDPair
 
 
 class LDAnalysisService:
@@ -33,7 +33,7 @@ class LDAnalysisService:
             return 0.0
 
         cov = sum((x[i] - mean1) * (y[i] - mean2) for i in range(n_valid))
-        r2 = (cov ** 2) / (var1 * var2)
+        r2 = (cov**2) / (var1 * var2)
         return r2
 
     def calculate_pairwise_ld(
@@ -41,7 +41,7 @@ class LDAnalysisService:
         genotypes: list[list[int]],
         positions: list[int],
         marker_names: list[str],
-        window_size: int = 100
+        window_size: int = 100,
     ) -> tuple[list[LDPair], list[list[float]]]:
         """
         Calculate pairwise LD for a region.
@@ -60,13 +60,15 @@ class LDAnalysisService:
                 matrix[j][i] = r2
 
                 dist = abs(positions[i] - positions[j])
-                pairs.append(LDPair(
-                    marker1=marker_names[i],
-                    marker2=marker_names[j],
-                    distance=dist,
-                    r2=r2,
-                    d_prime=math.sqrt(r2) # Approximate/Placeholder for D'
-                ))
+                pairs.append(
+                    LDPair(
+                        marker1=marker_names[i],
+                        marker2=marker_names[j],
+                        distance=dist,
+                        r2=r2,
+                        d_prime=math.sqrt(r2),  # Approximate/Placeholder for D'
+                    )
+                )
 
         # Sort pairs by r2 descending
         pairs.sort(key=lambda x: x.r2, reverse=True)
@@ -77,13 +79,13 @@ class LDAnalysisService:
         genotypes: list[list[int]],
         positions: list[int],
         max_dist: int = 100000,
-        bin_size: int = 1000
+        bin_size: int = 1000,
     ) -> list[LDDecayPoint]:
         """
         Calculate LD decay.
         """
         n_markers = len(genotypes)
-        bins = {} # bin_start -> [sum_r2, count]
+        bins = {}  # bin_start -> [sum_r2, count]
 
         for i in range(n_markers):
             # Limit inner loop to avoid O(N^2) on large sets if needed, but for decay we usually check pairs within max_dist
@@ -91,7 +93,7 @@ class LDAnalysisService:
             for j in range(i + 1, n_markers):
                 dist = abs(positions[i] - positions[j])
                 if dist > max_dist:
-                    continue # Assuming sorted
+                    continue  # Assuming sorted
 
                 r2 = self.calculate_r2(genotypes[i], genotypes[j])
 
@@ -105,21 +107,27 @@ class LDAnalysisService:
         decay_points = []
         for bin_start in sorted(bins.keys()):
             total_r2, count = bins[bin_start]
-            decay_points.append(LDDecayPoint(
-                distance=bin_start,
-                mean_r2=total_r2 / count if count > 0 else 0,
-                pair_count=count
-            ))
+            decay_points.append(
+                LDDecayPoint(
+                    distance=bin_start,
+                    mean_r2=total_r2 / count if count > 0 else 0,
+                    pair_count=count,
+                )
+            )
 
         return decay_points
 
-    async def get_genotype_matrix(self, db: AsyncSession, variant_set_id: str) -> tuple[list[list[int]], list[str], list[int], int]:
+    async def get_genotype_matrix(
+        self, db: AsyncSession, variant_set_id: str
+    ) -> tuple[list[list[int]], list[str], list[int], int]:
         """
         Fetch genotype data and convert to matrix.
         Returns: (genotypes (markers x samples), marker_names, positions, sample_count)
         """
         # Fetch variants
-        variants, _ = await genotyping_service.list_variants(db, variant_set_db_id=variant_set_id, page_size=1000)
+        variants, _ = await genotyping_service.list_variants(
+            db, variant_set_db_id=variant_set_id, page_size=1000
+        )
 
         if not variants:
             return [], [], [], 0
@@ -132,7 +140,9 @@ class LDAnalysisService:
         variant_ids = [v.variant_db_id for v in variants]
 
         # Fetch calls
-        calls, _ = await genotyping_service.list_calls(db, variant_set_db_id=variant_set_id, page_size=10000)
+        calls, _ = await genotyping_service.list_calls(
+            db, variant_set_db_id=variant_set_id, page_size=10000
+        )
 
         if not calls:
             return [], marker_names, positions, 0
@@ -178,5 +188,6 @@ class LDAnalysisService:
                     matrix[v_idx][s_idx] = val
 
         return matrix, marker_names, positions, n_samples
+
 
 ld_service = LDAnalysisService()

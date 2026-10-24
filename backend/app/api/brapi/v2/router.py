@@ -58,7 +58,7 @@ from app.api.brapi.v2 import (
 # Extensions
 from app.api.brapi.v2.extensions import iot as brapi_iot
 
-from app.api.deps import get_current_user
+from brain.shared import get_current_user
 
 
 brapi_v2_router = APIRouter(tags=["BrAPI v2.1"], dependencies=[Depends(get_current_user)])
