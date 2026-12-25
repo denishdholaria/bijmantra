@@ -169,7 +169,7 @@ Violations of this Policy are considered **non-curable breaches**.
 You must:
 
 * Cease all use immediately
-* Destroy all copies
+* Delete unauthorized copies subject to the retention exceptions in LICENSE
 * Stop all distribution and services
 
 ---
@@ -231,7 +231,7 @@ Core prohibitions will not be weakened.
 The applicable LICENSE and signed agreements control in the event of conflict. Updates apply prospectively to materials governed by the updated terms; previously validly granted rights are unaffected.
 
 * Compliance is required for all granted rights
-* No separate agreement may override these prohibitions
+* No agreement authorizes unlawful activity; any contractual variation must be expressly documented and consistent with applicable law.
 
 ---
 
@@ -259,6 +259,5 @@ Denish Dholaria
 
 ---
 
-**Document Version:** 5.0
-**Effective Date:** April 20, 2026
-**Last Updated:** April 2026
+**Document Version:** 5.1
+**Effective Date:** Upon publication on the official default branch.
