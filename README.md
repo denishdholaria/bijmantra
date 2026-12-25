@@ -40,6 +40,8 @@
 
 ## Licensing and Collaboration Policy
 
+BijMantra is commercial source-available, not open-source software. The [LICENSE](LICENSE) permits limited private, isolated technical evaluation and responsible security research. All operational use requires a separate written agreement. No automatic free tier applies.
+
 * Organizations are welcome to enter into legal licensing agreements with BijMantra. We remain open to collaboration and negotiation where appropriate.
 
 * BijMantra does not grant rights to represent deployments as the official BijMantra project, nor to use the BijMantra name, logo, or branding in ways that may cause confusion regarding origin or affiliation.
@@ -170,6 +172,8 @@ Refactoring is treated as necessary system maturation rather than instability.
 
 # Quick Start
 
+These instructions are solely for authorized private, isolated technical evaluation under Section 5 of the [LICENSE](LICENSE), or use under a separate written agreement. Use synthetic data and do not expose the development stack to third parties.
+
 > Uses Podman (rootless, daemonless). Docker-compatible commands are supported.
 
 ## Simple Setup
@@ -281,7 +285,7 @@ BijMantra welcomes contributors across both engineering and agricultural science
 * Star the repository
 * Report issues
 * Improve documentation
-* Submit bug fixes
+* Discuss proposed bug fixes with the maintainer; substantive contributions require an executed [Contributor License Agreement](CLA.md).
 
 ## Engineering Areas
 
@@ -331,7 +335,15 @@ See:
 * metrics.json
 * CONTRIBUTING.md
 * ETHICAL_USE_POLICY.md
-* COMMERCIAL_LICENSE.md
+* [COMMERCIAL_LICENSE.md](COMMERCIAL_LICENSE.md)
+* [SECURITY.md](SECURITY.md)
+* [FUNDING.md](FUNDING.md)
+* [CLA.md](CLA.md)
+* [NOTICE.md](NOTICE.md)
+* [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)
+* [TRADEMARK.md](TRADEMARK.md)
+* [GOVERNANCE.md](GOVERNANCE.md)
+* [DISCLAIMER.md](DISCLAIMER.md)
 
 ---
 

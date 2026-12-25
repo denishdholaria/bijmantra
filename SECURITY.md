@@ -1,55 +1,29 @@
 # Security Policy
 
-## Overview
+BijMantra is a commercial source-available scientific platform under active development. It is pre-production software; security controls and scientific functionality may be incomplete or unverified.
 
-Bijmantra implements the AshtaStambha security framework — Pillars of Protection designed for agricultural research environments.
+## Supported versions
 
-🌐 **Website:** [bijmantra.org](https://bijmantra.org)
+Security fixes target the latest development version on a best-effort basis. No fixed support period, response deadline or production security assurance is offered.
 
-## Security Features
+## Reporting vulnerabilities
 
-- Multi-layer threat detection and response
-- Self-healing infrastructure
-- Adaptive security posture management
-- Comprehensive audit logging
-- OWASP-compliant security headers
-- JWT-based authentication with RBAC
+Do not publish unresolved vulnerabilities in public issues or discussions. Use [private vulnerability reporting](https://github.com/denishdholaria/bijmantra/security/advisories/new) if enabled, or contact hello@bijmantra.org privately with the subject "Security vulnerability". Include affected commit, reproduction steps, impact and redacted evidence. Do not send credentials or confidential research records.
 
-## Supported Versions
+## Responsible research
 
-| Version | Supported |
-| ------- | --------- |
-| 1.x     | ✅ Active |
+Section 5 of [LICENSE](LICENSE) permits isolated technical evaluation and responsible security research within its stated limits. Use synthetic data, minimize impact, and do not test live or third-party systems without authorization. Coordinate disclosure with the maintainer.
 
-## Reporting a Vulnerability
+## Security objectives
 
-We take security seriously. If you discover a vulnerability:
+- Authentication, server-side authorization, least privilege and fail-closed behavior.
+- Tenant isolation across databases, interfaces, jobs, exports and artificial intelligence (AI) tools.
+- Scientific data integrity, provenance and reproducibility.
+- Protection of germplasm, pedigrees, genomic records and proprietary research.
+- Restricted REEVU permissions, prompt-injection defenses and controlled tool execution.
+- Secure device identity, telemetry validation and communications.
+- Secret management, dependency monitoring, release integrity and security regression testing.
 
-1. **Do NOT** open a public issue
-2. Email details to the maintainers privately to security@bijmantra.org
-3. Include:
-   - Description of the vulnerability
-   - Steps to reproduce
-   - Potential impact
-   - Any suggested fixes
+These are development objectives, not verified implementation claims. Do not rely on development builds for critical operations or sensitive data. Any operational deployment requires a separate written agreement.
 
-We will acknowledge receipt within 48 hours and provide a detailed response within 7 days.
-
-## Security Best Practices for Deployment
-
-1. **Environment Variables**: Never commit secrets to version control
-2. **HTTPS**: Always use TLS in production (Caddy provides auto-TLS)
-3. **Database**: Enable Row-Level Security in PostgreSQL
-4. **Redis**: Use authentication and TLS for Redis connections
-5. **Updates**: Keep all dependencies updated
-
-## Compliance
-
-- OWASP Security Headers
-- JWT Best Practices (RS256, short-lived tokens)
-- Role-Based Access Control (RBAC)
-- Audit Logging for compliance requirements
-
----
-
-— Built to protect agricultural research for generations to come.*
+Website: https://bijmantra.org

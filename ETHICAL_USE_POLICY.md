@@ -9,14 +9,14 @@ Development supported by Solar Agrotech Private Limited.
 
 ## LEGAL STATUS
 
-This Ethical Use Policy is a **binding component of the BijMantra License**.
+This policy supplements Section 14 of the [BijMantra Commercial Source License](LICENSE) to the extent consistent with that license and applicable signed agreements. It does not independently grant usage rights.
 
 * All rights to use, modify, distribute, or deploy the Software are **granted conditionally**, subject to compliance with this Policy
 * **Any violation of this Policy constitutes a material breach of the license and results in immediate termination of all rights**
 
 This Policy applies to:
 
-* Open-source/source-available usage
+* Source-available evaluation and separately authorized usage
 * Commercial licensing
 * Internal and external deployments
 * Direct and indirect use of the Software
@@ -169,7 +169,7 @@ Violations of this Policy are considered **non-curable breaches**.
 You must:
 
 * Cease all use immediately
-* Destroy all copies
+* Delete unauthorized copies subject to the retention exceptions in LICENSE
 * Stop all distribution and services
 
 ---
@@ -197,7 +197,7 @@ Violations may be publicly disclosed to:
 
 ## 6. PERMITTED USES
 
-The following uses are permitted:
+The following activities may be ethically acceptable, but require the applicable permission under LICENSE; this list does not grant operational use rights:
 
 * Conventional plant breeding
 * Genomics and biotechnology (non-GURT)
@@ -228,10 +228,10 @@ Core prohibitions will not be weakened.
 
 ## 9. RELATIONSHIP TO LICENSE
 
-This Policy is an **integral part of the BijMantra License**.
+The applicable LICENSE and signed agreements control in the event of conflict. Updates apply prospectively to materials governed by the updated terms; previously validly granted rights are unaffected.
 
 * Compliance is required for all granted rights
-* No separate agreement may override these prohibitions
+* No agreement authorizes unlawful activity; any contractual variation must be expressly documented and consistent with applicable law.
 
 ---
 
@@ -259,6 +259,5 @@ Denish Dholaria
 
 ---
 
-**Document Version:** 5.0
-**Effective Date:** April 20, 2026
-**Last Updated:** April 2026
+**Document Version:** 5.1
+**Effective Date:** Upon publication on the official default branch.
