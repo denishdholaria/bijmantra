@@ -12,6 +12,10 @@ If you want to build systems that integrate science, data, and AI — you are in
 
 ---
 
+## Licensing and contribution permissions
+
+BijMantra is commercial source-available, not open-source. Obtain maintainer approval before preparing substantive contributions beyond the limited evaluation rights in [LICENSE](LICENSE). Substantive contributions require an executed [Contributor License Agreement (CLA)](CLA.md) before incorporation. Do not submit confidential data or third-party materials without authorization. Report vulnerabilities privately under [SECURITY.md](SECURITY.md).
+
 ## 1. What Makes BijMantra Different
 
 Most agricultural software:
@@ -227,7 +231,7 @@ This project may frustrate contributors who want:
 
 > **Docker users**: BijMantra uses **Podman** (rootless, daemonless). Commands are identical — use `podman` instead of `docker`. See [Architecture](docs/ARCHITECTURE.md#container-runtime-podman) for the rationale.
 
-1. **Fork the repo** and create your branch from `main`
+1. **Obtain maintainer approval**, then fork the repo and create your branch from the current designated development branch
 2. **Read the active workflow surfaces**: `AGENTS.md`, `.github/copilot-instructions.md`, and `metrics.json`
 3. **Make your changes** following our coding standards
 4. **Add tests** if you've added code that should be tested
@@ -300,29 +304,9 @@ This project and everyone participating in it is governed by our [Code of Conduc
 
 ---
 
-## 💰 Financial Support — Science Can't Wait
+## Financial Support
 
-> *"Philanthropic support provides the stability needed to train—and retain—top-caliber scientists... and the flexibility to pursue bold, early-stage ideas that often fall outside traditional funding mechanisms."*
-
-**BijMantra is building affordable tools for plant breeders worldwide.** Your financial support directly accelerates the development of climate-resilient crop varieties for 500 million smallholder farmers.
-
-### How to Support
-
-| Platform | Link | Best For |
-|----------|------|----------|
-| **GitHub Sponsors** | [Sponsor @denishdholaria](https://github.com/sponsors/denishdholaria) | Recurring monthly support |
-| **Open Collective** | [opencollective.com/bijmantra](https://opencollective.com/bijmantra) | Transparent, tax-deductible |
-| **Direct Contact** | [hello@bijmantra.org](mailto:hello@bijmantra.org) | Institutional partnerships |
-
-### For Institutions & Foundations
-
-We welcome partnerships with:
-- **Philanthropic Foundations** (Gates Foundation, Rockefeller, etc.)
-- **CGIAR Centers** (IRRI, CIMMYT, ICRISAT, etc.)
-- **Government Agencies** (USAID, DFID, GIZ, etc.)
-- **Universities** with plant breeding programs
-
-📄 **See [FUNDING.md](FUNDING.md)** for detailed funding tiers and use of funds.
+See [FUNDING.md](FUNDING.md) for funding and partnership enquiries. Funding does not automatically grant software usage rights, and no tax-deductibility claim is made.
 
 ---
 
@@ -349,7 +333,7 @@ BijMantra is a large project (1,370+ endpoints, 221 pages) maintained by a solo 
 
 | Report This | Don't Report This |
 |-------------|-------------------|
-| Page marked "Functional" but API returns errors | Typos (fix directly via PR) |
+| Page marked "Functional" but API returns errors | Typos (propose a correction through the approved contribution process) |
 | Endpoint count mismatch | Formatting issues |
 | Backend returns hardcoded data but docs say "database-connected" | Style preferences |
 | Feature documented but not implemented | Suggestions (use Discussions) |
@@ -362,7 +346,7 @@ BijMantra is a large project (1,370+ endpoints, 221 pages) maintained by a solo 
    - What the documentation says
    - What you observed (with evidence)
    - Steps to reproduce
-3. **We respond within 48 hours**
+3. **Reports are reviewed on a best-effort basis.**
 
 ### Why This Matters
 
@@ -381,4 +365,3 @@ Welcome to the project.
 
 **Thank you for contributing to BijMantra!** 🙏
 
-[![Sponsor](https://img.shields.io/badge/💖_Sponsor-GitHub_Sponsors-ea4aaa?style=for-the-badge)](https://github.com/sponsors/denishdholaria)
