@@ -6,7 +6,7 @@
 
 > **UNDER DEVELOPMENT**
 
-AuMaatiKaaya is the active production-track development workspace for BijMantra. It contains a capability-first Rust backend and a React/TypeScript frontend prototype.
+AuMaatiKaaya is the active-track development workspace for BijMantra. It contains a capability-first Rust backend and a React/TypeScript frontend prototype.
 
 The repository is under active development. Passing builds and tests are not a production-readiness claim. Backend authorization, tenant boundaries, migrations, persistence, and deployment configuration must be reviewed for each release.
 
