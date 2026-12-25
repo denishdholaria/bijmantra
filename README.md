@@ -1,19 +1,20 @@
 # Merry Christmas! 
 
+---
+
 # BijMantra / AuMaatiKaaya
 
 > **UNDER DEVELOPMENT**
 
-AuMaatiKaaya is the active-track development workspace for BijMantra. It contains a capability-first Rust backend and a React/TypeScript frontend prototype.
+AuMaatiKaaya is the active production-track development workspace for BijMantra. It contains a capability-first Rust backend and a React/TypeScript frontend prototype.
 
 The repository is under active development. Passing builds and tests are not a production-readiness claim. Backend authorization, tenant boundaries, migrations, persistence, and deployment configuration must be reviewed for each release.
 
 ## Repository layout
 
 - [`aum-backend/`](aum-backend/) - Rust workspace for capabilities and shared infrastructure.
-  - `capabilities/` - domain capability implementations.
+  - `capabilities/` - domain capability implementations, with migrations in each owning crate's `migrations/` directory.
   - `hrleem/` - cross-cutting infrastructure and runtime wiring.
-  - `migrations/` - shared PostgreSQL migrations.
   - `tools/` - workspace validation and schema tools.
 - [`aum-frontend/`](aum-frontend/) - React/TypeScript frontend prototype built with Bun and Vite.
 - [`docs/`](docs/) - architecture, operations, API, and development documentation.
@@ -35,7 +36,7 @@ See [`AGENTS.md`](AGENTS.md) for repository engineering rules and [`docs/enginee
 ## Prerequisites
 
 - Rust toolchain
-- Bun 1.4.2 or compatible
+- Bun 1.4.2, as pinned by `aum-frontend/package.json`
 - PostgreSQL, or an existing Podman container with PostgreSQL
 - Bash, Python 3, curl, `flock`, `setsid`, `tail`, and `grep`
 
@@ -62,6 +63,8 @@ Start the backend and frontend. The launcher uses an existing PostgreSQL contain
 ```bash
 ./start.sh
 ```
+
+PostgreSQL startup requires separate `DATABASE_URL` and `WORKER_DATABASE_URL` values for the API and search-worker roles. Configure both through `.env.dev` or exported environment variables before using `./start.sh`.
 
 The default development endpoints are:
 
@@ -97,7 +100,7 @@ bun install
 bun run dev
 ```
 
-Configure `DATABASE_URL`, `WORKER_DATABASE_URL`, `JWT_SECRET`, and `AUM_ENV=development` for manual backend startup. See [`aum-backend/README.md`](aum-backend/README.md) and [`docs/developer-onboarding.md`](docs/developer-onboarding.md).
+Configure `DATABASE_URL`, `WORKER_DATABASE_URL`, `JWT_SECRET`, `AUM_ENV=development`, and `AUM_AUTH_MODE=local` for manual backend startup. See [`aum-backend/README.md`](aum-backend/README.md) and [`docs/developer-onboarding.md`](docs/developer-onboarding.md).
 
 ## Validation
 
