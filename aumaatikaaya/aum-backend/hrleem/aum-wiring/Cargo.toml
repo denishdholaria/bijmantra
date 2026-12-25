@@ -1,0 +1,69 @@
+[package]
+name = "aum-wiring"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "aum-wiring"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[features]
+default = []
+neo4j = ["dep:neo4rs"]
+
+[dependencies]
+aum-contracts.workspace = true
+aum-germplasm.workspace = true
+aum-reevu.workspace = true
+aum-search.workspace = true
+aum-research.workspace = true
+aum-regulatory.workspace = true
+aum-monitoring.workspace = true
+aum-marketplace.workspace = true
+aum-ip.workspace = true
+aum-inventory.workspace = true
+aum-genomics.workspace = true
+aum-graph.workspace = true
+aum-forecasting.workspace = true
+aum-field.workspace = true
+aum-environment.workspace = true
+aum-developer.workspace = true
+aum-data.workspace = true
+aum-collaboration.workspace = true
+aum-breeding.workspace = true
+aum-ai.workspace = true
+aum-admin.workspace = true
+aum-seedbank.workspace = true
+aum-audit.workspace = true
+aum-gateway.workspace = true
+aum-compute.workspace = true
+aum-core.workspace = true
+aum-genx.workspace = true
+aum-genotyping.workspace = true
+aum-phenotyping.workspace = true
+axum.workspace = true
+tokio.workspace = true
+tower-http.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+sqlx.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+neo4rs = { version = "=0.9.0-rc.11", optional = true }
+[lib]
+name = "aum_wiring"
+path = "src/lib.rs"
+
+[dev-dependencies]
+rand.workspace = true
+rsa.workspace = true
+tokio = { workspace = true, features = ["macros","rt-multi-thread"] }
+tower = { version = "0.5", features = ["util"] }
+http-body-util = "0.1"
+jsonwebtoken = { workspace = true }
+serde.workspace = true
+serde_json.workspace = true

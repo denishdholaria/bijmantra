@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "id": "428098ab-2286-483f-a89e-926ca2d4e907",
+  "subject": "c1_germplasm_passport_and_identity.accession_identity_and_registry",
+  "check": "restart",
+  "startedAt": "2026-11-23T08:38:31.565Z",
+  "finishedAt": "2026-11-23T08:38:31.565Z",
+  "revision": "60071193230ce3a5c8377f21d70c430946bc6bb0",
+  "fingerprint": "e26b4e038d06d70dbddf84147cde8b227030d4e9cb5fe03fc4cb5813b1bb9ea7",
+  "dirty": true,
+  "outcome": "skipped",
+  "reason": "Existing restart test uses the unscoped development flow. Organization-scoped PostgreSQL restart evidence is pending."
+}

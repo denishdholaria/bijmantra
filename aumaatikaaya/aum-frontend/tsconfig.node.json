@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "skipLibCheck": true,
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "rewriteRelativeImportExtensions": true,
+    "types": ["node"],
+    "allowSyntheticDefaultImports": true
+  },
+  "include": ["vite.config.ts", "src/shared/lib/api-proxy-legacy-fallback.ts", "scripts/assurance/cli.ts", "scripts/assurance/browser.ts"]
+}

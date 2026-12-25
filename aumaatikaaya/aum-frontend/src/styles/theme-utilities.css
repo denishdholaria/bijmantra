@@ -1,0 +1,5 @@
+/**
+ * Shim — moved to @/shared/design/theme-utilities.css per §20
+ * Global design tokens belong to shared/design, app-level to app/styles.
+ */
+@import '@/shared/design/theme-utilities.css';

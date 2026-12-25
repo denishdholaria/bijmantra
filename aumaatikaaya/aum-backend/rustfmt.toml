@@ -1,0 +1,3 @@
+# Keep formatting configuration small and use stable options (BRE-001 §22.1).
+style_edition = "2024"
+max_width = 100

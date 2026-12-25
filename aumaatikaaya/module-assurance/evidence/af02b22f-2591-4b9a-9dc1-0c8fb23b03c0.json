@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "af02b22f-2591-4b9a-9dc1-0c8fb23b03c0",
+  "subject": "c1_germplasm_passport_and_identity.accession_identity_and_registry",
+  "check": "store",
+  "startedAt": "2026-11-23T08:28:46.131Z",
+  "finishedAt": "2026-11-23T08:30:41.926Z",
+  "revision": "60071193230ce3a5c8377f21d70c430946bc6bb0",
+  "fingerprint": "4b84a272f310fe3461c32cd17d7e2ac4a79dc8b587458a2cbc7bbb60e7987870",
+  "dirty": true,
+  "outcome": "passed",
+  "command": {
+    "cwd": "aum-backend",
+    "argv": [
+      "cargo",
+      "test",
+      "--locked",
+      "-p",
+      "aum-germplasm",
+      "--test",
+      "store_test"
+    ]
+  },
+  "exitCode": 0,
+  "fingerprintAfter": "4b84a272f310fe3461c32cd17d7e2ac4a79dc8b587458a2cbc7bbb60e7987870"
+}

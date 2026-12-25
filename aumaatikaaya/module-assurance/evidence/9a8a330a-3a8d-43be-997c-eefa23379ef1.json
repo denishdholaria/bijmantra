@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "id": "9a8a330a-3a8d-43be-997c-eefa23379ef1",
+  "subject": "accession-list",
+  "check": "list",
+  "startedAt": "2026-11-23T08:28:46.093Z",
+  "finishedAt": "2026-11-23T08:29:13.855Z",
+  "revision": "60071193230ce3a5c8377f21d70c430946bc6bb0",
+  "fingerprint": "a118fb98c375cbd0db8c8bb910bf610c450ce401637fa986c61b19989edb5cf5",
+  "dirty": true,
+  "outcome": "failed",
+  "command": {
+    "cwd": "aum-frontend",
+    "argv": [
+      "bun",
+      "run",
+      "test:run",
+      "src/capabilities/plant-breeding/germplasm/data/germplasmAccessions.test.ts",
+      "src/capabilities/plant-breeding/germplasm/ui/pages/GermplasmRetry.test.tsx"
+    ]
+  },
+  "exitCode": 1,
+  "fingerprintAfter": "a118fb98c375cbd0db8c8bb910bf610c450ce401637fa986c61b19989edb5cf5"
+}

@@ -1,0 +1,23 @@
+[
+  { "prefix": "/api/v2/seed-inventory/adjustments", "context": "^/api/v2/seed-inventory/adjustments(?:[/?#]|$)", "target": "http://localhost:8080" },
+  { "prefix": "/api/v2/reevu/answers", "context": "^/api/v2/reevu/answers(?:[/?#]|$)", "target": "http://localhost:8081" },
+  { "prefix": "/api/v2/germplasm/accessions", "context": "^/api/v2/germplasm/accessions(?:[/?#]|$)", "target": "http://localhost:8082" },
+  { "prefix": "/api/v2/ontology/variables", "context": "^/api/v2/ontology/variables(?:[/?#]|$)", "target": "http://localhost:8083" },
+  { "prefix": "/api/v2/ontology/traits", "context": "^/api/v2/ontology/traits(?:[/?#]|$)", "target": "http://localhost:8083" },
+  { "prefix": "/api/v2/ontology/scales", "context": "^/api/v2/ontology/scales(?:[/?#]|$)", "target": "http://localhost:8083" },
+  { "prefix": "/api/v2/ontology/methods", "context": "^/api/v2/ontology/methods(?:[/?#]|$)", "target": "http://localhost:8083" },
+  { "prefix": "/api/v2/trials/studies", "context": "^/api/v2/trials/studies(?:[/?#]|$)", "target": "http://localhost:8084" },
+  { "prefix": "/api/v2/trials/programs", "context": "^/api/v2/trials/programs(?:[/?#]|$)", "target": "http://localhost:8084" },
+  { "prefix": "/api/v2/trials/locations", "context": "^/api/v2/trials/locations(?:[/?#]|$)", "target": "http://localhost:8084" },
+  { "prefix": "/api/v2/trials/seasons", "context": "^/api/v2/trials/seasons(?:[/?#]|$)", "target": "http://localhost:8084" },
+  { "prefix": "/api/v2/trials/trials", "context": "^/api/v2/trials/trials(?:[/?#]|$)", "target": "http://localhost:8084" },
+  { "prefix": "/api/v2/phenotype/observations", "context": "^/api/v2/phenotype/observations(?:[/?#]|$)", "target": "http://localhost:8085" },
+  { "prefix": "/api/v2/phenotype/units", "context": "^/api/v2/phenotype/units(?:[/?#]|$)", "target": "http://localhost:8085" },
+  { "prefix": "/api/v2/compute/jobs", "context": "^/api/v2/compute/jobs(?:[/?#]|$)", "target": "http://localhost:8086" },
+  { "prefix": "/api/v2/breeding/selections", "context": "^/api/v2/breeding/selections(?:[/?#]|$)", "target": "http://localhost:8087" },
+  { "prefix": "/api/v2/breeding/projects", "context": "^/api/v2/breeding/projects(?:[/?#]|$)", "target": "http://localhost:8087" },
+  { "prefix": "/api/v2/breeding/crosses", "context": "^/api/v2/breeding/crosses(?:[/?#]|$)", "target": "http://localhost:8087" },
+  { "prefix": "/api/v2/breeding/pedigree-lineage", "context": "^/api/v2/breeding/pedigree-lineage(?:[/?#]|$)", "target": "http://localhost:8087" },
+  { "prefix": "/api/v2/research/promotions", "context": "^/api/v2/research/promotions(?:[/?#]|$)", "target": "http://localhost:8088" },
+  { "prefix": "/api/v2/polyglot/jobs", "context": "^/api/v2/polyglot/jobs(?:[/?#]|$)", "target": "http://localhost:8089" }
+]

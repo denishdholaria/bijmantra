@@ -1,0 +1,19 @@
+# Verification for a bounded slice
+
+Choose the lowest-cost check that proves each claim. Use adjacent test targets and verify that a command exercised the intended configuration.
+
+| Claim | Evidence |
+| --- | --- |
+| Domain and unit behavior | Focused Rust or Vitest tests for intended behavior and meaningful invalid inputs. For changes to a scientific method or interpretation, use the established [scientific traceability skill](../../../../../bijmantraOrg/.ai/skills/bijmantra-scientific-traceability.md). |
+| Runtime and interoperability | Exercise the real `aum-wiring` router, auth and mounted routes. Bind expectations to the public transport contract, including aliases and error behavior. In-memory wiring smoke tests can prove routing and shared-store behavior. |
+| Persistence, upgrade, and isolation | Run on a disposable PostgreSQL database with the intended restricted role. Verify the application's database and role separately from the fixture or assertion connection. Check database state, reuse or restart the application as needed, and test authorized and unauthorized access. Seed representative existing rows when claiming migration compatibility. Read the test's environment requirements and `#[ignore]` policy before invoking it. |
+| User workflow | Run the relevant Playwright journey against the intended API and database. Test the normal path, reload or revisit, visible error states, and data or download reconciliation where applicable. Verify that the environment points to test services before Playwright creates records. |
+| Release and recovery | Pair health checks with a small functional check. For an authorized deployment, report migration and permission results, the config exercised, and the restore or revert path appropriate to the change. |
+
+Use the [backend README](../../../../aum-backend/README.md), [frontend package scripts](../../../../aum-frontend/package.json), and [Playwright instructions](../../../../aum-frontend/e2e/README.md) for current targets. The [Rust boundary tool](../../../../aum-backend/tools/check-boundaries/src/main.rs) checks crate entry-file presence. Inspect Cargo dependencies and imports to verify ownership. The [frontend boundary script](../../../../aum-frontend/scripts/check-capability-boundaries.mjs) checks specific source patterns and legacy exceptions. Inspect route registration and public imports as well. Report actual checks and any skips, including database tests excluded from the default test run.
+
+## Example — a field measurement correction
+
+From the study's Field Measurements tab, a member corrects a saved reading, chooses a plot within the study, and enters a reason. The typed client supplies the expected revision and a stable request identifier. The owning store commits the new reading and its audit entry together. A subsequent visit shows the corrected reading and history, while the export includes the latest value. Reuse the study, accession and plot paths for this outcome. Reference the [typed client](../../../../aum-frontend/src/capabilities/plant-breeding/phenotyping/data/fieldMeasurements.ts) and the [PostgreSQL implementation](../../../../aum-backend/capabilities/aum-phenotyping/src/pg.rs).
+
+The [breeding isolation Playwright scenario](../../../../aum-frontend/e2e/tests/workflows/breeding-isolation.pilot.ts) is a concrete evidence design. It ties the edit to its before/after values, actor and timestamp, checks same-request replay and stale revision conflict, inspects audit rows with the tenant context, checks cross-organization denial, and reconciles CSV rows across three plots. For a collaboration claim, also verify access with a separate authorized colleague in the same organization. Review the scenario and its config before running it. Treat prior receipts as historical evidence for their own run.

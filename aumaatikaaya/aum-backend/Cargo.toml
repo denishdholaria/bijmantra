@@ -1,0 +1,109 @@
+[workspace]
+members = [
+    "capabilities/aum-ai",
+    "capabilities/aum-breeding",
+    "capabilities/aum-collaboration",
+    "capabilities/aum-core",
+    "capabilities/aum-environment",
+    "capabilities/aum-field",
+    "capabilities/aum-forecasting",
+    "capabilities/aum-genomics",
+    "capabilities/aum-genotyping",
+    "capabilities/aum-genx",
+    "capabilities/aum-germplasm",
+    "capabilities/aum-graph",
+    "capabilities/aum-inventory",
+    "capabilities/aum-ip",
+    "capabilities/aum-marketplace",
+    "capabilities/aum-phenotyping",
+    "capabilities/aum-regulatory",
+    "capabilities/aum-research",
+    "capabilities/aum-reevu",
+    "capabilities/aum-seedbank",
+    "capabilities/aum-trials",
+    "hrleem/aum-admin",
+    "hrleem/aum-audit",
+    "hrleem/aum-compute",
+    "hrleem/aum-contracts",
+    "hrleem/aum-data",
+    "hrleem/aum-developer",
+    "hrleem/aum-gateway",
+    "hrleem/aum-messaging",
+    "hrleem/aum-monitoring",
+    "hrleem/aum-sandbox",
+    "hrleem/aum-search",
+    "hrleem/aum-wiring",
+    "tools/check-boundaries",
+    "tools/gen-schema",
+    "tools/neo4j-spike",
+]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+authors = ["BijMantra contributors"]
+license = "MIT"
+
+[workspace.dependencies]
+aum-admin = { path = "hrleem/aum-admin" }
+aum-ai = { path = "capabilities/aum-ai" }
+aum-audit = { path = "hrleem/aum-audit" }
+aum-breeding = { path = "capabilities/aum-breeding" }
+aum-collaboration = { path = "capabilities/aum-collaboration" }
+aum-compute = { path = "hrleem/aum-compute" }
+aum-contracts = { path = "hrleem/aum-contracts" }
+aum-core = { path = "capabilities/aum-core" }
+aum-data = { path = "hrleem/aum-data" }
+aum-developer = { path = "hrleem/aum-developer" }
+aum-environment = { path = "capabilities/aum-environment" }
+aum-field = { path = "capabilities/aum-field" }
+aum-forecasting = { path = "capabilities/aum-forecasting" }
+aum-gateway = { path = "hrleem/aum-gateway" }
+aum-genomics = { path = "capabilities/aum-genomics" }
+aum-genotyping = { path = "capabilities/aum-genotyping" }
+aum-genx = { path = "capabilities/aum-genx" }
+aum-germplasm = { path = "capabilities/aum-germplasm" }
+aum-graph = { path = "capabilities/aum-graph" }
+aum-inventory = { path = "capabilities/aum-inventory" }
+aum-ip = { path = "capabilities/aum-ip" }
+aum-marketplace = { path = "capabilities/aum-marketplace" }
+aum-monitoring = { path = "hrleem/aum-monitoring" }
+aum-phenotyping = { path = "capabilities/aum-phenotyping" }
+aum-regulatory = { path = "capabilities/aum-regulatory" }
+aum-research = { path = "capabilities/aum-research" }
+aum-reevu = { path = "capabilities/aum-reevu" }
+aum-search = { path = "hrleem/aum-search" }
+aum-seedbank = { path = "capabilities/aum-seedbank" }
+
+argon2 = "0.6"
+async-trait = "0.1"
+axum = "0.8"
+jsonwebtoken = { version = "12", features = ["rust_crypto"] }
+rand = "0.10"
+rsa = "0.10"
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "json"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+sha2 = "0.11"
+sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "postgres", "migrate", "uuid", "derive", "json", "macros"] }
+thiserror = "2"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal"] }
+tower-http = { version = "0.7", features = ["trace"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+ts-rs = { version = "12", features = ["uuid-impl", "serde-compat"] }
+utoipa = { version = "6", features = ["axum_extras", "uuid"] }
+uuid = { version = "1", features = ["serde", "v7"] }
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[workspace.lints.clippy]
+disallowed_methods = "deny"
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
+opt-level = 3
+strip = "symbols"

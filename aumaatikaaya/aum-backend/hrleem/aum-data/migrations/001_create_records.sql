@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS records (
+    id UUID PRIMARY KEY,
+    name TEXT NOT NULL
+);

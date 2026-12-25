@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "id": "9826b4fd-3db3-43cd-93aa-fa82e95cce27",
+  "subject": "study-detail",
+  "check": "extended-plant-sciences",
+  "startedAt": "2026-12-13T04:14:59.498Z",
+  "finishedAt": "2026-12-13T04:17:18.993Z",
+  "revision": "4a956fcc79532ea308501688c82474218e62e2eb",
+  "fingerprint": "4c474aadfd81bd1c0049fcdf4472b859d1c95e0b50869bee144843851f7290aa",
+  "dirty": true,
+  "runtime": {
+    "platform": "linux/x64",
+    "bun": "1.4.2",
+    "node": "v24.22.3"
+  },
+  "outcome": "failed",
+  "command": {
+    "cwd": "aum-frontend",
+    "argv": [
+      "bash",
+      "scripts/assurance/field-pg.sh",
+      "pilot-extended",
+      "docker.io/rustfs/rustfs@sha256:128220dc9382bac81940a1a9616ee8c274a3f3b8f647eedbeb50df5bb8b49922"
+    ]
+  },
+  "exitCode": 1,
+  "fingerprintAfter": "4c474aadfd81bd1c0049fcdf4472b859d1c95e0b50869bee144843851f7290aa"
+}

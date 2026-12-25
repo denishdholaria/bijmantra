@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "d5edcd14-6640-46e7-b090-ff4b656a4a9e",
+  "subject": "study-detail",
+  "check": "linked-plant-sciences-oidc",
+  "startedAt": "2026-12-04T08:37:49.040Z",
+  "finishedAt": "2026-12-04T08:40:33.268Z",
+  "revision": "1066202151b4c41f246058868bf3ac3c9c05cf8b",
+  "fingerprint": "21fe4f27f053043b6039c02cb0feece4c6a1511f146cb1a91096daf5385ff1c1",
+  "dirty": true,
+  "runtime": {
+    "platform": "linux/x64",
+    "bun": "1.4.2"
+  },
+  "outcome": "passed",
+  "command": {
+    "cwd": "aum-frontend",
+    "argv": [
+      "bash",
+      "scripts/assurance/field-pg.sh",
+      "pilot-oidc"
+    ]
+  },
+  "exitCode": 0,
+  "fingerprintAfter": "21fe4f27f053043b6039c02cb0feece4c6a1511f146cb1a91096daf5385ff1c1"
+}

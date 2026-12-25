@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "29e8ef71-daf8-4b50-a849-3f8286b0e1a0",
+  "subject": "study-detail",
+  "check": "extended-plant-sciences",
+  "startedAt": "2026-11-27T12:59:20.805Z",
+  "finishedAt": "2026-11-27T13:03:42.651Z",
+  "revision": "53ce19e76115b4dcf8c0d13e7b68fa7873b64b8f",
+  "fingerprint": "87588b89e12356c2b89b4b1a721a5572d5c78e5f07a1d1b0bf5d8307f5e96a2d",
+  "dirty": true,
+  "runtime": {
+    "platform": "linux/x64",
+    "bun": "1.4.2"
+  },
+  "outcome": "passed",
+  "command": {
+    "cwd": "aum-frontend",
+    "argv": [
+      "bash",
+      "scripts/assurance/field-pg.sh",
+      "pilot-extended"
+    ]
+  },
+  "exitCode": 0,
+  "fingerprintAfter": "87588b89e12356c2b89b4b1a721a5572d5c78e5f07a1d1b0bf5d8307f5e96a2d"
+}

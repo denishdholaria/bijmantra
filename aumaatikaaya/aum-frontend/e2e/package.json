@@ -1,0 +1,36 @@
+{
+  "name": "bijmantra-e2e",
+  "version": "1.0.0",
+  "type": "module",
+  "packageManager": "bun@1.4.2",
+  "description": "E2E tests for BijMantra using Playwright",
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "test:ui": "playwright test --ui",
+    "test:debug": "playwright test --debug",
+    "test:smoke": "playwright test tests/smoke/",
+    "test:auth": "playwright test tests/auth/",
+    "test:auth:keycloak": "E2E_SKIP_GLOBAL_AUTH_SETUP=true VITE_AUTH_PROVIDER=${VITE_AUTH_PROVIDER:-keycloak} VITE_KEYCLOAK_URL=${VITE_KEYCLOAK_URL:-http://localhost:8090} VITE_KEYCLOAK_REALM=${VITE_KEYCLOAK_REALM:-bijmantra} VITE_KEYCLOAK_CLIENT_ID=${VITE_KEYCLOAK_CLIENT_ID:-bijmantra-web} playwright test tests/auth/keycloak-login.spec.ts --project=keycloak-auth",
+    "test:crud": "playwright test tests/crud/",
+    "test:pages": "playwright test tests/pages/",
+    "test:accessibility": "playwright test --project=accessibility",
+    "test:visual": "playwright test --project=visual",
+    "test:performance": "playwright test --project=performance",
+    "test:api": "playwright test --project=api",
+    "test:chromium": "playwright test --project=chromium",
+    "test:firefox": "playwright test --project=firefox",
+    "test:webkit": "playwright test --project=webkit",
+    "test:mobile": "playwright test --project=mobile-chrome --project=mobile-safari",
+    "test:ci": "playwright test --reporter=github,html",
+    "report": "playwright show-report",
+    "codegen": "playwright codegen http://localhost:5656",
+    "update-snapshots": "playwright test --update-snapshots"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
+    "@playwright/test": "^1.64.1",
+    "@types/node": "^26.6.6",
+    "tsx": "^4.23.15"
+  }
+}

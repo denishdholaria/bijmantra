@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS conversations (id UUID PRIMARY KEY, title TEXT);
+CREATE TABLE IF NOT EXISTS messages (id UUID PRIMARY KEY, conversation_id UUID NOT NULL, role TEXT NOT NULL, content TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS case_files (id UUID PRIMARY KEY, title TEXT NOT NULL, conversation_id UUID);
+CREATE TABLE IF NOT EXISTS run_events (id UUID PRIMARY KEY, case_id UUID, event_type TEXT NOT NULL, payload TEXT);

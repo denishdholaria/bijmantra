@@ -1,0 +1,1128 @@
+{
+  "version": 1,
+  "modules": [
+    {
+      "id": "e1_breeding_records_and_planning.pedigree_and_lineage",
+      "summary": "Record a planned cross, its offspring, and attributed parentage revisions.",
+      "scope": "Biparental plan and execution, direct pedigree, and scoped BrAPI reads.",
+      "implemented": [
+        "Atomic execution across the original cross, accession and pedigree records",
+        "Revision checks, retries and ancestry cycle validation",
+        "Organization-scoped browser readback and BrAPI traversal"
+      ],
+      "paths": [
+        "aum-backend/capabilities/aum-germplasm/src/lineage.rs",
+        "aum-backend/capabilities/aum-germplasm/src/pg/lineage.rs",
+        "aum-backend/capabilities/aum-germplasm/src/brapi/lineage.rs",
+        "aum-backend/capabilities/aum-germplasm/migrations/005_cross_lineage.sql",
+        "aum-frontend/src/capabilities/plant-breeding/breeding-workflows/data/crossLineage.ts",
+        "aum-frontend/src/capabilities/plant-breeding/breeding-workflows/ui/pages/CrossLineage.tsx"
+      ],
+      "inputs": [
+        "aum-backend/capabilities/aum-germplasm/src/pg.rs",
+        "aum-backend/capabilities/aum-germplasm/src/brapi.rs",
+        "aum-backend/capabilities/aum-germplasm/src/routes.rs",
+        "aum-backend/hrleem/aum-wiring/src",
+        "aum-backend/scripts/provision_roles.sql",
+        "aum-frontend/src/capabilities/plant-breeding/breeding-workflows/routes/index.tsx",
+        "aum-frontend/src/capabilities/plant-breeding/breeding-workflows/ui/pages/CrossForm.tsx",
+        "aum-frontend/src/capabilities/plant-breeding/breeding-workflows/ui/pages/Crosses.tsx",
+        "aum-frontend/src/capabilities/plant-breeding/breeding-workflows/ui/pages/PedigreeViewer.tsx",
+        "aum-frontend/src/capabilities/seed-bank/index.ts",
+        "aum-frontend/src/capabilities/seed-bank/data/accessionCatalog.ts"
+      ],
+      "contracts": [
+        "/api/v2/germplasm/lineage/plans",
+        "/api/v2/germplasm/lineage/plans/{id}/execute",
+        "/api/v2/germplasm/lineage/plans/{id}/corrections",
+        "/brapi/v2/pedigree"
+      ],
+      "baseline": "Alpha",
+      "criteria": [
+        {
+          "description": "Verify project creation, cross plan, execution, correction and PostgreSQL/BrAPI readback before and after restart.",
+          "checks": ["cross-lineage"]
+        }
+      ],
+      "checks": [
+        {
+          "id": "cross-lineage",
+          "category": "integration",
+          "description": "Exercise the two-person crossing workflow in Playwright against restricted PostgreSQL.",
+          "references": [
+            "aum-frontend/e2e/playwright.cross-lineage.config.ts",
+            "aum-frontend/e2e/tests/workflows/cross-lineage.pilot.ts",
+            "aum-frontend/scripts/assurance/brapi-profile-pg.sh"
+          ],
+          "command": {
+            "cwd": "aum-frontend",
+            "argv": ["bash", "scripts/assurance/brapi-profile-pg.sh", "browser-lineage"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "i1_genotyping_source_records.assay_and_plate_workflow",
+      "summary": "Register samples, place them in 96-well plates, and review attributed corrections.",
+      "scope": "Organization-owned sample and plate exchange, including native CSV bulk placement and current-map export.",
+      "implemented": [
+        "Accession-linked samples and optional observation-unit lineage",
+        "Atomic 96-well imports, correction history, and attributed map exports",
+        "BrAPI sample exchange over the same current well placements",
+        "Frozen submission manifests and saved, attributed returned-identity reconciliations"
+      ],
+      "paths": [
+        "aum-backend/capabilities/aum-genotyping",
+        "aum-frontend/src/capabilities/plant-breeding/genotyping",
+        "aum-frontend/src/capabilities/plant-breeding/genomic-analysis/data/samples.ts",
+        "aum-frontend/src/shared/lib/spreadsheet.ts"
+      ],
+      "inputs": [
+        "aum-backend/capabilities/aum-phenotyping",
+        "aum-backend/hrleem/aum-contracts",
+        "aum-backend/hrleem/aum-gateway",
+        "aum-backend/hrleem/aum-wiring/src",
+        "aum-backend/scripts/provision_roles.sql",
+        "aum-frontend/e2e/playwright.plate-registry.config.ts",
+        "aum-frontend/e2e/tests/workflows/plate-registry.pilot.ts",
+        "aum-frontend/scripts/assurance/brapi-profile-pg.sh"
+      ],
+      "contracts": [
+        "/api/v2/genotyping/plates/{id}/well-imports",
+        "/api/v2/genotyping/plates/{id}/well-map.csv",
+        "/brapi/v2/samples",
+        "/brapi/v2/samples/{sampleDbId}"
+      ],
+      "baseline": "Alpha",
+      "criteria": [
+        {
+          "description": "Verify atomic import, scoped export, current BrAPI placements, correction history, and saved return reconciliation through browser restart. Show manifest readiness and require a fresh review after a stale freeze. Refuse saved returns whose identities disagree with their frozen manifest.",
+          "checks": ["plate-map"]
+        }
+      ],
+      "checks": [
+        {
+          "id": "plate-map",
+          "category": "integration",
+          "description": "Run the existing plate registry and the bulk map against an isolated PostgreSQL cluster with restricted application roles.",
+          "references": [
+            "aum-frontend/e2e/tests/workflows/plate-registry.pilot.ts",
+            "aum-frontend/scripts/assurance/brapi-profile-pg.sh",
+            "aum-backend/scripts/provision_roles.sql"
+          ],
+          "command": {
+            "cwd": "aum-frontend",
+            "argv": ["bash", "scripts/assurance/brapi-profile-pg.sh", "browser-plate"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "c1_germplasm_passport_and_identity.accession_identity_and_registry",
+      "summary": "Read organization-scoped accession identities and passport fields.",
+      "scope": "Pilot covers accession reads, the native passport CSV workflow and attributed field collection sync.",
+      "implemented": [
+        "Accession registration and lookup at the owning store",
+        "Typed collection and detail access with filtering and error handling",
+        "Re-importable passport CSV download with a PostgreSQL export receipt",
+        "Original passport import attribution and saved source checksum on the authorized Seed Bank detail"
+      ],
+      "paths": [
+        "aum-backend/capabilities/aum-germplasm",
+        "aum-frontend/src/capabilities/plant-breeding/germplasm",
+        "aum-frontend/src/capabilities/seed-bank/data/accessionCatalog.ts",
+        "aum-frontend/src/capabilities/seed-bank/ui/components/PassportBatchExport.tsx",
+        "aum-frontend/src/capabilities/seed-bank/data/passportComparison.ts",
+        "aum-frontend/src/capabilities/seed-bank/ui/components/PassportComparison.tsx",
+        "aum-frontend/src/capabilities/seed-bank/ui/components/PassportPageComparison.tsx",
+        "aum-frontend/src/capabilities/seed-bank/ui/components/PassportBatchComparison.tsx",
+        "aum-frontend/src/capabilities/seed-bank/ui/components/PassportSourceCheck.tsx",
+        "aum-frontend/src/capabilities/seed-bank/ui/pages/AccessionDetail.tsx",
+        "aum-frontend/src/capabilities/seed-bank/ui/pages/OfflineDataEntry.tsx",
+        "aum-frontend/src/capabilities/seed-bank/ui/pages/AccessionImport.tsx",
+        "aum-frontend/src/capabilities/seed-bank/ui/pages/Accessions.tsx"
+      ],
+      "inputs": [
+        "aum-backend/hrleem/aum-wiring/src",
+        "aum-backend/hrleem/aum-contracts",
+        "aum-backend/hrleem/aum-gateway",
+        "aum-backend/scripts/provision_roles.sql",
+        "aum-frontend/e2e/tests/workflows/seedbank-import.pilot.ts",
+        "aum-frontend/e2e/playwright.seedbank-pilot.config.ts",
+        "aum-frontend/scripts/assurance/brapi-profile-pg.sh",
+        "aum-frontend/src/lib/api/core/client.ts",
+        "aum-frontend/src/platform/auth",
+        "aum-frontend/src/shared/lib/api-proxy.json",
+        "aum-frontend/vite.config.ts"
+      ],
+      "contracts": [
+        "GET /api/v2/germplasm/accessions",
+        "GET /api/v2/germplasm/accessions/{id}",
+        "GET /api/v2/seed-bank/accessions/catalog with optional import_batch_id",
+        "BrAPI germplasm read views share the accession domain",
+        "GET /api/v2/seed-bank/accessions/{id}/passport",
+        "POST /api/v2/seed-bank/field-collections",
+        "GET /api/v2/seed-bank/accessions/{id}/field-collection",
+        "POST /api/v2/seed-bank/accessions/passports/preview",
+        "POST /api/v2/seed-bank/accessions/passports/import",
+        "POST /api/v2/seed-bank/accessions/passports/import/reviewed",
+        "GET /api/v2/seed-bank/accessions/passports/imports/{batch}/export",
+        "GET /api/v2/seed-bank/accessions/passports/export"
+      ],
+      "baseline": "Alpha",
+      "criteria": [
+        {
+          "description": "Recover a lost field sync response, verify one PostgreSQL collection and reopen it after restart.",
+          "checks": ["field-sync"]
+        },
+        {
+          "description": "Exercise accession store registration, list, and in-memory tenant separation.",
+          "checks": [
+            "store"
+          ]
+        },
+        {
+          "description": "Exercise the composed BrAPI germplasm list route.",
+          "checks": [
+            "brapi-list"
+          ]
+        },
+        {
+          "description": "Report invalid CSV rows together, reject stale previews, recover committed imports and their source checksums, review and export exact authorized passport batches, and verify large exchanges and receipts after restart and backup restore. Verify the selected CSV locally against the original batch SHA-256 and compare full and compatibility responses. Reconcile a multi-page import and verify the last record’s read receipts after restart and restore.",
+          "checks": [
+            "passport-csv"
+          ]
+        },
+        {
+          "description": "Reject a reviewed import if the BrAPI field selection changes. Serve only explicitly selected optional passport fields through BrAPI while preserving complete, attributed Seed Bank reads and exports. Compare current native and BrAPI responses and receipts from accession detail after restart and restore. Verify omissions on every row of a multi-page comparison.",
+          "checks": ["passport-field-scope"]
+        },
+        {
+          "description": "Prove accession readback after restart on a disposable PostgreSQL database.",
+          "checks": [
+            "restart"
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "id": "field-sync",
+          "category": "integration",
+          "description": "Exercise field collection sync and readback in the shared lineage browser fixture.",
+          "references": ["aum-frontend/e2e/tests/workflows/cross-lineage.pilot.ts", "aum-frontend/e2e/playwright.cross-lineage.config.ts"],
+          "command": {
+            "cwd": "aum-frontend",
+            "argv": ["bash", "scripts/assurance/brapi-profile-pg.sh", "browser-lineage"]
+          }
+        },
+        {
+          "id": "store",
+          "category": "functional",
+          "description": "Exercise accession store registration, list, and in-memory tenant separation.",
+          "references": [
+            "aum-backend/capabilities/aum-germplasm/tests/store_test.rs"
+          ],
+          "command": {
+            "cwd": "aum-backend",
+            "argv": [
+              "cargo",
+              "test",
+              "--locked",
+              "-p",
+              "aum-germplasm",
+              "--test",
+              "store_test"
+            ],
+            "requireRustTests": true
+          }
+        },
+        {
+          "id": "brapi-list",
+          "category": "integration",
+          "description": "Exercise the composed BrAPI germplasm list route.",
+          "references": [
+            "aum-backend/hrleem/aum-wiring/tests/smoke.rs"
+          ],
+          "command": {
+            "cwd": "aum-backend",
+            "argv": [
+              "cargo",
+              "test",
+              "--locked",
+              "-p",
+              "aum-wiring",
+              "--test",
+              "smoke",
+              "brapi_germplasm_list"
+            ],
+            "requireRustTests": true
+          }
+        },
+        {
+          "id": "passport-csv",
+          "category": "integration",
+          "description": "Run the authenticated Seed Bank workflow with Playwright, PostgreSQL and the BrAPI passport profile.",
+          "references": [
+            "aum-frontend/e2e/tests/workflows/seedbank-import.pilot.ts",
+            "aum-frontend/scripts/assurance/brapi-profile-pg.sh"
+          ],
+          "command": {
+            "cwd": "aum-frontend",
+            "argv": ["env", "-u", "AUM_BRAPI_GERMPLASM_OPTIONAL_FIELDS", "bash", "scripts/assurance/brapi-profile-pg.sh", "browser-passport"]
+          }
+        },
+        {
+          "id": "passport-field-scope",
+          "category": "integration",
+          "description": "Check the selected BrAPI passport fields, native readback and CSV recovery against restricted PostgreSQL before and after restart and restore.",
+          "references": [
+            "aum-frontend/e2e/tests/workflows/seedbank-import.pilot.ts",
+            "aum-frontend/scripts/assurance/brapi-profile-pg.sh"
+          ],
+          "command": {
+            "cwd": "aum-frontend",
+            "argv": ["env", "AUM_BRAPI_GERMPLASM_OPTIONAL_FIELDS=genus,countryOfOriginCode", "bash", "scripts/assurance/brapi-profile-pg.sh", "browser-passport"]
+          }
+        },
+        {
+          "id": "restart",
+          "category": "persistence",
+          "description": "Prove accession readback after restart on a disposable PostgreSQL database.",
+          "references": [
+            "aum-backend/hrleem/aum-wiring/tests/e2e_db.rs"
+          ]
+        }
+      ],
+      "notes": "module-assurance/accession-identity.md",
+      "references": [
+        "docs/raw/IMPLEMENTATION-LEDGER.md"
+      ],
+      "limitations": [
+        "PostgreSQL restart and restricted-role isolation require a fresh scoped receipt."
+      ],
+      "history": [
+        {
+          "at": "2026-11-23T08:35:23Z",
+          "author": "Module Assurance pilot",
+          "summary": "Mapped the pilot scope to its catalog identity and current implementation.",
+          "reference": "module-assurance/accession-identity.md"
+        }
+      ]
+    },
+    {
+      "id": "h1_observation_records_and_measurement_workflow.observation_capture_and_entry",
+      "summary": "Capture and review field readings under a trial-backed study.",
+      "scope": "Pilot covers single and batch entry, latest readings, corrections and study CSV within an active organization.",
+      "implemented": [
+        "Transaction-local tenant scope in the PostgreSQL adapter",
+        "Append-only individual creation history, correction history and batch receipts",
+        "Batch preview and request ID reuse for retried submissions",
+        "Organization-scoped variable definitions and attributed field-trait links",
+        "BrAPI fieldbook exchange over the same observation, correction, and batch receipt stores",
+        "Attributed measurement reads through the native study tab and published BrAPI observation list and detail"
+      ],
+      "paths": [
+        "aum-backend/capabilities/aum-phenotyping",
+        "aum-frontend/src/capabilities/plant-breeding/phenotyping/data/fieldMeasurements.ts",
+        "aum-frontend/src/capabilities/plant-breeding/phenotyping/ui/components/StudyCsvReview.tsx",
+        "aum-frontend/src/capabilities/plant-breeding/phenotyping/ui/components/StudyMeasurements.tsx",
+        "aum-frontend/src/capabilities/plant-breeding/phenotyping/ui/components/FieldBatchHistory.tsx",
+        "aum-frontend/src/capabilities/plant-breeding/phenotyping/ui/components/FieldMeasurementBatch.tsx",
+        "aum-frontend/src/capabilities/plant-breeding/phenotyping/ui/components/StandardVariableEditor.tsx",
+        "aum-frontend/src/capabilities/plant-breeding/phenotyping/ui/components/StandardVariableForm.tsx",
+        "aum-frontend/src/capabilities/plant-breeding/phenotyping/ui/pages/Variables.tsx",
+        "aum-frontend/src/capabilities/plant-breeding/phenotyping/ui/pages/TraitDictionaryPreview.tsx",
+        "aum-frontend/src/capabilities/plant-breeding/phenotyping/data/traitDictionaryQc.ts",
+        "aum-frontend/src/capabilities/plant-breeding/phenotyping/data/traitDictionaryCandidate.ts",
+        "aum-frontend/src/capabilities/plant-breeding/phenotyping/data/ontologyExplorer.ts",
+        "aum-frontend/src/capabilities/plant-breeding/phenotyping/ui/components/OntologyWorkbench.tsx"
+      ],
+      "inputs": [
+        "aum-backend/hrleem/aum-wiring/src",
+        "aum-backend/hrleem/aum-contracts",
+        "aum-backend/hrleem/aum-gateway",
+        "aum-frontend/src/platform/auth",
+        "aum-frontend/src/shared/lib/api-proxy.json",
+        "aum-frontend/vite.config.ts",
+        "aum-backend/capabilities/aum-core",
+        "aum-backend/capabilities/aum-seedbank",
+        "aum-frontend/src/capabilities/plant-breeding/breeding-workflows/ui/pages/StudyDetail.tsx",
+        "aum-frontend/e2e/package.json",
+        "aum-frontend/e2e/bun.lock"
+      ],
+      "contracts": [
+        "ObservationStore",
+        "/api/v2/phenotyping/observations",
+        "GET /api/v2/phenotyping/studies/{id}/measurement-exports/{exportId}",
+        "/api/v2/phenotyping/studies/{id}/measurement-batches",
+        "/api/v2/phenotyping/standard-variables",
+        "/api/v2/phenotyping/field-traits/{id}/variable",
+        "/brapi/v2/observations",
+        "/brapi/v2/observations/{observationDbId}"
+      ],
+      "baseline": "Alpha",
+      "criteria": [
+        {
+          "description": "Exercise in-memory observation registration and readback.",
+          "checks": [
+            "observation-store"
+          ]
+        },
+        {
+          "description": "Exercise an attributed study measurement, correction, export, organization isolation and restart against restricted PostgreSQL.",
+          "checks": [
+            "field-journey"
+          ]
+        },
+        {
+          "description": "Exercise concurrent same-request replay, rejection and atomic batch readback on disposable PostgreSQL.",
+          "checks": [
+            "batch-atomicity"
+          ]
+        },
+        {
+          "description": "Review a checked Trait Dictionary candidate, confirm its mapping and reconcile synthetic readings across the browser and restricted database.",
+          "checks": ["synthetic-cotton"]
+        },
+        {
+          "description": "Verify tenant-scoped variable definitions, method and scale selection, fieldbook linkage and legacy history.",
+          "checks": ["standard-variable"]
+        },
+        {
+          "description": "Verify BrAPI batch submission, rejection, replay, native correction, native and BrAPI read receipts, and CSV receipt, revision and file checks after restart and restore.",
+          "checks": ["fieldbook-exchange"]
+        }
+      ],
+      "checks": [
+        {
+          "id": "fieldbook-exchange",
+          "category": "integration",
+          "description": "Reconcile one BrAPI fieldbook batch and a colleague's correction through restricted PostgreSQL, BrAPI, and the browser.",
+          "references": [
+            "aum-frontend/e2e/tests/workflows/breeding-isolation.pilot.ts",
+            "aum-frontend/scripts/assurance/field-pg.sh",
+            "aum-backend/scripts/provision_roles.sql"
+          ],
+          "command": {
+            "cwd": "aum-frontend",
+            "argv": ["bash", "scripts/assurance/field-pg.sh", "exchange"]
+          }
+        },
+        {
+          "id": "synthetic-cotton",
+          "category": "integration",
+          "description": "Review a synthetic cotton TD 5.2 candidate, register through the native API and verify measurements in the browser and restricted PostgreSQL.",
+          "references": [
+            "aum-frontend/e2e/tests/workflows/breeding-isolation.pilot.ts",
+            "aum-frontend/e2e/tests/workflows/synthetic-cotton-fixture.ts",
+            "aum-frontend/scripts/assurance/field-pg.sh"
+          ],
+          "command": {
+            "cwd": "aum-frontend",
+            "argv": ["bash", "scripts/assurance/field-pg.sh", "synthetic-cotton"]
+          }
+        },
+        {
+          "id": "standard-variable",
+          "category": "integration",
+          "description": "Define and map a variable and record measurements against restricted PostgreSQL through the browser and API.",
+          "references": [
+            "aum-frontend/e2e/tests/workflows/breeding-isolation.pilot.ts",
+            "aum-frontend/scripts/assurance/field-pg.sh",
+            "aum-backend/scripts/provision_roles.sql"
+          ],
+          "command": {
+            "cwd": "aum-frontend",
+            "argv": ["bash", "scripts/assurance/field-pg.sh", "variables"]
+          }
+        },
+        {
+          "id": "observation-store",
+          "category": "functional",
+          "description": "Exercise in-memory observation registration and readback.",
+          "references": [
+            "aum-backend/capabilities/aum-phenotyping/tests/store_test.rs"
+          ],
+          "command": {
+            "cwd": "aum-backend",
+            "argv": [
+              "cargo",
+              "test",
+              "--locked",
+              "-p",
+              "aum-phenotyping",
+              "--test",
+              "store_test"
+            ],
+            "requireRustTests": true
+          }
+        },
+        {
+          "id": "field-journey",
+          "category": "integration",
+          "description": "Exercise a study measurement, correction, export and organization isolation with test services.",
+          "references": [
+            "aum-frontend/e2e/tests/workflows/breeding-isolation.pilot.ts#L428",
+            "aum-frontend/e2e/playwright.breeding-isolation.config.ts",
+            "aum-frontend/scripts/assurance/field-pg.sh"
+          ],
+          "command": {
+            "cwd": "aum-frontend",
+            "argv": [
+              "bash",
+              "scripts/assurance/field-pg.sh",
+              "fieldbook"
+            ]
+          }
+        },
+        {
+          "id": "batch-atomicity",
+          "category": "concurrency",
+          "description": "Exercise concurrent same-request replay, rejection and atomic batch readback on disposable PostgreSQL.",
+          "references": [
+            "aum-frontend/e2e/tests/workflows/breeding-isolation.pilot.ts#L564",
+            "aum-frontend/e2e/playwright.breeding-isolation.config.ts",
+            "aum-frontend/scripts/assurance/field-pg.sh",
+            "aum-backend/capabilities/aum-phenotyping/src/pg.rs",
+            "aum-backend/capabilities/aum-phenotyping/migrations/004_field_measurement_batches.sql"
+          ],
+          "command": {
+            "cwd": "aum-frontend",
+            "argv": [
+              "bash",
+              "scripts/assurance/field-pg.sh",
+              "batch"
+            ]
+          }
+        }
+      ],
+      "notes": "module-assurance/field-observations.md",
+      "references": [
+        "aum-backend/README.md"
+      ],
+      "limitations": [
+        "The in-memory test covers a single observation. The browser pilots provision a disposable PostgreSQL database under a non-bypass database role."
+      ],
+      "history": [
+        {
+          "at": "2026-11-23T08:35:23Z",
+          "author": "Module Assurance pilot",
+          "summary": "Mapped the pilot scope to its catalog identity and current implementation.",
+          "reference": "module-assurance/field-observations.md"
+        }
+      ]
+    },
+    {
+      "id": "j1_scientific_compute_execution_and_result_authority.genomic_prediction_gblup_and_related_methods",
+      "summary": "Fit a single-trait GBLUP model and read its prediction and uncertainty.",
+      "scope": "Pilot covers the server's single-trait model and saved-result rendering. Other GBLUP scenarios have separate validation scopes.",
+      "implemented": [
+        "Numerical model, PEV and reliability",
+        "Authenticated scientific run submission and readback"
+      ],
+      "paths": [
+        "aum-backend/hrleem/aum-compute",
+        "aum-backend/capabilities/aum-genx",
+        "aum-frontend/src/capabilities/plant-breeding/genomic-analysis/data/gblup-analysis.ts",
+        "aum-frontend/src/capabilities/plant-breeding/genomic-analysis/ui/pages/GblupAnalysis.tsx",
+        "aum-frontend/src/capabilities/plant-breeding/genomic-analysis/ui/components/GblupResultView.tsx"
+      ],
+      "inputs": [
+        "aum-backend/hrleem/aum-wiring/src",
+        "aum-backend/hrleem/aum-contracts",
+        "aum-backend/hrleem/aum-gateway",
+        "aum-frontend/src/platform/auth",
+        "aum-frontend/src/shared/lib/api-proxy.json",
+        "aum-frontend/vite.config.ts"
+      ],
+      "contracts": [
+        "POST /api/v2/compute/gblup",
+        "GET /api/v2/compute/runs/{runId}",
+        "bijmantra.genomics.gblup.single_trait v1.0.0"
+      ],
+      "baseline": "Alpha",
+      "criteria": [
+        {
+          "description": "Exercise single-trait numerical fixtures, PEV reconciliation and invalid inputs.",
+          "checks": [
+            "kernel"
+          ]
+        },
+        {
+          "description": "Exercise authenticated submission, result readback and anonymous denial through the composed router.",
+          "checks": [
+            "router"
+          ]
+        },
+        {
+          "description": "Verify saved-run reconnect and tenant isolation using a non-bypass role on a disposable database.",
+          "checks": [
+            "persistence"
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "id": "kernel",
+          "category": "scientific",
+          "description": "Exercise single-trait numerical fixtures, PEV reconciliation and invalid inputs.",
+          "references": [
+            "aum-backend/hrleem/aum-compute/src/gblup.rs"
+          ],
+          "command": {
+            "cwd": "aum-backend",
+            "argv": [
+              "cargo",
+              "test",
+              "--locked",
+              "-p",
+              "aum-compute",
+              "--lib",
+              "gblup::tests::"
+            ],
+            "requireRustTests": true
+          }
+        },
+        {
+          "id": "router",
+          "category": "integration",
+          "description": "Exercise authenticated submission, result readback and anonymous denial through the composed router.",
+          "references": [
+            "aum-backend/hrleem/aum-wiring/tests/compute_gblup_api.rs"
+          ],
+          "command": {
+            "cwd": "aum-backend",
+            "argv": [
+              "cargo",
+              "test",
+              "--locked",
+              "-p",
+              "aum-wiring",
+              "--test",
+              "compute_gblup_api"
+            ],
+            "requireRustTests": true
+          }
+        },
+        {
+          "id": "persistence",
+          "category": "persistence",
+          "description": "Verify saved-run reconnect and tenant isolation using a non-bypass role on a disposable database.",
+          "references": [
+            "aum-backend/capabilities/aum-genx/tests/analysis_pg_test.rs",
+            "aum-frontend/scripts/assurance/gblup-pg.sh"
+          ],
+          "command": {
+            "cwd": "aum-backend",
+            "argv": [
+              "bash",
+              "../aum-frontend/scripts/assurance/gblup-pg.sh"
+            ],
+            "requireRustTests": true
+          }
+        }
+      ],
+      "notes": "module-assurance/gblup.md",
+      "references": [
+        "docs/raw/GBLUP-002-PEV-AND-GENOMIC-RELIABILITY-GOAL.md",
+        "docs/raw/IMPLEMENTATION-LEDGER.md"
+      ],
+      "limitations": [
+        "Evidence is scoped to the single-trait contract and its workloads."
+      ],
+      "history": [
+        {
+          "at": "2026-11-23T08:35:23Z",
+          "author": "Module Assurance pilot",
+          "summary": "Mapped the pilot scope to its catalog identity and current implementation.",
+          "reference": "module-assurance/gblup.md"
+        }
+      ]
+    },
+    {
+      "id": "f1_trial_and_study_administration.studies_and_investigations",
+      "summary": "Read an organization-owned study and its trial, site, and season relationships.",
+      "scope": "Study reference selection, overview readback, and study-scoped BrAPI plot reads.",
+      "implemented": [
+        "Study lookup with trial linkage and shared site and season references",
+        "Study overview and Field Measurements tabs",
+        "Atomic layout preview and import with BrAPI grid readback"
+      ],
+      "paths": [
+        "aum-backend/capabilities/aum-core",
+        "aum-backend/capabilities/aum-phenotyping/src/brapi.rs",
+        "aum-backend/capabilities/aum-phenotyping/src/pg.rs",
+        "aum-backend/capabilities/aum-phenotyping/src/pg/plot_layouts.rs",
+        "aum-backend/capabilities/aum-phenotyping/src/plot_layout.rs",
+        "aum-backend/capabilities/aum-phenotyping/src/routes.rs",
+        "aum-backend/capabilities/aum-phenotyping/migrations/005_plot_layouts.sql",
+        "aum-frontend/src/capabilities/plant-breeding/phenotyping/ui/components/PlotLayoutImport.tsx",
+        "aum-frontend/src/capabilities/plant-breeding/phenotyping/ui/components/StudyMeasurements.tsx",
+        "aum-frontend/src/capabilities/plant-breeding/phenotyping/data/fieldMeasurements.ts",
+        "aum-frontend/src/capabilities/plant-breeding/breeding-workflows/data/studyService.ts",
+        "aum-frontend/src/capabilities/plant-breeding/breeding-workflows/ui/pages/StudyForm.tsx",
+        "aum-frontend/src/capabilities/plant-breeding/breeding-workflows/ui/pages/StudyDetail.tsx"
+      ],
+      "inputs": [
+        "aum-backend/hrleem/aum-wiring/src",
+        "aum-backend/hrleem/aum-contracts",
+        "aum-backend/hrleem/aum-gateway",
+        "aum-backend/hrleem/aum-search",
+        "aum-frontend/src/platform/auth",
+        "aum-frontend/src/shared/lib/api-proxy.json",
+        "aum-frontend/vite.config.ts"
+      ],
+      "contracts": [
+        "BrAPI study detail",
+        "BrAPI location, season and observation-unit reads",
+        "POST /api/v2/phenotyping/studies/{id}/plot-layouts/preview and /plot-layouts",
+        "Application study and trial REST aliases"
+      ],
+      "baseline": "Unassessed",
+      "criteria": [
+        {
+          "description": "Verify the organization-owned study and trial link through the actual browser and persistence path.",
+          "checks": [
+            "study-readback"
+          ]
+        },
+        {
+          "description": "Verify preview, atomic layout import, retries, tenant isolation, and grid readback after API restart.",
+          "checks": ["plot-layout"]
+        }
+      ],
+      "checks": [
+        {
+          "id": "study-readback",
+          "category": "integration",
+          "description": "Verify the study, trial, site and season through the browser and PostgreSQL, including BrAPI plot scope.",
+          "references": [
+            "aum-frontend/e2e/tests/workflows/breeding-isolation.pilot.ts",
+            "aum-frontend/scripts/assurance/field-pg.sh"
+          ],
+          "command": {
+            "cwd": "aum-frontend",
+            "argv": ["bash", "scripts/assurance/field-pg.sh", "references"]
+          }
+        },
+        {
+          "id": "plot-layout",
+          "category": "integration",
+          "description": "Exercise the native plot layout import and BrAPI readback with isolated PostgreSQL and Playwright.",
+          "references": [
+            "aum-frontend/e2e/tests/workflows/breeding-isolation.pilot.ts",
+            "aum-frontend/scripts/assurance/field-pg.sh",
+            "aum-backend/scripts/provision_roles.sql"
+          ],
+          "command": {
+            "cwd": "aum-frontend",
+            "argv": ["bash", "scripts/assurance/field-pg.sh", "layout"]
+          }
+        }
+      ],
+      "references": [
+        "docs/raw/IMPLEMENTATION-LEDGER.md"
+      ],
+      "limitations": [
+        "This adoption record is mapped to real code. Its readiness has yet to be assessed."
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "id": "accession-list",
+      "summary": "Find accession records for the active organization.",
+      "scope": "Accession list, filters, loading failures and retry.",
+      "implemented": [
+        "Search and filters",
+        "Loading, errors and retry"
+      ],
+      "paths": [
+        "aum-frontend/src/capabilities/plant-breeding/germplasm/ui/pages/Germplasm.tsx",
+        "aum-frontend/src/capabilities/plant-breeding/germplasm/routes/index.tsx"
+      ],
+      "inputs": [
+        "aum-frontend/src/platform/auth",
+        "aum-frontend/src/shared/lib/api-proxy.json",
+        "aum-frontend/vite.config.ts"
+      ],
+      "contracts": [
+        "Accession collection client"
+      ],
+      "baseline": "Alpha",
+      "criteria": [
+        {
+          "description": "Exercise typed accession reads and the list retry flow.",
+          "checks": [
+            "list"
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "id": "list",
+          "category": "frontend",
+          "description": "Exercise typed accession reads and the list retry flow.",
+          "references": [
+            "aum-frontend/src/capabilities/plant-breeding/germplasm/data/germplasmAccessions.test.ts",
+            "aum-frontend/src/capabilities/plant-breeding/germplasm/ui/pages/GermplasmRetry.test.tsx"
+          ],
+          "command": {
+            "cwd": "aum-frontend",
+            "argv": [
+              "bun",
+              "run",
+              "test:run",
+              "src/capabilities/plant-breeding/germplasm/data/germplasmAccessions.test.ts",
+              "src/capabilities/plant-breeding/germplasm/ui/pages/GermplasmRetry.test.tsx"
+            ]
+          }
+        }
+      ],
+      "name": "Germplasm accessions",
+      "routes": [
+        "/germplasm"
+      ],
+      "modules": [
+        {
+          "id": "c1_germplasm_passport_and_identity.accession_identity_and_registry",
+          "mandatory": true
+        }
+      ]
+    },
+    {
+      "id": "accession-detail",
+      "summary": "Inspect a selected accession using its stable route ID.",
+      "scope": "Accession detail read and rendered summary.",
+      "implemented": [
+        "Dynamic deep link",
+        "Passport and summary panels"
+      ],
+      "paths": [
+        "aum-frontend/src/capabilities/plant-breeding/germplasm/ui/pages/GermplasmDetail.tsx",
+        "aum-frontend/src/capabilities/plant-breeding/germplasm/routes/index.tsx"
+      ],
+      "inputs": [
+        "aum-frontend/src/platform/auth",
+        "aum-frontend/src/shared/lib/api-proxy.json",
+        "aum-frontend/vite.config.ts"
+      ],
+      "contracts": [
+        "Accession detail client"
+      ],
+      "baseline": "Unassessed",
+      "criteria": [
+        {
+          "description": "Exercise direct accession detail navigation with organization permissions and a valid accession.",
+          "checks": [
+            "detail"
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "id": "detail",
+          "category": "frontend",
+          "description": "Exercise direct accession detail navigation with organization permissions and a valid accession.",
+          "references": [
+            "aum-frontend/src/capabilities/plant-breeding/germplasm/ui/pages/GermplasmDetail.tsx"
+          ]
+        }
+      ],
+      "name": "Germplasm accession",
+      "routes": [
+        "/germplasm/:germplasmDbId"
+      ],
+      "modules": [
+        {
+          "id": "c1_germplasm_passport_and_identity.accession_identity_and_registry",
+          "mandatory": true
+        }
+      ]
+    },
+    {
+      "id": "study-detail",
+      "summary": "Inspect a study and open its Field Measurements workflow.",
+      "scope": "Study overview, field measurements, measured plot events and configured plot images for trial-backed studies.",
+      "implemented": [
+        "Study overview",
+        "Query-addressable Field Measurements tab",
+        "Attributed event entry and review for the selected plot",
+        "Tenant-scoped plot image upload and digest-verified download with explicit storage configuration"
+      ],
+      "paths": [
+        "aum-frontend/src/capabilities/plant-breeding/breeding-workflows/ui/pages/StudyDetail.tsx",
+        "aum-frontend/src/capabilities/plant-breeding/breeding-workflows/routes/index.tsx",
+        "aum-frontend/src/capabilities/plant-breeding/phenotyping/ui/components/StudyMeasurements.tsx",
+        "aum-frontend/src/capabilities/plant-breeding/phenotyping/ui/components/StudyPlotEvents.tsx",
+        "aum-frontend/src/capabilities/plant-breeding/phenotyping/data/plotEvents.ts",
+        "aum-frontend/src/capabilities/plant-breeding/phenotyping/ui/components/StudyPlotImages.tsx",
+        "aum-frontend/src/capabilities/plant-breeding/phenotyping/ui/components/PlotImagePreview.tsx",
+        "aum-frontend/src/capabilities/plant-breeding/phenotyping/data/plotImages.ts",
+        "aum-frontend/src/capabilities/plant-breeding/phenotyping/ui/pages/Images.tsx",
+        "aum-frontend/src/capabilities/plant-breeding/phenotyping/data/index.ts"
+      ],
+      "inputs": [
+        "aum-frontend/src/platform/auth",
+        "aum-frontend/src/shared/lib/api-proxy.json",
+        "aum-frontend/vite.config.ts",
+        "aum-backend/capabilities/aum-phenotyping",
+        "aum-backend/scripts/provision_roles.sql"
+      ],
+      "contracts": [
+        "Study service",
+        "Field measurements client",
+        "/api/v2/phenotyping/studies/{id}/plot-events",
+        "/brapi/v2/events",
+        "/api/v2/phenotyping/studies/{study}/plots/{plot}/images",
+        "POST /api/v2/phenotyping/studies/{study}/plots/{plot}/images/recover",
+        "Opt-in BrAPI GET /images and /images/{imageDbId}"
+      ],
+      "baseline": "Alpha",
+      "criteria": [
+        {
+          "description": "Exercise overview, field tab, measurement persistence and revisit on test services.",
+          "checks": [
+            "study-page"
+          ]
+        },
+        {
+          "description": "Recover an attributed plot event after a lost response and browser reload, then verify the original event after PostgreSQL and API restart.",
+          "checks": ["plot-events"]
+        },
+        {
+          "description": "Reject invalid plot image uploads without a reservation. Recover a pending upload from a fresh browser after storage and completion failures. Reject unknown request IDs without new reservations. Restore private reservations with and without stored bytes and preserve revoked permissions before retry. Withhold publication if write access is revoked during an upload and verify recovery with the original request after access returns. Verify a digest-checked preview, download, attributed reads, pinned BrAPI metadata and current grants after restoring PostgreSQL and the private object store. Withhold bytes and the read receipt when a grant is withdrawn during retrieval.",
+          "checks": ["plot-images"]
+        },
+        {
+          "description": "Recover the study’s accession, fieldbook revisions and plate placements together from restricted PostgreSQL.",
+          "checks": ["linked-plant-sciences"]
+        },
+        {
+          "description": "Reconcile all seed movements with both vaults and BrAPI. Recover the linked seed lot, pedigree, plot event, map, VCF matrix, plate manifest and attributed return receipt from a restricted PostgreSQL restore. Open the sampled plot's original image from the restored private bucket and verify the attributed read.",
+          "checks": ["extended-plant-sciences"]
+        },
+        {
+          "description": "Reconcile the restored fixture using production-mode OIDC and verify authorized correction history.",
+          "checks": ["linked-plant-sciences-oidc"]
+        }
+      ],
+      "checks": [
+        {
+          "id": "plot-images",
+          "category": "integration",
+          "description": "Exercise an authenticated plot image upload and download in Playwright with isolated PostgreSQL and a private RustFS bucket.",
+          "references": [
+            "aum-backend/Cargo.lock",
+            "aum-backend/hrleem/aum-wiring/src",
+            "aum-backend/scripts/plot_image_storage_fixture.sh",
+            "aum-backend/scripts/verify_plot_image_object_store.sh",
+            "aum-backend/hrleem/aum-gateway/src",
+            "aum-backend/hrleem/aum-admin/src",
+            "aum-frontend/e2e/playwright.breeding-isolation.config.ts",
+            "aum-frontend/e2e/tests/workflows/breeding-isolation.pilot.ts",
+            "aum-frontend/src/lib/api/core/client.ts",
+            "aum-frontend/scripts/assurance/brapi_pinned_schema.py",
+            "aum-frontend/scripts/assurance/field-pg.sh"
+          ],
+          "command": {
+            "cwd": "aum-backend",
+            "argv": [
+              "bash", "scripts/verify_plot_image_object_store.sh",
+              "docker.io/rustfs/rustfs@sha256:128220dc9382bac81940a1a9616ee8c274a3f3b8f647eedbeb50df5bb8b49922",
+              "--application"
+            ]
+          }
+        },
+        {
+          "id": "plot-events",
+          "category": "integration",
+          "description": "Exercise the study plot event entry, tenant isolation, and persisted native and BrAPI readback in Playwright.",
+          "references": [
+            "aum-frontend/e2e/playwright.breeding-isolation.config.ts",
+            "aum-frontend/e2e/tests/workflows/breeding-isolation.pilot.ts",
+            "aum-frontend/scripts/assurance/field-pg.sh"
+          ],
+          "command": {
+            "cwd": "aum-frontend",
+            "argv": ["bash", "scripts/assurance/field-pg.sh", "events"]
+          }
+        },
+        {
+          "id": "linked-plant-sciences",
+          "category": "integration",
+          "description": "Reconcile one enriched accession across its study plots, corrected fieldbook and sample plate before and after restart and backup restore.",
+          "references": [
+            "aum-backend/capabilities/aum-germplasm",
+            "aum-backend/capabilities/aum-genotyping",
+            "aum-frontend/src/capabilities/seed-bank",
+            "aum-frontend/src/capabilities/plant-breeding/genotyping",
+            "aum-frontend/e2e/playwright.breeding-isolation.config.ts",
+            "aum-frontend/e2e/tests/workflows/breeding-isolation.pilot.ts",
+            "aum-frontend/e2e/tests/workflows/linked-plant-sciences-fixture.ts",
+            "aum-frontend/scripts/assurance/field-pg.sh"
+          ],
+          "command": {
+            "cwd": "aum-frontend",
+            "argv": ["bash", "scripts/assurance/field-pg.sh", "pilot"]
+          }
+        },
+        {
+          "id": "extended-plant-sciences",
+          "category": "integration",
+          "description": "Reconcile the same accession, Seed Bank research lot and stock receipts, plots, image and sample IDs across extended workflows before restart and after restoring PostgreSQL and the private object store.",
+          "references": [
+            "aum-backend/capabilities/aum-core",
+            "aum-backend/capabilities/aum-seedbank",
+            "aum-backend/capabilities/aum-germplasm",
+            "aum-backend/capabilities/aum-genotyping",
+            "aum-backend/hrleem/aum-wiring/src",
+            "aum-backend/scripts/plot_image_storage_fixture.sh",
+            "aum-backend/scripts/provision_roles.sql",
+            "aum-frontend/src/lib/api/core/client.ts",
+            "aum-frontend/src/capabilities/seed-bank",
+            "aum-frontend/src/capabilities/plant-breeding/genotyping",
+            "aum-frontend/src/capabilities/plant-breeding/genomic-analysis",
+            "aum-frontend/e2e/playwright.breeding-isolation.config.ts",
+            "aum-frontend/e2e/tests/workflows/breeding-isolation.pilot.ts",
+            "aum-frontend/e2e/tests/workflows/linked-plant-sciences-fixture.ts",
+            "aum-frontend/e2e/tests/workflows/extended-plant-sciences-fixture.ts",
+            "aum-frontend/scripts/assurance/field-pg.sh"
+          ],
+          "command": {
+            "cwd": "aum-frontend",
+            "argv": [
+              "bash", "scripts/assurance/field-pg.sh", "pilot-extended",
+              "docker.io/rustfs/rustfs@sha256:128220dc9382bac81940a1a9616ee8c274a3f3b8f647eedbeb50df5bb8b49922"
+            ]
+          }
+        },
+        {
+          "id": "linked-plant-sciences-oidc",
+          "category": "integration",
+          "description": "Verify linked Playwright records, OIDC passport field projection, native access, receipt recovery and grant revocation on the production-mode restore.",
+          "references": [
+            "aum-backend/capabilities/aum-core",
+            "aum-backend/capabilities/aum-germplasm",
+            "aum-backend/capabilities/aum-genotyping",
+            "aum-backend/hrleem/aum-gateway",
+            "aum-backend/hrleem/aum-admin",
+            "aum-backend/hrleem/aum-wiring/src",
+            "aum-backend/scripts/provision_roles.sql",
+            "aum-frontend/src/capabilities/seed-bank",
+            "aum-frontend/src/capabilities/plant-breeding/genotyping",
+            "aum-frontend/e2e/playwright.breeding-isolation.config.ts",
+            "aum-frontend/e2e/tests/workflows/breeding-isolation.pilot.ts",
+            "aum-frontend/e2e/tests/workflows/linked-plant-sciences-fixture.ts",
+            "aum-frontend/scripts/assurance/field-pg.sh",
+            "aum-frontend/scripts/assurance/field-pilot-oidc.mjs"
+          ],
+          "command": {
+            "cwd": "aum-frontend",
+            "argv": ["bash", "scripts/assurance/field-pg.sh", "pilot-oidc"]
+          }
+        },
+        {
+          "id": "study-page",
+          "category": "frontend",
+          "description": "Exercise overview, field tab, measurement persistence and revisit on test services.",
+          "references": [
+            "aum-frontend/e2e/tests/workflows/breeding-isolation.pilot.ts",
+            "aum-frontend/src/capabilities/plant-breeding/breeding-workflows/ui/pages/StudyForm.test.tsx"
+          ]
+        }
+      ],
+      "name": "Study detail",
+      "history": [
+        {
+          "at": "2026-12-23T09:54:21Z",
+          "author": "AuMaatiKaaya Slice 07",
+          "summary": "The extended restore now follows Seed Bank research lots from an accession. Its inputs retain the Seed Bank capability, including registration, vaults and the ledger. Commercial views have a separate Playwright isolation check. Earlier receipts cover the previous UI.",
+          "reference": "docs/SEED-LOT-TERMINOLOGY-AND-OWNERSHIP-PLAN.md"
+        }
+      ],
+      "routes": [
+        "/studies/:studyDbId"
+      ],
+      "modules": [
+        {
+          "id": "f1_trial_and_study_administration.studies_and_investigations",
+          "mandatory": true
+        },
+        {
+          "id": "h1_observation_records_and_measurement_workflow.observation_capture_and_entry",
+          "mandatory": true
+        },
+        {
+          "id": "h1_observation_records_and_measurement_workflow.observation_quality_flags_and_corrections",
+          "mandatory": false
+        }
+      ]
+    },
+    {
+      "id": "gblup-result",
+      "summary": "Review a saved single-trait GBLUP run using its runId.",
+      "scope": "Readback and presentation of predictions, PEV and genomic reliability.",
+      "implemented": [
+        "Run ID from the URL query",
+        "Result table with uncertainty metrics"
+      ],
+      "paths": [
+        "aum-frontend/src/capabilities/plant-breeding/genomic-analysis/ui/pages/GblupAnalysis.tsx",
+        "aum-frontend/src/capabilities/plant-breeding/genomic-analysis/ui/components/GblupResultView.tsx",
+        "aum-frontend/src/capabilities/plant-breeding/genomic-analysis/routes/index.tsx"
+      ],
+      "inputs": [
+        "aum-frontend/src/platform/auth",
+        "aum-frontend/src/shared/lib/api-proxy.json",
+        "aum-frontend/vite.config.ts"
+      ],
+      "contracts": [
+        "GET /api/v2/compute/runs/{runId}"
+      ],
+      "baseline": "Alpha",
+      "criteria": [
+        {
+          "description": "Exercise the typed run client and result rendering.",
+          "checks": [
+            "result"
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "id": "result",
+          "category": "frontend",
+          "description": "Exercise the typed run client and result rendering.",
+          "references": [
+            "aum-frontend/src/capabilities/plant-breeding/genomic-analysis/data/gblup-analysis.test.ts",
+            "aum-frontend/src/capabilities/plant-breeding/genomic-analysis/ui/components/GblupResultView.test.tsx"
+          ],
+          "command": {
+            "cwd": "aum-frontend",
+            "argv": [
+              "bun",
+              "run",
+              "test:run",
+              "src/capabilities/plant-breeding/genomic-analysis/data/gblup-analysis.test.ts",
+              "src/capabilities/plant-breeding/genomic-analysis/ui/components/GblupResultView.test.tsx"
+            ]
+          }
+        }
+      ],
+      "name": "GBLUP prediction and reliability",
+      "routes": [
+        "/gblup-analysis"
+      ],
+      "modules": [
+        {
+          "id": "j1_scientific_compute_execution_and_result_authority.genomic_prediction_gblup_and_related_methods",
+          "mandatory": true
+        }
+      ],
+      "limitations": [
+        "The focused frontend fixtures prove the client and result rendering. Saved-run navigation against a live backend requires a separate browser check."
+      ]
+    }
+  ]
+}

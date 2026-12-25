@@ -1,0 +1,13 @@
+{
+  "name": "KRH-2 rice linkage map (chromosome 3 excerpt)",
+  "map_pui": "urn:fixture:rice:krh2:kulkarni2020:chr3",
+  "source_uri": "https://icar-iirr.org/Publications/Kulkarni_et_al-2020-Scientific_Reports.pdf#page=9",
+  "source_sha256": "7f4e4dca1f0f8104bdd020e3f08ad827cbfa5bde35f50610ffd9e833b092000c",
+  "publication": "https://doi.org/10.1038/s41598-020-70637-3",
+  "linkage_group": "Chromosome 3",
+  "limit": 170.74,
+  "markers": [
+    { "name": "RM517", "coordinate": 113.51 },
+    { "name": "RM15679", "coordinate": 141.48 }
+  ]
+}

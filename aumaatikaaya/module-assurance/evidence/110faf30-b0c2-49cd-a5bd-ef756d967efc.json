@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "id": "110faf30-b0c2-49cd-a5bd-ef756d967efc",
+  "subject": "j1_scientific_compute_execution_and_result_authority.genomic_prediction_gblup_and_related_methods",
+  "check": "router",
+  "startedAt": "2026-11-23T08:36:11.630Z",
+  "finishedAt": "2026-11-23T08:36:15.531Z",
+  "revision": "60071193230ce3a5c8377f21d70c430946bc6bb0",
+  "fingerprint": "3821dd63b6eb75fa5017572e9bd353b49bd26eb0ea8853ed1af34e4773c72215",
+  "dirty": true,
+  "outcome": "passed",
+  "command": {
+    "cwd": "aum-backend",
+    "argv": [
+      "cargo",
+      "test",
+      "--locked",
+      "-p",
+      "aum-wiring",
+      "--test",
+      "compute_gblup_api"
+    ],
+    "requireRustTests": true
+  },
+  "exitCode": 0,
+  "testsPassed": 2,
+  "fingerprintAfter": "3821dd63b6eb75fa5017572e9bd353b49bd26eb0ea8853ed1af34e4773c72215"
+}

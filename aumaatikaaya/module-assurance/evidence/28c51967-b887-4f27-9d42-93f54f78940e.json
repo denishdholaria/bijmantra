@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "28c51967-b887-4f27-9d42-93f54f78940e",
+  "subject": "h1_observation_records_and_measurement_workflow.observation_capture_and_entry",
+  "check": "standard-variable",
+  "startedAt": "2026-11-25T07:25:09.790Z",
+  "finishedAt": "2026-11-25T07:25:38.619Z",
+  "revision": "e9f15dd177fc8704567d56d1de26e78e3be5e0e1",
+  "fingerprint": "f2981a2ee58c159f5baac946ce76501531b61a1bf1ce2f2b77252fccee214eab",
+  "dirty": true,
+  "runtime": {
+    "platform": "linux/x64",
+    "bun": "1.4.2"
+  },
+  "outcome": "passed",
+  "command": {
+    "cwd": "aum-frontend",
+    "argv": [
+      "bash",
+      "scripts/assurance/field-pg.sh",
+      "variables"
+    ]
+  },
+  "exitCode": 0,
+  "fingerprintAfter": "f2981a2ee58c159f5baac946ce76501531b61a1bf1ce2f2b77252fccee214eab"
+}

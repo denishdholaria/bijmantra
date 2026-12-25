@@ -1,0 +1,21 @@
+[package]
+name = "aum-contracts"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "aum_contracts"
+path = "src/lib.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+serde.workspace = true
+ts-rs.workspace = true
+thiserror.workspace = true
+uuid.workspace = true
+async-trait.workspace = true
+utoipa.workspace = true
+chrono = { version = "0.4", default-features = false, features = ["std", "serde"] }

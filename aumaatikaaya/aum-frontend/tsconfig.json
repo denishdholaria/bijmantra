@@ -1,0 +1,41 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "useDefineForClassFields": true,
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "module": "ESNext",
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+    "noFallthroughCasesInSwitch": true,
+    "paths": {
+      "@/*": [
+        "./src/*"
+      ],
+      "posthog-js": [
+        "./src/types/posthog-shim.d.ts"
+      ],
+      "y-dexie": [
+        "./src/types/y-dexie-shim.d.ts"
+      ],
+      "dexie-react-hooks": [
+        "./src/types/dexie-react-hooks-shim.d.ts"
+      ]
+    }
+  },
+  "include": [
+    "src",
+    "src/three-jsx.d.ts"
+  ]
+}

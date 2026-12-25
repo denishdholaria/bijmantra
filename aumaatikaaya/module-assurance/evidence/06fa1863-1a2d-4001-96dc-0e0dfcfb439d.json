@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "06fa1863-1a2d-4001-96dc-0e0dfcfb439d",
+  "subject": "h1_observation_records_and_measurement_workflow.observation_capture_and_entry",
+  "check": "batch-atomicity",
+  "startedAt": "2026-11-28T08:43:56.277Z",
+  "finishedAt": "2026-11-28T08:45:11.521Z",
+  "revision": "53ce19e76115b4dcf8c0d13e7b68fa7873b64b8f",
+  "fingerprint": "e3f7e89770224652a9b80d8cdde0f2612a20be0d7fa9ffca67652078d239bc92",
+  "dirty": true,
+  "runtime": {
+    "platform": "linux/x64",
+    "bun": "1.4.2"
+  },
+  "outcome": "passed",
+  "command": {
+    "cwd": "aum-frontend",
+    "argv": [
+      "bash",
+      "scripts/assurance/field-pg.sh",
+      "batch"
+    ]
+  },
+  "exitCode": 0,
+  "fingerprintAfter": "e3f7e89770224652a9b80d8cdde0f2612a20be0d7fa9ffca67652078d239bc92"
+}

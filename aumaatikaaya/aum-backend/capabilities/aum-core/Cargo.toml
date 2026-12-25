@@ -1,0 +1,29 @@
+[package]
+name = "aum-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "aum_core"
+path = "src/lib.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+aum-contracts.workspace = true
+aum-search.workspace = true
+aum-gateway.workspace = true
+async-trait.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+sqlx = { workspace = true, features = ["chrono"] }
+chrono = { version = "0.4", default-features = false }
+axum.workspace = true
+tokio.workspace = true
+utoipa.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros","rt-multi-thread"] }

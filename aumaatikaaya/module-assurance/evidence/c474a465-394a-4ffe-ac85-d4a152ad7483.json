@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "id": "c474a465-394a-4ffe-ac85-d4a152ad7483",
+  "subject": "c1_germplasm_passport_and_identity.accession_identity_and_registry",
+  "check": "brapi-list",
+  "startedAt": "2026-11-23T08:35:58.549Z",
+  "finishedAt": "2026-11-23T08:36:05.695Z",
+  "revision": "60071193230ce3a5c8377f21d70c430946bc6bb0",
+  "fingerprint": "e26b4e038d06d70dbddf84147cde8b227030d4e9cb5fe03fc4cb5813b1bb9ea7",
+  "dirty": true,
+  "outcome": "passed",
+  "command": {
+    "cwd": "aum-backend",
+    "argv": [
+      "cargo",
+      "test",
+      "--locked",
+      "-p",
+      "aum-wiring",
+      "--test",
+      "smoke",
+      "brapi_germplasm_list"
+    ],
+    "requireRustTests": true
+  },
+  "exitCode": 0,
+  "testsPassed": 1,
+  "fingerprintAfter": "e26b4e038d06d70dbddf84147cde8b227030d4e9cb5fe03fc4cb5813b1bb9ea7"
+}

@@ -1,0 +1,10 @@
+{
+  "name": "Rice ASM3414082v1",
+  "assembly_pui": "GCF_034140825.1",
+  "source_uri": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/034/140/825/GCF_034140825.1_ASM3414082v1/GCF_034140825.1_ASM3414082v1_assembly_report.txt",
+  "source_sha256": "cde6d84529ac9d166ac94c29d9b86a9c20a896b99594b991c098a39c3ac0c8fe",
+  "sequence": "NC_089035.1",
+  "length": 43929697,
+  "position": 40033152,
+  "position_source": "https://www.ncbi.nlm.nih.gov/gene/136355510"
+}

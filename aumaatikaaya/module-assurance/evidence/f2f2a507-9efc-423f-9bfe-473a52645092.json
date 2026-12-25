@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "f2f2a507-9efc-423f-9bfe-473a52645092",
+  "subject": "c1_germplasm_passport_and_identity.accession_identity_and_registry",
+  "check": "passport-csv",
+  "startedAt": "2026-12-05T11:11:08.791Z",
+  "finishedAt": "2026-12-05T11:14:15.220Z",
+  "revision": "3635f940e4f516b79160000c0e475c0712540329",
+  "fingerprint": "d36a9c18e79ca611112f74286dede579fc616f4b8e331465ee638d0a20338f23",
+  "dirty": true,
+  "runtime": {
+    "platform": "linux/x64",
+    "bun": "1.4.2"
+  },
+  "outcome": "failed",
+  "command": {
+    "cwd": "aum-frontend",
+    "argv": [
+      "bash",
+      "scripts/assurance/brapi-profile-pg.sh",
+      "browser-passport"
+    ]
+  },
+  "exitCode": 1,
+  "fingerprintAfter": "d36a9c18e79ca611112f74286dede579fc616f4b8e331465ee638d0a20338f23"
+}

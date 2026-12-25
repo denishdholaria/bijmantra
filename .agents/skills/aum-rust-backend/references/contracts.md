@@ -1,0 +1,13 @@
+# AuMaatiKaaya contract changes
+
+Use the mounted route, handler, wire shape, and active consumers to establish compatibility. Inspect the public definitions in the owning crate and [aum-contracts](../../../../aum-backend/hrleem/aum-contracts/src/lib.rs). The [TypeScript generator](../../../../aum-backend/scripts/gen-types.sh) serves exported Rust contracts. Check whether the affected consumer uses those bindings or a capability-local adapter and keep the relevant types in sync.
+
+| Surface | Check |
+| --- | --- |
+| Application REST (`/api/v2`) | Verify method and route, auth and scope, payload, validation and error status, list order and pagination, writes, and existing caller assumptions. |
+| BrAPI (`/brapi/v2`) | Verify the supported operation, method, resource identity, field names, metadata/result envelope, pagination or async search behavior, auth, and error conventions against the applicable BrAPI contract. Advertise only demonstrated coverage in `serverinfo`; apply the [characterization](../../../../BrAPI-CHARACTERISATION.md) as a dated inventory and check current code. |
+| BrAPI-GenX (`/genx/v1/`) | Apply the independently governed [project identity and namespace](../../../../../brapi-genx/docs/project/PROJECT_IDENTITY.md) and the relevant GenX specification and conformance artifacts. |
+
+Prefer compatible additions, including defaults appropriate to older records and tolerant consumers. Resolve breaking changes through the governing decision process and explicit migration or versioning. A shared entity must keep the same identity and authority across interfaces that expose it. Reuse the capability store and map distinct wire formats at the edges. For example, the [wiring smoke tests](../../../../aum-backend/hrleem/aum-wiring/tests/smoke.rs) cover program and trial writes through REST followed by reads through BrAPI. Trace additional aliases and consumers in code and test them when affected. Verify the configured PostgreSQL path too when proving durability or tenant enforcement. Use [the store-sharing audit](../../../../DATA-STORE-SHARING-AUDIT.md) as defect history. Its trial mount description predates the current [core route ownership](../../../../aum-backend/capabilities/aum-core/src/routes.rs).
+
+For persistent search, inspect [aum-search](../../../../aum-backend/hrleem/aum-search/src/pg.rs), the owning routes, and the [worker runbook](../../../../docs/search-worker-role-runbook.md). Check requester and tenant scope, terminal states, pagination, and retry and lease behavior when relevant. For CSV and other exports, reconcile real rows and stable identities using the actual file format, including delimiter and quoting behavior and spreadsheet-safe text where applicable.

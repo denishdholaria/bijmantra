@@ -1,0 +1,30 @@
+[package]
+name = "aum-germplasm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "aum_germplasm"
+path = "src/lib.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+aum-contracts.workspace = true
+aum-gateway.workspace = true
+aum-search.workspace = true
+axum.workspace = true
+csv = "1.4"
+serde.workspace = true
+serde_json = { workspace = true, features = ["raw_value"] }
+sha2.workspace = true
+tokio.workspace = true
+uuid.workspace = true
+async-trait.workspace = true
+sqlx.workspace = true
+utoipa.workspace = true
+url = "2.5"
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros","rt-multi-thread"] }

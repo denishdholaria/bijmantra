@@ -1,0 +1,24 @@
+[package]
+name = "aum-graph"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "aum_graph"
+path = "src/lib.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+aum-contracts.workspace = true
+aum-germplasm.workspace = true
+neo4rs = "=0.9.0-rc.11"
+sqlx.workspace = true
+tokio.workspace = true
+uuid.workspace = true
+async-trait.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros","rt-multi-thread"] }

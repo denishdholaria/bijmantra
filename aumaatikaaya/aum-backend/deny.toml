@@ -1,0 +1,41 @@
+# cargo-deny configuration (BRE-001 §14).
+
+[advisories]
+version = 2
+ignore = [
+    # chrono-tz unmaintained (RUSTSEC-2026-0555): transitive via neo4rs; no safe upgrade available.
+    # Tracked: monitor neo4rs upstream for a maintained timezone dependency.
+    "RUSTSEC-2026-0555",
+    # chrono unmaintained (RUSTSEC-2026-0543): transitive via neo4rs; no safe upgrade available.
+    # Tracked: monitor neo4rs upstream for a maintained time dependency.
+    "RUSTSEC-2026-0543",
+]
+
+[licenses]
+version = 2
+allow = [
+    "MIT",
+    "MIT-0",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-1-Clause",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "CC0-1.0",
+    "Zlib",
+    "Unlicense",
+    "BSL-1.0",
+    "CDLA-Permissive-2.0",
+    "LGPL-2.1-or-later",
+    "Unicode-3.0",
+]
+
+[bans]
+multiple-versions = "warn"
+wildcards = "allow"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

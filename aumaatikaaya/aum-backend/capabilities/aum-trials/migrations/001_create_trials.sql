@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS trials (
+    id UUID PRIMARY KEY,
+    name TEXT NOT NULL
+);

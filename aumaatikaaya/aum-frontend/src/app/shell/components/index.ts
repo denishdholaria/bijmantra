@@ -1,0 +1,6 @@
+export * from '@/app/shell/components/ShellEmptyState'
+export * from '@/app/shell/components/ShellFooter'
+export * from '@/app/shell/components/ShellHeader'
+export * from '@/app/shell/components/ShellSidebar'
+export * from '@/app/shell/components/ShellEditor'
+export * from '@/app/shell/components/ShellLayout'

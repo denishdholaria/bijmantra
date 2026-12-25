@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "id": "9f1622b1-7114-48b1-a680-872978789b17",
+  "subject": "study-detail",
+  "check": "plot-images",
+  "startedAt": "2026-12-10T18:38:26.849Z",
+  "finishedAt": "2026-12-10T18:39:47.659Z",
+  "revision": "a3ec9531ea09a7348aab8b133640bc7205211ba3",
+  "fingerprint": "55eee39c8f88524f5733e4b51eef44a504a98d6c5aeba795d4bbc750dd3673d6",
+  "dirty": true,
+  "runtime": {
+    "platform": "linux/x64",
+    "bun": "1.4.2",
+    "node": "v24.22.3"
+  },
+  "outcome": "passed",
+  "command": {
+    "cwd": "aum-backend",
+    "argv": [
+      "bash",
+      "scripts/verify_plot_image_object_store.sh",
+      "docker.io/rustfs/rustfs@sha256:128220dc9382bac81940a1a9616ee8c274a3f3b8f647eedbeb50df5bb8b49922",
+      "--application"
+    ]
+  },
+  "exitCode": 0,
+  "fingerprintAfter": "55eee39c8f88524f5733e4b51eef44a504a98d6c5aeba795d4bbc750dd3673d6"
+}

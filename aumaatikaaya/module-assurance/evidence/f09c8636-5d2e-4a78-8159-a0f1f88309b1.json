@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "f09c8636-5d2e-4a78-8159-a0f1f88309b1",
+  "subject": "f1_trial_and_study_administration.studies_and_investigations",
+  "check": "plot-layout",
+  "startedAt": "2026-11-25T06:26:23.836Z",
+  "finishedAt": "2026-11-25T06:28:01.894Z",
+  "revision": "e9f15dd177fc8704567d56d1de26e78e3be5e0e1",
+  "fingerprint": "bfa47fee3ff99342dc23c5410ae26186f8066a828e4c39357668eb4136fcc624",
+  "dirty": true,
+  "runtime": {
+    "platform": "linux/x64",
+    "bun": "1.4.2"
+  },
+  "outcome": "passed",
+  "command": {
+    "cwd": "aum-frontend",
+    "argv": [
+      "bash",
+      "scripts/assurance/field-pg.sh",
+      "layout"
+    ]
+  },
+  "exitCode": 0,
+  "fingerprintAfter": "bfa47fee3ff99342dc23c5410ae26186f8066a828e4c39357668eb4136fcc624"
+}

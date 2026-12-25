@@ -1,0 +1,49 @@
+[package]
+name = "aum-reevu"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "aum_reevu"
+path = "src/lib.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+aum-compute.workspace = true
+aum-contracts.workspace = true
+aum-gateway.workspace = true
+aum-core.workspace = true
+aum-genomics = { workspace = true }
+
+aum-breeding = { workspace = true }
+
+aum-genotyping = { workspace = true }
+
+aum-phenotyping = { workspace = true }
+
+aum-germplasm.workspace = true
+async-trait.workspace = true
+base64 = "0.22"
+csv = "1.4"
+rust_xlsxwriter = "0.106"
+sha2.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+reqwest.workspace = true
+sqlx.workspace = true
+tracing.workspace = true
+axum.workspace = true
+tokio = { workspace = true, features = ["process", "time", "io-util", "macros", "rt-multi-thread", "sync"] }
+tokio-stream = "0.1"
+utoipa.workspace = true
+ts-rs.workspace = true
+
+[dev-dependencies]
+zip = { version = "9", default-features = false, features = ["deflate"] }
+tokio = { workspace = true, features = ["macros","rt-multi-thread"] }
+tower = { version = "0.5", features = ["util"] }
+http-body-util = "0.1"

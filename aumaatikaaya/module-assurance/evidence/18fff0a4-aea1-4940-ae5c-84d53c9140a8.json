@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "18fff0a4-aea1-4940-ae5c-84d53c9140a8",
+  "subject": "i1_genotyping_source_records.assay_and_plate_workflow",
+  "check": "plate-map",
+  "startedAt": "2026-12-11T17:56:46.469Z",
+  "finishedAt": "2026-12-11T17:59:24.120Z",
+  "revision": "c140abf7d6dddc8ceda9822c32eebdac00a14af4",
+  "fingerprint": "a4cbc8c31d0fb50fab1e0735ae26d3491f84315ce59ee5d90b4b01babb9f71d8",
+  "dirty": true,
+  "runtime": {
+    "platform": "linux/x64",
+    "bun": "1.4.2"
+  },
+  "outcome": "failed",
+  "command": {
+    "cwd": "aum-frontend",
+    "argv": [
+      "bash",
+      "scripts/assurance/brapi-profile-pg.sh",
+      "browser-plate"
+    ]
+  },
+  "exitCode": 1,
+  "fingerprintAfter": "a4cbc8c31d0fb50fab1e0735ae26d3491f84315ce59ee5d90b4b01babb9f71d8"
+}

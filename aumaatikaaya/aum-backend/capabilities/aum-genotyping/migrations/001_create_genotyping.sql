@@ -1,0 +1,7 @@
+CREATE TABLE IF NOT EXISTS samples (id UUID PRIMARY KEY, name TEXT NOT NULL, germplasm_id UUID);
+CREATE TABLE IF NOT EXISTS variant_sets (id UUID PRIMARY KEY, name TEXT NOT NULL, reference_set_id UUID);
+CREATE TABLE IF NOT EXISTS call_sets (id UUID PRIMARY KEY, name TEXT NOT NULL, variant_set_id UUID);
+CREATE TABLE IF NOT EXISTS variants (id UUID PRIMARY KEY, name TEXT NOT NULL, variant_set_id UUID);
+CREATE TABLE IF NOT EXISTS calls (id UUID PRIMARY KEY, call_set_id UUID, variant_id UUID, genotype TEXT);
+CREATE TABLE IF NOT EXISTS references (id UUID PRIMARY KEY, name TEXT NOT NULL, length BIGINT);
+CREATE TABLE IF NOT EXISTS plates (id UUID PRIMARY KEY, name TEXT NOT NULL, plate_format TEXT);

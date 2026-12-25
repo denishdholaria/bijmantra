@@ -1,0 +1,11 @@
+# Clippy configuration (BRE-001 §14/§22).
+# `disallowed-methods` is enforced via [workspace.lints.clippy] in Cargo.toml.
+# Keep this list small and justified; do not add entries to silence a single call site.
+
+disallowed-methods = [
+    # Process termination from library code hides failure modes and skips cleanup.
+    # Binaries (e.g. check-boundaries) may allow this via `#[allow(clippy::disallowed_methods)]`.
+    { path = "std::process::exit", reason = "libraries must return errors, not terminate the process" },
+    # Forgetting values leaks resources and bypasses destructors.
+    { path = "std::mem::forget", reason = "use scope-based ownership or ManuallyDrop with a documented reason" },
+]

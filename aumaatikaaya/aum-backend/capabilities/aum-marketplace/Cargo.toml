@@ -1,0 +1,27 @@
+[package]
+name = "aum-marketplace"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "aum_marketplace"
+path = "src/lib.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+aum-contracts.workspace = true
+async-trait.workspace = true
+serde.workspace = true
+ts-rs.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+sqlx.workspace = true
+axum.workspace = true
+tokio.workspace = true
+utoipa.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros","rt-multi-thread"] }

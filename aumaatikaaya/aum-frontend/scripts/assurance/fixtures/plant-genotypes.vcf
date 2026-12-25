@@ -1,0 +1,9 @@
+##fileformat=VCFv4.2
+##reference=https://example.test/assembly/synthetic.1
+##contig=<ID=chr01,length=1000>
+##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	PlantA	PlantB	PlantC
+chr01	1	vcf-marker-1	A	T	.	PASS	.	GT	0/0	0/1	./.
+chr01	11	vcf-marker-2	C	G	.	PASS	.	GT	1/1	0|1	1|0
+chr01	21	vcf-marker-3	G	A	.	PASS	.	GT	0/.	0/0	1/1
+chr01	1000	vcf-marker-4	T	C	.	PASS	.	GT	0/1	1/0	0/0

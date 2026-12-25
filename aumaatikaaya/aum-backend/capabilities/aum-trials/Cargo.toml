@@ -1,0 +1,24 @@
+[package]
+name = "aum-trials"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "aum_trials"
+path = "src/lib.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+aum-contracts.workspace = true
+aum-core.workspace = true
+aum-gateway.workspace = true
+serde.workspace = true
+uuid.workspace = true
+axum.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros","rt-multi-thread"] }

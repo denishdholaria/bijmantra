@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "id": "f567bb37-b686-4338-9f4b-35e0b153b203",
+  "subject": "gblup-result",
+  "check": "result",
+  "startedAt": "2026-11-23T08:29:15.213Z",
+  "finishedAt": "2026-11-23T08:29:23.275Z",
+  "revision": "60071193230ce3a5c8377f21d70c430946bc6bb0",
+  "fingerprint": "2c1053e36f816e0ade2a74be2f5c009e515aacbe3b34362119bbe82e08bd4ccd",
+  "dirty": true,
+  "outcome": "failed",
+  "command": {
+    "cwd": "aum-frontend",
+    "argv": [
+      "bun",
+      "run",
+      "test:run",
+      "src/capabilities/plant-breeding/genomic-analysis/data/gblup-analysis.test.ts",
+      "src/capabilities/plant-breeding/genomic-analysis/ui/components/GblupResultView.test.tsx"
+    ]
+  },
+  "exitCode": 1,
+  "fingerprintAfter": "2c1053e36f816e0ade2a74be2f5c009e515aacbe3b34362119bbe82e08bd4ccd"
+}

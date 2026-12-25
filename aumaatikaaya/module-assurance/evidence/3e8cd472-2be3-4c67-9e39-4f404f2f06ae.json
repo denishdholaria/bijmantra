@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "3e8cd472-2be3-4c67-9e39-4f404f2f06ae",
+  "subject": "h1_observation_records_and_measurement_workflow.observation_capture_and_entry",
+  "check": "fieldbook-exchange",
+  "startedAt": "2026-11-27T13:58:16.736Z",
+  "finishedAt": "2026-11-27T13:59:28.566Z",
+  "revision": "53ce19e76115b4dcf8c0d13e7b68fa7873b64b8f",
+  "fingerprint": "ecd3773f0611aca928c56e3dbc48c8c847b6c230687b600ebbd909f64e9cc65c",
+  "dirty": true,
+  "runtime": {
+    "platform": "linux/x64",
+    "bun": "1.4.2"
+  },
+  "outcome": "passed",
+  "command": {
+    "cwd": "aum-frontend",
+    "argv": [
+      "bash",
+      "scripts/assurance/field-pg.sh",
+      "exchange"
+    ]
+  },
+  "exitCode": 0,
+  "fingerprintAfter": "ecd3773f0611aca928c56e3dbc48c8c847b6c230687b600ebbd909f64e9cc65c"
+}

@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "id": "88588e95-c727-493d-bbcd-b362c87a627f",
+  "subject": "j1_scientific_compute_execution_and_result_authority.genomic_prediction_gblup_and_related_methods",
+  "check": "kernel",
+  "startedAt": "2026-12-03T09:33:06.387Z",
+  "finishedAt": "2026-12-03T09:33:07.305Z",
+  "revision": "74a2b271bd7bee9db7223a0bdd408ddc739feb22",
+  "fingerprint": "d02719838f702ae51a528b04d28b4b6822b1851b40567f86ab1e35c0e8443ddc",
+  "dirty": true,
+  "runtime": {
+    "platform": "linux/x64",
+    "bun": "1.4.2",
+    "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)"
+  },
+  "outcome": "passed",
+  "command": {
+    "cwd": "aum-backend",
+    "argv": [
+      "cargo",
+      "test",
+      "--locked",
+      "-p",
+      "aum-compute",
+      "--lib",
+      "gblup::tests::"
+    ],
+    "requireRustTests": true
+  },
+  "exitCode": 0,
+  "testsPassed": 18,
+  "fingerprintAfter": "d02719838f702ae51a528b04d28b4b6822b1851b40567f86ab1e35c0e8443ddc"
+}

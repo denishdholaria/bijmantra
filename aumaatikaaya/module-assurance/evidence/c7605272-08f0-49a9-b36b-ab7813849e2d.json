@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "id": "c7605272-08f0-49a9-b36b-ab7813849e2d",
+  "subject": "h1_observation_records_and_measurement_workflow.observation_capture_and_entry",
+  "check": "observation-store",
+  "startedAt": "2026-11-23T08:38:26.547Z",
+  "finishedAt": "2026-11-23T08:38:28.284Z",
+  "revision": "60071193230ce3a5c8377f21d70c430946bc6bb0",
+  "fingerprint": "bcecf34df7e94b1c47e12fa14bca970eb6f2759446bf66dd79a1ec7dadd98aae",
+  "dirty": true,
+  "outcome": "passed",
+  "command": {
+    "cwd": "aum-backend",
+    "argv": [
+      "cargo",
+      "test",
+      "--locked",
+      "-p",
+      "aum-phenotyping",
+      "--test",
+      "store_test"
+    ],
+    "requireRustTests": true
+  },
+  "exitCode": 0,
+  "testsPassed": 1,
+  "fingerprintAfter": "bcecf34df7e94b1c47e12fa14bca970eb6f2759446bf66dd79a1ec7dadd98aae"
+}

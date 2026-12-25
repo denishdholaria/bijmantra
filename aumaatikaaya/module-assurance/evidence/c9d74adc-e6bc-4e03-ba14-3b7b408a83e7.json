@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "id": "c9d74adc-e6bc-4e03-ba14-3b7b408a83e7",
+  "subject": "c1_germplasm_passport_and_identity.accession_identity_and_registry",
+  "check": "passport-field-scope",
+  "startedAt": "2026-12-14T12:06:49.040Z",
+  "finishedAt": "2026-12-14T12:12:39.412Z",
+  "revision": "c80a29ccb71fd809f8d44db5d66e82384d2e29b8",
+  "fingerprint": "d9331a02a87b9e4354b9a59b8fd421c9eba0ee3d8bc1694804ddeee9ece18b7e",
+  "dirty": true,
+  "runtime": {
+    "platform": "linux/x64",
+    "bun": "1.4.2",
+    "node": "v24.22.3"
+  },
+  "outcome": "passed",
+  "command": {
+    "cwd": "aum-frontend",
+    "argv": [
+      "env",
+      "AUM_BRAPI_GERMPLASM_OPTIONAL_FIELDS=genus,countryOfOriginCode",
+      "bash",
+      "scripts/assurance/brapi-profile-pg.sh",
+      "browser-passport"
+    ]
+  },
+  "exitCode": 0,
+  "fingerprintAfter": "d9331a02a87b9e4354b9a59b8fd421c9eba0ee3d8bc1694804ddeee9ece18b7e"
+}

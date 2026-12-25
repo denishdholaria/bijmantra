@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "id": "3b2e68b9-29a3-4892-b2d6-057bfe95ba54",
+  "subject": "study-detail",
+  "check": "plot-events",
+  "startedAt": "2026-12-17T04:15:19.514Z",
+  "finishedAt": "2026-12-17T04:16:22.520Z",
+  "revision": "3566c5e204ec1a052cdaa56c9d85bb484166d185",
+  "fingerprint": "a4cc9d7824af18f2763bcfd61c61df2ebda8d1cd1335bb08717c2f481a3d9e16",
+  "dirty": true,
+  "runtime": {
+    "platform": "linux/x64",
+    "bun": "1.4.2",
+    "node": "v24.22.3"
+  },
+  "outcome": "failed",
+  "command": {
+    "cwd": "aum-frontend",
+    "argv": [
+      "bash",
+      "scripts/assurance/field-pg.sh",
+      "events"
+    ]
+  },
+  "exitCode": 1,
+  "fingerprintAfter": "a4cc9d7824af18f2763bcfd61c61df2ebda8d1cd1335bb08717c2f481a3d9e16"
+}

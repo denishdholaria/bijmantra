@@ -1,0 +1,497 @@
+# BijMantra Commercial Source License 1.1
+
+Effective upon publication on the official default branch.
+
+Project-defined identifier: LicenseRef-BMCSL-1.1
+
+Copyright © 2026 Denish Dholaria / BijMantra Project. All rights reserved.
+
+This is a commercial source-available license. It is not an open-source license, free software license, public-domain dedication, or permissive software license.
+
+Access to the source code does not grant permission to use, deploy, host, commercialize, redistribute, sublicense, modify for operational use, or create derivative products from BijMantra except as expressly permitted in this License or under a separate written agreement signed by Denish Dholaria.
+
+---
+
+## 1. Project
+
+This License applies to the software project known as **BijMantra**, including but not limited to its source code, backend systems, frontend systems, documentation, scripts, schemas, workflows, AI-assisted components, architecture, designs, configuration files, branding assets, and related materials contained in this repository or distributed by the BijMantra Project.
+
+For purposes of this License, the terms **“BijMantra,” “Software,” “Project,” “Licensed Materials,”** and **“Work”** refer collectively to the software, documentation, assets, and related materials distributed with this License.
+
+---
+
+## 2. Licensor
+
+The licensor is:
+
+**Denish Dholaria**
+BijMantra Project
+Website: https://bijmantra.org
+Email: [hello@bijmantra.org](mailto:hello@bijmantra.org)
+
+Any commercial, institutional, research, governmental, non-profit, educational, hosted, deployment, redistribution, partnership, pilot, integration, or special-use arrangement must be discussed directly with and approved in writing by Denish Dholaria.
+
+---
+
+## 3. Purpose of This License
+
+BijMantra has required significant personal time, personal funding, infrastructure cost, AI tooling cost, research effort, experimentation, and long-term development work.
+
+The purpose of this License is to preserve public visibility of the project while ensuring that meaningful use of BijMantra contributes to its financial sustainability.
+
+BijMantra’s long-term mission includes public-interest agricultural impact. However, the Project must first become financially sustainable in order to survive, improve, validate, and serve that mission responsibly. For this reason, licensing is structured around paid and negotiated use rather than automatic free access.
+
+---
+
+## 4. Source-Available Status
+
+The source code may be made publicly visible for transparency, review, evaluation, due diligence, and licensing discussions.
+
+Public visibility of the source code does not mean that the Software is free to use.
+
+Unless you have a separate written license agreement with Denish Dholaria, you are not granted any rights beyond the limited review rights expressly described in this License.
+
+---
+
+## 5. Limited Permitted Review Rights
+
+Subject to full compliance with this License, you may, without a separate written agreement:
+
+1. View the source code and documentation.
+2. Download or clone the repository solely for internal review.
+3. Inspect the Software for evaluation, due diligence, security review, academic understanding, or licensing consideration.
+4. Discuss a possible commercial, institutional, research, pilot, or collaboration agreement with Denish Dholaria.
+
+Subject to Sections 14 and 17, you may also compile, execute and temporarily modify the Software in a private, isolated, non-production environment solely for technical evaluation and responsible security research using synthetic or otherwise lawfully authorized non-operational data. This express exception controls conflicting restrictions in Sections 6, 7, 9, 10 and 12. It does not authorize testing live systems, third-party access, operational deployment, external redistribution or derivative product development.
+
+These limited review rights do not include any right to use BijMantra for real operations, production activity, institutional workflows, commercial purposes, public services, internal organizational deployment, hosted access, field deployment, research operations, decision-making, data processing, customer delivery, redistribution, sublicensing, or derivative product development.
+
+---
+
+## 6. No Free Production, Institutional, or Commercial Use
+
+There are no automatic free years, free institutional tiers, free non-profit tiers, free government tiers, free educational tiers, hardship exemptions, public-interest exemptions, or automatic grace periods under this License.
+
+Any such arrangement must be negotiated separately and confirmed in writing by Denish Dholaria.
+
+Except for the limited evaluation rights in Section 5, without a separate written agreement, you may not use BijMantra for:
+
+1. Commercial use.
+2. Production use.
+3. Institutional use.
+4. Research operations.
+5. Government or public-sector use.
+6. Non-profit or NGO operations.
+7. Educational institution deployment.
+8. Internal organizational workflows.
+9. Field deployment.
+10. Agricultural advisory services.
+11. Seed, breeding, genomics, agronomy, or trial-management operations.
+12. Data processing for real projects, customers, farmers, institutions, or organizations.
+13. AI-assisted decision-making in any operational environment.
+14. Any service, product, platform, pilot, demonstration, proof-of-concept, or deployment involving third parties.
+
+All such uses require a separate written license agreement.
+
+---
+
+## 7. Commercial License Requirement
+
+Except for Section 5, a separate written license agreement is required for any use of BijMantra involving:
+
+1. Revenue generation.
+2. Business operations.
+3. Consulting services.
+4. Software-as-a-Service or hosted services.
+5. Managed services.
+6. White-labeling.
+7. Resale.
+8. Redistribution.
+9. Customer delivery.
+10. Internal enterprise use.
+11. Institutional deployment.
+12. Government deployment.
+13. NGO deployment.
+14. Research program operations.
+15. Agricultural extension services.
+16. Breeding program operations.
+17. Seed system operations.
+18. Genomics workflows.
+19. Trial-management workflows.
+20. Integration into another product, platform, system, workflow, or service.
+
+Commercial terms, pricing, deployment permissions, support obligations, modification rights, data responsibilities, and permitted scope must be negotiated directly with Denish Dholaria and documented in a separate written agreement.
+
+---
+
+## 8. Negotiated Terms and Conditions
+
+Denish Dholaria may, at his sole discretion, negotiate special terms for selected users or organizations.
+
+Negotiated arrangements may include, but are not limited to:
+
+1. Commercial deployment licenses.
+2. Institutional pilot licenses.
+3. Research collaboration licenses.
+4. Government or public-sector licenses.
+5. Non-profit or humanitarian-use licenses.
+6. Educational-use licenses.
+7. Limited evaluation licenses.
+8. Development partnerships.
+9. Sponsored feature development.
+10. Source-code access agreements.
+11. Support and maintenance agreements.
+12. Revenue-sharing agreements.
+13. Equity, sponsorship, grant, or donor-supported arrangements.
+
+No negotiated term is valid unless agreed in writing by Denish Dholaria.
+
+Informal conversations, emails discussing possibilities, GitHub issues, pull requests, repository access, public statements, or project visibility do not create a license, waiver, partnership, agency relationship, or permission to use the Software.
+
+---
+
+## 9. Prohibited Uses Without Written Permission
+
+Except as expressly permitted in Sections 5, 12 and 17, without a separate written agreement, you may not:
+
+1. Run BijMantra in production.
+2. Deploy BijMantra for an organization, institution, company, public body, NGO, research group, university, farmer group, cooperative, or customer.
+3. Host BijMantra for third-party access.
+4. Offer BijMantra as a service.
+5. Use BijMantra to process operational agricultural, breeding, seed, genomic, institutional, or research data.
+6. Use BijMantra in paid consulting, advisory, development, or implementation work.
+7. Modify BijMantra for use in a commercial or institutional environment.
+8. Create a competing product, platform, service, or derivative system based on BijMantra.
+9. Sell, lease, rent, sublicense, white-label, rebrand, or redistribute BijMantra.
+10. Use BijMantra’s source code, architecture, workflows, schemas, models, or documentation to build a substantially similar product or service.
+11. Remove or alter copyright, license, trademark, attribution, or branding notices.
+12. Represent yourself or your organization as the official BijMantra Project.
+13. Use the BijMantra name, logo, domain identity, or branding contrary to Section 13.
+14. Claim affiliation, endorsement, authorization, or partnership without written permission.
+15. Use BijMantra in a way that violates this License, applicable law, or the ethical-use restrictions stated below.
+
+---
+
+## 10. Derivative Works and Modifications
+
+Except as expressly permitted by Section 5 or applicable platform terms under Section 12, you may not create, use, publish, distribute, sell, sublicense, deploy, or operate modified versions, derivative works, forks, adaptations, ports, rewrites, or substantially similar implementations of BijMantra without a separate written agreement.
+
+This restriction includes, but is not limited to:
+
+1. Modified source-code versions.
+2. Private forks used for operational purposes.
+3. Rebranded deployments.
+4. Hosted variants.
+5. Internal enterprise variants.
+6. AI-assisted rewrites of the codebase.
+7. Ports to other languages or frameworks.
+8. Extracted modules or subsystems.
+9. Reuse of architecture, workflow design, database schemas, API structures, scientific models, UI flows, or documentation in another product.
+
+Viewing or studying the repository does not grant permission to reproduce the system, clone its design, or create a competing implementation.
+
+---
+
+## 11. AI-Assisted Use and Model Training
+
+Without a separate written agreement, you may not use BijMantra source code, documentation, architecture, workflows, schemas, data structures, prompts, tests, or related materials for:
+
+1. Training AI models.
+2. Fine-tuning AI models.
+3. Building code-generation systems.
+4. Creating embeddings for commercial or institutional retrieval systems.
+5. Generating substantially similar software.
+6. Automated translation or rewriting into another software stack.
+7. Large-scale code analysis for commercial product development.
+8. Dataset creation for model development.
+9. Any use that would enable reproduction, commercialization, or competitive development of BijMantra or its components.
+
+Limited use of general-purpose developer tools, including artificial intelligence (AI) assisted review, is permitted within Section 5 only where the tools do not retain or reuse protected materials for training or disclose them to unauthorized parties, and do not result in redistribution, operational use or derivative product development.
+
+---
+
+## 12. No Redistribution or Sublicensing
+
+Subject to the platform permissions below and Section 17, you may not redistribute, publish, mirror, package, sell, sublicense, transfer, or make available copies of BijMantra or any substantial portion of it without written permission.
+
+This includes redistribution through:
+
+1. Public or private repositories.
+2. Package registries.
+3. Container registries.
+4. Hosted environments.
+5. SaaS platforms.
+6. Internal enterprise portals.
+7. Academic distribution systems.
+8. Training datasets.
+9. AI model datasets.
+10. Commercial software bundles.
+
+Nothing in this License limits permissions necessarily granted under applicable GitHub platform terms for viewing and platform-native forking of public repositories. Such permissions do not independently authorize operational use or external redistribution.
+
+---
+
+## 13. Branding, Name, Logo, and Domain
+
+The name **“BijMantra,”** the BijMantra logo, project identity, visual assets, official website references, and associated branding are reserved by the BijMantra Project.
+
+Accurate, non-misleading nominative references are permitted. You may not use the BijMantra name, logo, branding, domain identity, or project identity in any way that suggests official status, endorsement, affiliation, sponsorship, authorization, or continuity with the official BijMantra Project without written permission.
+
+Third-party deployments, forks, references, articles, demonstrations, or derivative projects must not present themselves as the official BijMantra platform.
+
+The official BijMantra Project is associated only with:
+
+1. https://bijmantra.org
+2. The official GitHub repository designated by Denish Dholaria
+3. Communications authorized by Denish Dholaria
+
+Any other website, domain, deployment, repository, or service using the BijMantra name without authorization is not part of the official BijMantra Project.
+
+---
+
+## 14. Ethical Use Restrictions
+
+BijMantra is intended to support responsible agricultural intelligence, research, breeding, seed-system coordination, institutional workflows, and scientific decision support.
+
+You may not use BijMantra for activities that:
+
+1. Violate applicable law or regulation.
+2. Facilitate fraud, deception, or misrepresentation.
+3. Mislead farmers, institutions, regulators, researchers, or communities.
+4. Misrepresent scientific evidence, agricultural performance, seed quality, genomic results, field-trial results, or institutional reports.
+5. Undermine seed sovereignty, farmer autonomy, lawful local seed systems, or community rights.
+6. Enable exploitative dependency, coercive market capture, or deceptive agricultural advisory practices.
+7. Falsify provenance, evidence, assumptions, uncertainty, trial data, or research outputs.
+8. Support unauthorized surveillance, profiling, or discriminatory targeting of farmers, researchers, institutions, or communities.
+9. Cause or materially increase foreseeable harm to agricultural communities, food systems, ecosystems, or public-interest agricultural infrastructure.
+10. Circumvent biosafety, seed, germplasm, phytosanitary, environmental, research, data-protection, or institutional governance requirements.
+
+These restrictions apply in addition to all commercial-use restrictions in this License. The accompanying ETHICAL_USE_POLICY.md supplements this section only to the extent consistent with this License and applicable signed agreements.
+
+---
+
+## 15. Data, Privacy, and Regulatory Responsibility
+
+BijMantra may involve agricultural, institutional, scientific, genomic, environmental, operational, or other sensitive data.
+
+You are solely responsible for ensuring that any permitted use of BijMantra complies with all applicable laws, regulations, institutional policies, data-protection rules, privacy obligations, biosafety requirements, research-governance requirements, seed regulations, agricultural regulations, and contractual obligations.
+
+The Licensor does not authorize any use of BijMantra that violates applicable legal, regulatory, ethical, or institutional requirements.
+
+---
+
+## 16. Contributions
+
+The BijMantra Project may accept contributions only under contribution terms approved by Denish Dholaria.
+
+By submitting a contribution, pull request, issue content, code, documentation, design, idea, bug fix, workflow, test, model, prompt, schema, or other material to the BijMantra Project, you agree that:
+
+1. You have the right to submit the contribution.
+2. Your contribution does not knowingly infringe third-party rights.
+3. Your contribution may be reviewed, modified, rejected, or incorporated at the sole discretion of Denish Dholaria.
+4. Unless a separate written contributor agreement states otherwise, submission of a contribution does not grant you ownership, control, commercial rights, governance rights, partnership status, or any right to compensation.
+5. Denish Dholaria may require a separate Contributor License Agreement before accepting or merging contributions.
+
+Substantive contributions require an executed Contributor License Agreement (CLA) approved by the Licensor before incorporation. Submission alone does not transfer ownership or establish sufficient commercial relicensing rights. See CLA.md and CONTRIBUTING.md.
+
+---
+
+## 17. Third-Party Components
+
+BijMantra may include, depend on, or interoperate with third-party software, libraries, tools, services, models, datasets, or APIs.
+
+Third-party components are governed by their own license terms, not by this License.
+
+This License applies only to the rights owned or controlled by Denish Dholaria / BijMantra Project.
+
+You are responsible for complying with all applicable third-party license terms, usage restrictions, service terms, model terms, API terms, and data terms.
+
+Nothing in this License grants rights to third-party software, services, models, APIs, datasets, trademarks, or content. Nothing restricts rights independently granted by third-party licenses or mandatory law. Restrictions in Sections 9–11 apply to protected materials owned or controlled by the Licensor, not independently developed implementations, public scientific facts, mathematical principles, general methodologies or public standards.
+
+---
+
+## 18. No Implied Rights
+
+No rights are granted except those expressly stated in this License or in a separate written agreement signed by Denish Dholaria.
+
+No rights are granted by implication, estoppel, public availability, repository visibility, issue participation, discussion, email communication, contribution, dependency usage, technical access, or previous informal communication.
+
+All rights not expressly granted are reserved.
+
+---
+
+## 19. License Transition and Supersession
+
+This License supersedes and replaces all prior license notices, public license statements, README license summaries, funding-page statements, sponsorship-page statements, pricing statements, free-use policies, grace-period statements, institutional-access statements, non-profit-use statements, educational-use statements, government-use statements, research-use statements, hardship-waiver statements, collaboration statements, and other prior public or informal licensing language relating to BijMantra, but only with respect to versions, commits, releases, branches, files, documentation, and materials that include or reference this License.
+
+From the effective date of this License, all versions of BijMantra distributed with, referencing, or incorporating this License are governed exclusively by this License unless a separate written agreement signed by Denish Dholaria expressly states otherwise.
+
+No prior README statement, repository notice, documentation page, issue comment, discussion, email, oral conversation, funding document, sponsorship document, public statement, or informal communication grants any right to use, deploy, host, commercialize, redistribute, sublicense, modify for operational use, create derivative works from, or commercially exploit any version of BijMantra governed by this License.
+
+This License does not retroactively revoke rights that were already validly granted under a prior license for an earlier version of BijMantra before that version became subject to this License. Earlier copies that were lawfully obtained under a prior license remain governed by the license terms that validly applied to those specific copies at the time they were obtained.
+
+However, any update, modification, merge, pull, download, clone, fork update, redistribution, deployment, derivative work, or use involving a version of BijMantra that includes or references this License is governed by this License unless a separate written agreement signed by Denish Dholaria states otherwise.
+
+If there is any conflict between this License and any prior public statement, README summary, funding statement, sponsorship statement, collaboration statement, pricing statement, or informal communication, this License controls for all versions and materials governed by this License.
+
+If there is uncertainty about which license applies to a particular version, copy, fork, branch, deployment, or derivative work, you must contact Denish Dholaria and obtain written clarification before using, deploying, modifying, redistributing, sublicensing, or commercially relying on that version.
+
+---
+
+## 20. Termination
+
+Any violation of this License automatically terminates all rights granted to you under this License.
+
+Upon termination, you must immediately:
+
+1. Stop using BijMantra.
+2. Stop accessing or operating any deployment of BijMantra.
+3. Remove BijMantra from any systems under your control.
+4. Stop distributing or sharing any copies.
+5. Destroy or delete unauthorized copies, forks, builds, containers, packages, derivative works, and related materials, except where retention is required by law or necessary to preserve evidence securely.
+6. Cease use of the BijMantra name, logo, branding, or identity.
+
+Termination does not limit any rights or remedies available to Denish Dholaria under law, equity, contract, intellectual-property law, or other applicable legal theories.
+
+Sections concerning ownership, prohibited use, ethical restrictions, branding, confidentiality where applicable, warranty disclaimer, liability limitation, enforcement, termination consequences, and governing law survive termination.
+
+---
+
+## 21. Audit and Compliance
+
+For any use under a separate written agreement, Denish Dholaria may require reasonable records, usage information, deployment scope, user counts, infrastructure details, hosted-service details, revenue information, or other compliance information as specified in that written agreement.
+
+Unauthorized use may result in suspension of access, termination of rights, legal action, or commercial licensing claims.
+
+---
+
+## 22. No Support or Maintenance Obligation
+
+Unless agreed in a separate written agreement, Denish Dholaria has no obligation to provide:
+
+1. Support.
+2. Maintenance.
+3. Updates.
+4. Security patches.
+5. Bug fixes.
+6. Documentation updates.
+7. Deployment assistance.
+8. Data migration.
+9. Training.
+10. Warranty.
+11. Availability.
+12. Compatibility.
+13. Continued public access to the repository.
+
+BijMantra may be changed, relicensed, made private, discontinued, reorganized, refactored, or withdrawn at any time, subject to applicable law and any separate written agreements then in effect.
+
+---
+
+## 22A. Development Status
+
+BijMantra is pre-production software under active development. Interfaces, schemas, scientific methods and computational results may be incomplete, unstable or unvalidated. Public availability does not establish production readiness, scientific validation, regulatory approval or security certification.
+
+## 22B. Funding and Sponsorship
+
+Donations, grants, sponsorships and in-kind support do not confer ownership, equity, usage rights, exclusivity, governance authority, revenue sharing or delivery obligations unless expressly agreed in a separate signed agreement. Funding is not a software license. Previously validly granted rights remain unaffected.
+
+## 23. Disclaimer of Warranty
+
+BIJMANTRA AND ALL LICENSED MATERIALS ARE PROVIDED “AS IS,” “AS AVAILABLE,” AND WITHOUT WARRANTY OF ANY KIND.
+
+TO THE MAXIMUM EXTENT PERMITTED BY LAW, DENISH DHOLARIA AND THE BIJMANTRA PROJECT DISCLAIM ALL WARRANTIES, WHETHER EXPRESS, IMPLIED, STATUTORY, OR OTHERWISE, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE, NON-INFRINGEMENT, ACCURACY, RELIABILITY, SECURITY, AVAILABILITY, PERFORMANCE, COMPATIBILITY, AND ERROR-FREE OPERATION.
+
+DENISH DHOLARIA DOES NOT WARRANT THAT BIJMANTRA WILL MEET YOUR REQUIREMENTS, OPERATE WITHOUT INTERRUPTION, PRODUCE ACCURATE RESULTS, BE FREE FROM DEFECTS, BE SECURE, BE SUITABLE FOR AGRICULTURAL DECISION-MAKING, OR COMPLY WITH ANY PARTICULAR LEGAL, REGULATORY, SCIENTIFIC, INSTITUTIONAL, OR OPERATIONAL REQUIREMENT.
+
+You are solely responsible for evaluating the suitability, accuracy, safety, compliance, and reliability of BijMantra for any intended use.
+
+---
+
+## 24. Limitation of Liability
+
+TO THE MAXIMUM EXTENT PERMITTED BY LAW, IN NO EVENT SHALL DENISH DHOLARIA, THE BIJMANTRA PROJECT, CONTRIBUTORS, AFFILIATES, OR LICENSORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, EXEMPLARY, PUNITIVE, OR OTHER DAMAGES ARISING OUT OF OR RELATED TO BIJMANTRA, THIS LICENSE, OR ANY USE OR INABILITY TO USE THE SOFTWARE.
+
+THIS LIMITATION INCLUDES BUT IS NOT LIMITED TO DAMAGES FOR LOST PROFITS, LOST REVENUE, LOST DATA, BUSINESS INTERRUPTION, LOSS OF GOODWILL, AGRICULTURAL LOSS, CROP LOSS, SEED LOSS, RESEARCH LOSS, INSTITUTIONAL LOSS, REGULATORY CONSEQUENCES, SECURITY INCIDENTS, DATA BREACHES, PROCUREMENT LOSSES, DEPLOYMENT FAILURES, OR DECISION-MAKING ERRORS.
+
+THIS LIMITATION APPLIES WHETHER THE CLAIM IS BASED ON CONTRACT, TORT, NEGLIGENCE, STRICT LIABILITY, WARRANTY, STATUTE, OR ANY OTHER LEGAL THEORY, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGES.
+
+---
+
+## 25. Indemnity
+
+If you use BijMantra in violation of this License or a separate written agreement, you agree to indemnify, defend, and hold harmless Denish Dholaria, the BijMantra Project, contributors, affiliates, and licensors from and against any claims, losses, damages, liabilities, costs, expenses, penalties, and legal fees arising from or related to:
+
+1. Your unauthorized use of BijMantra.
+2. Your deployment, modification, redistribution, hosting, or commercialization of BijMantra.
+3. Your violation of this License.
+4. Your violation of applicable law or regulation.
+5. Your use of BijMantra with third-party data, systems, models, APIs, or services.
+6. Your agricultural, institutional, scientific, commercial, or operational decisions.
+7. Your infringement or alleged infringement of third-party rights.
+
+---
+
+## 26. Governing Law and Jurisdiction
+
+Unless a separate written agreement states otherwise, this License shall be governed by and interpreted in accordance with the laws of India.
+
+Subject to applicable law, the courts located in Gujarat, India shall have jurisdiction over disputes arising out of or relating to this License, BijMantra, or unauthorized use of the Licensed Materials.
+
+Denish Dholaria may seek injunctive, equitable, or emergency relief in any court of competent jurisdiction to protect intellectual property, confidential information, branding, source code, or other rights.
+
+---
+
+## 27. Severability
+
+If any provision of this License is found to be invalid, unlawful, or unenforceable, the remaining provisions will remain in full force and effect.
+
+The invalid or unenforceable provision shall be interpreted or modified to the minimum extent necessary to make it enforceable while preserving the original intent as closely as possible.
+
+---
+
+## 28. No Waiver
+
+Failure by Denish Dholaria to enforce any provision of this License does not constitute a waiver of any right.
+
+Any waiver must be in writing and signed by Denish Dholaria.
+
+A waiver in one instance does not constitute a waiver in any other instance.
+
+---
+
+## 29. Entire License
+
+This License constitutes the entire license for the Licensed Materials unless replaced or supplemented by a separate written agreement signed by Denish Dholaria.
+
+If you have a separate written agreement with Denish Dholaria, that written agreement controls to the extent it expressly conflicts with this License.
+
+---
+
+## 30. Contact for Licensing
+
+For licensing, deployment, collaboration, institutional use, commercial use, research use, partnership, investment, sponsorship, donation, or negotiated terms, contact:
+
+**Denish Dholaria**
+**BijMantra Project**
+**Email:** [hello@bijmantra.org](mailto:hello@bijmantra.org)
+**Website:** https://bijmantra.org
+
+---
+
+## 31. Plain-Language Summary
+
+This summary is provided for convenience only. The legal terms above control.
+
+BijMantra is visible for review, but it is not free to use.
+
+You may look at the source code and perform limited isolated technical evaluation and responsible security research under Section 5.
+
+Except for expressly permitted evaluation and platform rights, you may not use, deploy, host, commercialize, redistribute, modify for operational use, white-label, rebrand, or build a product from BijMantra without a separate written agreement.
+
+There are no automatic free years, free tiers, public-interest exceptions, educational exceptions, non-profit exceptions, government exceptions, or hardship exceptions under this License.
+
+Terms can be discussed and negotiated directly with Denish Dholaria.
+
+BijMantra’s mission includes public-interest agricultural impact, but the Project must first become financially sustainable in order to continue.
+
+All rights not expressly granted are reserved.

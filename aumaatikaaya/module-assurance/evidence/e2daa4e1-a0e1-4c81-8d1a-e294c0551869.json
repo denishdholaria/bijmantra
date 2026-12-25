@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "id": "e2daa4e1-a0e1-4c81-8d1a-e294c0551869",
+  "subject": "h1_observation_records_and_measurement_workflow.observation_capture_and_entry",
+  "check": "synthetic-cotton",
+  "startedAt": "2026-12-11T10:28:21.419Z",
+  "finishedAt": "2026-12-11T10:32:59.002Z",
+  "revision": "5562c69b8c3597cbfe955616417c18bc39b5e021",
+  "fingerprint": "bcf5c392f69a2e97ea1bec3c46f5fd9b346e3e9f3f96d0f6d9308c0b643b3e66",
+  "dirty": true,
+  "runtime": {
+    "platform": "linux/x64",
+    "bun": "1.4.2",
+    "node": "v24.22.3"
+  },
+  "outcome": "failed",
+  "command": {
+    "cwd": "aum-frontend",
+    "argv": [
+      "bash",
+      "scripts/assurance/field-pg.sh",
+      "synthetic-cotton"
+    ]
+  },
+  "exitCode": 1,
+  "fingerprintAfter": "bcc70cfe1310efaaddcf43adeb14596db7ead4c22b56218239649b8b9505a22c"
+}

@@ -1,0 +1,24 @@
+[package]
+name = "aum-seedbank"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+aum-contracts.workspace = true
+axum = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true, features = ["raw_value"] }
+uuid = { workspace = true }
+async-trait = { workspace = true }
+sqlx = { workspace = true }
+aum-gateway.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros","rt-multi-thread"] }
+aum-contracts.workspace = true
+aum-germplasm.workspace = true
+
+[lints]
+workspace = true

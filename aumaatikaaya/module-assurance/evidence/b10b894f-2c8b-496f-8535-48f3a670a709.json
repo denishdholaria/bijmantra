@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "b10b894f-2c8b-496f-8535-48f3a670a709",
+  "subject": "f1_trial_and_study_administration.studies_and_investigations",
+  "check": "study-readback",
+  "startedAt": "2026-11-28T02:49:48.901Z",
+  "finishedAt": "2026-11-28T02:50:17.169Z",
+  "revision": "53ce19e76115b4dcf8c0d13e7b68fa7873b64b8f",
+  "fingerprint": "f10cdc18627bbf04738696446d95b481bdaacdc35164acec4e4bc7056c4d52c1",
+  "dirty": true,
+  "runtime": {
+    "platform": "linux/x64",
+    "bun": "1.4.2"
+  },
+  "outcome": "failed",
+  "command": {
+    "cwd": "aum-frontend",
+    "argv": [
+      "bash",
+      "scripts/assurance/field-pg.sh",
+      "references"
+    ]
+  },
+  "exitCode": 143,
+  "fingerprintAfter": "f10cdc18627bbf04738696446d95b481bdaacdc35164acec4e4bc7056c4d52c1"
+}

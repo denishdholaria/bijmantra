@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "eba5bfa2-cf12-4014-a68b-5dced8924f73",
+  "subject": "e1_breeding_records_and_planning.pedigree_and_lineage",
+  "check": "cross-lineage",
+  "startedAt": "2026-11-26T19:13:23.262Z",
+  "finishedAt": "2026-11-26T19:14:23.317Z",
+  "revision": "827594afcd798d7e870026b925bba1ca96a8d875",
+  "fingerprint": "c4e5fab03817faa6ffb67f03cd4f351dedd7f0eb2142babbdb2c27b00529e7ea",
+  "dirty": true,
+  "runtime": {
+    "platform": "linux/x64",
+    "bun": "1.4.2"
+  },
+  "outcome": "passed",
+  "command": {
+    "cwd": "aum-frontend",
+    "argv": [
+      "bash",
+      "scripts/assurance/brapi-profile-pg.sh",
+      "browser-lineage"
+    ]
+  },
+  "exitCode": 0,
+  "fingerprintAfter": "ea0f65729ea28a9bb2f377f7202dbc651df25a753ca4f6687658cd6e6e334245"
+}
