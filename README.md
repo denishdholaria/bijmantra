@@ -17,7 +17,6 @@ The repository is under active development. Passing builds and tests are not a p
   - `hrleem/` - cross-cutting infrastructure and runtime wiring.
   - `tools/` - workspace validation and schema tools.
 - [`aum-frontend/`](aum-frontend/) - React/TypeScript frontend prototype built with Bun and Vite.
-- [`docs/`](docs/) - architecture, operations, API, and development documentation.
 - [`module-assurance/`](module-assurance/) - module readiness and assurance registry.
 - [`start.sh`](start.sh) - supervised local backend and frontend launcher.
 
